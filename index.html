@@ -14,6 +14,73 @@ try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark')document.do
 :root{--fs:1}.panel,.sheet>*,#main>:not(.reader):not(.zview){zoom:var(--fs)}
 #themebtn{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:1.15rem;line-height:1;display:grid;place-items:center;cursor:pointer;margin-inline-start:.5rem}
 </style>
+<style>
+.zbtn{position:absolute;bottom:.5rem;left:.5rem;z-index:2;width:2.5rem;height:2.5rem;border-radius:50%;border:0;background:rgba(13,92,76,.88);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px #0004}
+.zbtn svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.zov{position:fixed;inset:0;z-index:10000;background:#111;touch-action:none;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+.zov canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;filter:var(--page-filter);background:#fff}
+.zov canvas.anim{transition:transform .22s ease-out}
+.zclose{position:absolute;z-index:2;top:calc(.75rem + env(safe-area-inset-top,0px));right:.75rem;width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#000;font-size:1.4rem;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0006}
+.zhint{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(1rem + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.65);color:#fff;padding:.35rem .9rem;border-radius:1rem;font:13px/1.6 'Noto Naskh Arabic',sans-serif;direction:rtl;pointer-events:none;transition:opacity .6s}
+</style>
+<script>
+window.addZoom=function(frame,canvas){
+  const b=document.createElement('button');b.type='button';b.className='zbtn';b.setAttribute('aria-label','Zoom');
+  b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>';
+  b.addEventListener('click',e=>{e.stopPropagation();openZoom(canvas)});
+  frame.appendChild(b);
+  frame.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();openZoom(canvas)}},{passive:false});
+};
+function openZoom(src){
+  if(document.querySelector('.zov'))return;
+  const ov=document.createElement('div');ov.className='zov';
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);
+  const close=document.createElement('button');close.className='zclose';close.type='button';close.textContent='✕';close.setAttribute('aria-label','Close');
+  const hint=document.createElement('div');hint.className='zhint';hint.textContent='دو انگلیوں سے زوم کریں · دو بار ٹیپ کریں';
+  ov.append(c,close,hint);document.body.appendChild(ov);
+  const prevOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+  setTimeout(()=>hint.style.opacity='0',2200);
+  let VW,VH,W,H,s=1,x=0,y=0,raf=0;const MAX=6;
+  function layout(){VW=ov.clientWidth;VH=ov.clientHeight;const r=src.width/src.height;
+    if(VW/VH<r){W=VW;H=VW/r}else{H=VH;W=VH*r}c.style.width=W+'px';c.style.height=H+'px'}
+  function bounds(){const w=W*s,h=H*s;
+    x=w<=VW?(VW-w)/2:Math.min(0,Math.max(VW-w,x));
+    y=h<=VH?(VH-h)/2:Math.min(0,Math.max(VH-h,y))}
+  function paint(){raf=0;c.style.transform=`translate3d(${x}px,${y}px,0) scale(${s})`}
+  function req(){if(!raf)raf=requestAnimationFrame(paint)}
+  function zoomAt(ns,px,py,anim){ns=Math.max(1,Math.min(MAX,ns));const cx=(px-x)/s,cy=(py-y)/s;s=ns;x=px-cx*s;y=py-cy*s;bounds();
+    c.classList.toggle('anim',!!anim);req();if(anim)setTimeout(()=>c.classList.remove('anim'),240)}
+  layout();bounds();paint();
+  const pts=new Map();let g=null,lastTap=0,lastTapX=0,lastTapY=0,moved=false;
+  function startGesture(){const a=[...pts.values()];
+    if(a.length>=2){const[p,q]=a;g={two:true,d:Math.hypot(q.x-p.x,q.y-p.y)||1,mx:(p.x+q.x)/2,my:(p.y+q.y)/2,s,x,y}}
+    else if(a.length===1){g={two:false,px:a[0].x,py:a[0].y,x,y}}else g=null}
+  ov.addEventListener('pointerdown',e=>{if(e.target===close)return;ov.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1)moved=false;c.classList.remove('anim');startGesture()});
+  ov.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!g)return;const a=[...pts.values()];
+    if(g.two&&a.length>=2){const[p,q]=a;const d=Math.hypot(q.x-p.x,q.y-p.y),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+      let ns=g.s*d/g.d;ns=Math.max(0.8,Math.min(MAX*1.15,ns));const cx=(g.mx-g.x)/g.s,cy=(g.my-g.y)/g.s;
+      s=ns;x=mx-cx*s;y=my-cy*s;moved=true;req()}
+    else if(!g.two){const dx=e.clientX-g.px,dy=e.clientY-g.py;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
+      x=g.x+dx;y=g.y+dy;
+      // rubber-band at the edges
+      const w=W*s,h=H*s;if(w<=VW)x=(VW-w)/2;if(h<=VH)y=(VH-h)/2;req()}});
+  function end(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+    if(pts.size===0){
+      if(!moved&&e.type==='pointerup'){const now=Date.now();
+        if(now-lastTap<320&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<40){zoomAt(s>1.3?1:2.6,e.clientX,e.clientY,true);lastTap=0;return}
+        lastTap=now;lastTapX=e.clientX;lastTapY=e.clientY}
+      const ns=Math.max(1,Math.min(MAX,s));if(ns!==s){const a={x:VW/2,y:VH/2};zoomAt(ns,a.x,a.y,true)}else{bounds();c.classList.add('anim');req();setTimeout(()=>c.classList.remove('anim'),240)}
+      g=null}else startGesture()}
+  ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);
+  ov.addEventListener('wheel',e=>{e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.0025),e.clientX,e.clientY,false)},{passive:false});
+  ['gesturestart','gesturechange'].forEach(t=>ov.addEventListener(t,e=>e.preventDefault()));
+  const onResize=()=>{layout();bounds();req()};window.addEventListener('resize',onResize);
+  function shut(){window.removeEventListener('resize',onResize);document.removeEventListener('keydown',onKey);document.body.style.overflow=prevOverflow;ov.remove()}
+  const onKey=e=>{if(e.key==='Escape')shut()};document.addEventListener('keydown',onKey);
+  close.addEventListener('click',shut);
+}
+</script>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts.css">
@@ -79,7 +146,7 @@ main{width:100%;max-width:80rem;margin:0 auto;padding-block:1rem 2.5rem}
 .reader{display:grid;grid-template-columns:minmax(0,min(35rem,48%)) minmax(0,1fr);gap:1.5rem;align-items:start}
 @media (max-width:56.25em){.reader{grid-template-columns:minmax(0,1fr)}}
 .pagecol{display:flex;flex-direction:column;gap:0.625rem;min-width:0}
-.pageframe{position:relative;background:#fff;border-radius:0.375rem;box-shadow:0 0.0625rem 0.125rem rgba(0,0,0,.08),0 0.5rem 1.75rem rgba(20,40,30,.12);overflow:hidden;touch-action:pan-x pan-y pinch-zoom;max-width:100%}
+.pageframe{position:relative;background:#fff;border-radius:0.375rem;box-shadow:0 0.0625rem 0.125rem rgba(0,0,0,.08),0 0.5rem 1.75rem rgba(20,40,30,.12);overflow:hidden;touch-action:pan-y;max-width:100%}
 .pageframe canvas{display:block;width:100%;height:auto;filter:var(--page-filter);cursor:pointer}
 .pnav{display:flex;align-items:center;gap:0.5rem;justify-content:space-between}
 .pnav button{border:0.0625rem solid var(--line);background:var(--surface);border-radius:0.625rem;padding:0.375rem 0.875rem;cursor:pointer}
@@ -499,7 +566,7 @@ function renderRead(){
   const next=el('button',{id:'next',class:'rnd',onclick(){go(page+1)},'aria-label':'اگلا صفحہ',title:'اگلا صفحہ'},arrow('M15 5l-7 7 7 7'));
   prev.disabled=!M.off[page-1];next.disabled=!M.off[page+1];
   cv=el('canvas',{role:'img','aria-label':`مصحف صفحہ ${page-1}`});
-  const frame=el('div',{class:'pageframe'},cv);
+  const frame=el('div',{class:'pageframe'},cv);addZoom(frame,cv);
   cv.addEventListener('click',ev=>{const h=hit(ev);if(!h)return;if(h.word){const a=ayahOf(h.word);if(selAyah===a)openWord(h.word);else{openAyah(a);keepVisible(ev)}}else if(h.ayah){openAyah(h.ayah);keepVisible(ev)}else if(h.margin){panelTab='notes';renderPanel(true)}});
   let sx=0,sy=0,multi=false;frame.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;return}multi=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
   frame.addEventListener('touchend',e=>{if(multi||e.touches.length||(window.visualViewport&&visualViewport.scale>1.05))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dy)<50)go(dx>0?page+1:page-1)},{passive:true});
@@ -645,7 +712,7 @@ function zSheet(title,refs){
 function renderZam(){
   const Mn=$('#main');Mn.textContent='';
   const zs=M.zpages,i=zs.indexOf(zpage);
-  const c=el('canvas',{'aria-label':'ضمیمہ صفحہ'});const frame=el('div',{class:'pageframe'},c);
+  const c=el('canvas',{'aria-label':'ضمیمہ صفحہ'});const frame=el('div',{class:'pageframe'},c);addZoom(frame,c);
   let L=null;
   const paint=im=>{c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
     if(!L)return;
