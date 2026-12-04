@@ -37,6 +37,7 @@ window.addZoom=function(frame,canvas){
 };
 /* in-place zoom: pinch (touch or trackpad) on the page zooms only the page */
 function inlineZoom(frame,cv0){
+  const sw={sum:0,t:0,lock:0};
   const T=()=>frame.querySelector('.tpage')||cv0;
   let s=1,x=0,y=0,raf=0,dragged=0;const MAX=5;
   const reset=document.createElement('button');reset.type='button';reset.className='zreset';reset.textContent='1×';reset.hidden=true;frame.appendChild(reset);
@@ -51,7 +52,13 @@ function inlineZoom(frame,cv0){
   reset.addEventListener('click',e=>{e.stopPropagation();s=1;x=0;y=0;T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
   // trackpad pinch (ctrl+wheel) and ctrl+mouse wheel
   frame.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY)}
-    else if(s>1){e.preventDefault();x-=e.deltaX;y-=e.deltaY;clamp();req()}},{passive:false});
+    else if(s>1){e.preventDefault();x-=e.deltaX;y-=e.deltaY;clamp();req()}
+    else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.5){ // trackpad two-finger swipe turns the page
+      e.preventDefault();const now=Date.now();
+      if(now-sw.t>250)sw.sum=0;sw.t=now;if(now<sw.lock)return;
+      sw.sum+=e.deltaX;
+      if(Math.abs(sw.sum)>110){const dir=sw.sum<0?1:-1;sw.sum=0;sw.lock=now+700;
+        if(typeof window.__goPage==='function')window.__goPage(dir)}}},{passive:false});
   // Safari trackpad gesture events
   let gs=1;frame.addEventListener('gesturestart',e=>{e.preventDefault();gs=s});
   frame.addEventListener('gesturechange',e=>{e.preventDefault();zoomAt(gs*e.scale,e.clientX,e.clientY)});
@@ -778,6 +785,7 @@ function paintText(tp){
     s.classList.toggle('on',sel===id);s.classList.toggle('ay',!!selAyah&&ayahOf(id)===selAyah)});
   tp.querySelectorAll('.am').forEach(s=>s.classList.toggle('ay',!!selAyah&&s.dataset.a===selAyah));
 }
+window.__goPage=d=>{const n=page+d;if(M.off[n])go(n)};
 window.setTextMode=function(v){TEXTMODE=!!v;try{localStorage.setItem('q.text',TEXTMODE?'1':'0')}catch(e){}
   if(view==='read'){const fr=cv&&cv.parentElement;if(fr&&!TEXTMODE){fr.classList.remove('textmode');const tp=fr.querySelector('.tpage');if(tp)tp.remove()}draw()}};
 window.getTextMode=()=>TEXTMODE;
