@@ -1,4 +1,4 @@
-const SHELL='quran-shell-v21', DATA='quran-data-v2';
+const SHELL='quran-shell-v22', DATA='quran-data-v2';
 const DATAREV='4';
 const SHELLFILES=['./','index.html','manifest.json'];
 const CORE=["./", "index.html", "fonts.css", "manifest.json", "meta.json", "ix.json", "zlinks.json", "icon-192.png", "apple-touch-icon.png", "fonts/amiri-quran-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-600-normal.woff2", "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-600-normal.woff2"];
@@ -23,8 +23,12 @@ self.addEventListener('fetch',e=>{
   const p=u.pathname,isShell=p.endsWith('/')||p.endsWith('/index.html')||p.endsWith('/manifest.json')||p.endsWith('/fonts.css')||p.endsWith('/meta.json');
   if(isShell){ // network first: always get the newest app when online
     e.respondWith((async()=>{const c=await caches.open(SHELL);const key=p.endsWith('/')?'./':e.request;
-      try{const r=await Promise.race([fetch(e.request,{cache:'no-store'}),timeout(4000)]);if(r.ok){c.put(key,r.clone());return r}throw 0}
-      catch(x){return (await c.match(key,{ignoreSearch:true}))||(await caches.match(e.request,{ignoreSearch:true}))||(await c.match('./'))||Response.error()}})());
+      const net=fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok)c.put(key,r.clone());return r});
+      try{const r=await Promise.race([net,timeout(6000)]);if(r.ok)return r;throw 0}
+      catch(x){const old=(await c.match(key,{ignoreSearch:true}))||(await caches.match(e.request,{ignoreSearch:true}))||(await c.match('./'))||(await c.match('index.html'));
+        if(old)return old;
+        // nothing saved: keep waiting for the network instead of showing an error page
+        try{return await net}catch(y){try{return await fetch(e.request)}catch(z){return new Response('<meta charset=utf-8><body style="font:18px sans-serif;text-align:center;padding:3em;direction:rtl">انٹرنیٹ دستیاب نہیں۔ دوبارہ کوشش کریں۔<br><br><button onclick="location.reload()" style="font-size:18px;padding:.5em 1.5em">دوبارہ لوڈ کریں</button>',{headers:{'Content-Type':'text/html; charset=utf-8'}})}}}})());
     return}
   e.respondWith((async()=>{
     const hit=await caches.match(e.request,{ignoreSearch:true}); if(hit)return hit;
