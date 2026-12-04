@@ -40,13 +40,13 @@ function inlineZoom(frame,cv){
   let s=1,x=0,y=0,raf=0,dragged=0;const MAX=5;
   const reset=document.createElement('button');reset.type='button';reset.className='zreset';reset.textContent='1×';reset.hidden=true;frame.appendChild(reset);
   cv.style.transformOrigin='0 0';
-  const W=()=>frame.clientWidth,H=()=>cv.offsetHeight,CW=()=>cv.offsetWidth,OFF=()=>cv.offsetLeft;
-  function clamp(){const o=OFF(),w=W(),hh=H()*s;x=Math.min(o*(s-1),Math.max((w-o)*(1-s),x));y=Math.min(0,Math.max(H()-hh,y))}
+  const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>cv.offsetWidth,OFF=()=>cv.offsetLeft,OFY=()=>cv.offsetTop;
+  function clamp(){const o=OFF(),oy=OFY(),w=W(),hh=H();x=Math.min(o*(s-1),Math.max((w-o)*(1-s),x));y=Math.min(oy*(s-1),Math.max((hh-oy)*(1-s),y))}
   function paint(){raf=0;cv.style.transform=s===1?'':`translate3d(${x}px,${y}px,0) scale(${s})`;
     const z=s>1.01;frame.dataset.z=z?'1':'0';reset.hidden=!z;frame.style.touchAction=z?'none':'pan-y';frame.style.cursor=z?'grab':''}
   function req(){if(!raf)raf=requestAnimationFrame(paint)}
   function zoomAt(ns,cx,cy){const r=frame.getBoundingClientRect();const px=cx-r.left,py=cy-r.top;
-    ns=Math.max(1,Math.min(MAX,ns));const o=OFF();const ux=(px-o-x)/s,uy=(py-y)/s;s=ns;x=px-o-ux*s;y=py-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();req()}
+    ns=Math.max(1,Math.min(MAX,ns));const o=OFF(),oy=OFY();const ux=(px-o-x)/s,uy=(py-oy-y)/s;s=ns;x=px-o-ux*s;y=py-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();req()}
   reset.addEventListener('click',e=>{e.stopPropagation();s=1;x=0;y=0;cv.style.transition='transform .2s';req();setTimeout(()=>cv.style.transition='',220)});
   // trackpad pinch (ctrl+wheel) and ctrl+mouse wheel
   frame.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY)}
@@ -63,8 +63,8 @@ function inlineZoom(frame,cv){
     else t=null},{passive:false});
   frame.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();
     if(t.two&&e.touches.length>=2){const[a,b]=e.touches;const d=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
-      const r=frame.getBoundingClientRect();const ns=Math.max(1,Math.min(MAX,t.s*d/t.d));const o=OFF();const ux=(t.mx-r.left-o-t.x)/t.s,uy=(t.my-r.top-t.y)/t.s;
-      s=ns;x=mx-r.left-o-ux*s;y=my-r.top-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();dragged=Date.now();req()}
+      const r=frame.getBoundingClientRect();const ns=Math.max(1,Math.min(MAX,t.s*d/t.d));const o=OFF(),oy=OFY();const ux=(t.mx-r.left-o-t.x)/t.s,uy=(t.my-r.top-oy-t.y)/t.s;
+      s=ns;x=mx-r.left-o-ux*s;y=my-r.top-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();dragged=Date.now();req()}
     else if(!t.two&&e.touches.length===1){const dx=e.touches[0].clientX-t.px,dy=e.touches[0].clientY-t.py;if(Math.abs(dx)+Math.abs(dy)>6)dragged=Date.now();x=t.x+dx;y=t.y+dy;clamp();req()}},{passive:false});
   frame.addEventListener('touchend',e=>{if(e.touches.length===0)t=null;else if(e.touches.length===1&&s>1)t={two:false,px:e.touches[0].clientX,py:e.touches[0].clientY,x,y}});
   // mouse drag to pan when zoomed
@@ -683,7 +683,7 @@ function renderRead(){
   const next=el('button',{id:'next',class:'rnd',onclick(){go(page+1)},'aria-label':'اگلا صفحہ',title:'اگلا صفحہ'},arrow('M15 5l-7 7 7 7'));
   prev.disabled=!M.off[page-1];next.disabled=!M.off[page+1];
   cv=el('canvas',{role:'img','aria-label':`مصحف صفحہ ${page-1}`});
-  const frame=el('div',{class:'pageframe'},cv);{const C=M.crop&&M.crop[page];if(C){const cw=C[1]-C[0],full=1272;cv.style.width=(full/cw*100)+'%';cv.style.maxWidth='none';cv.style.marginLeft=(-C[0]/cw*100)+'%';frame.classList.add('cropped')}}addZoom(frame,cv);
+  const frame=el('div',{class:'pageframe'},cv);{const C=M.crop&&M.crop[page];if(C){const cw=C[1]-C[0],full=1272;cv.style.width=(full/cw*100)+'%';cv.style.maxWidth='none';cv.style.marginLeft=(-C[0]/cw*100)+'%';if(C.length>3){cv.style.marginTop=(-C[2]/cw*100)+'%';cv.style.marginBottom=(-(2040-C[3])/cw*100)+'%'}frame.classList.add('cropped')}}addZoom(frame,cv);
   cv.addEventListener('click',ev=>{const h=hit(ev);if(!h)return;if(h.word){const a=ayahOf(h.word);if(selAyah===a)openWord(h.word);else{openAyah(a);keepVisible(ev)}}else if(h.ayah){openAyah(h.ayah);keepVisible(ev)}else if(h.margin){panelTab='notes';renderPanel(true)}});
   let sx=0,sy=0,multi=false;frame.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;return}multi=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
   frame.addEventListener('touchend',e=>{if(multi||e.touches.length||frame.dataset.z==='1'||(window.visualViewport&&visualViewport.scale>1.05))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dy)<50)go(dx>0?page+1:page-1)},{passive:true});
