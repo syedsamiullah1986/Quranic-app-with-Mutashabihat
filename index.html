@@ -36,18 +36,19 @@ window.addZoom=function(frame,canvas){
   inlineZoom(frame,canvas);
 };
 /* in-place zoom: pinch (touch or trackpad) on the page zooms only the page */
-function inlineZoom(frame,cv){
+function inlineZoom(frame,cv0){
+  const T=()=>frame.querySelector('.tpage')||cv0;
   let s=1,x=0,y=0,raf=0,dragged=0;const MAX=5;
   const reset=document.createElement('button');reset.type='button';reset.className='zreset';reset.textContent='1×';reset.hidden=true;frame.appendChild(reset);
-  cv.style.transformOrigin='0 0';
-  const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>cv.offsetWidth,OFF=()=>cv.offsetLeft,OFY=()=>cv.offsetTop;
+  T().style.transformOrigin='0 0';
+  const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>T().offsetWidth,OFF=()=>T().offsetLeft,OFY=()=>T().offsetTop;
   function clamp(){const o=OFF(),oy=OFY(),w=W(),hh=H();x=Math.min(o*(s-1),Math.max((w-o)*(1-s),x));y=Math.min(oy*(s-1),Math.max((hh-oy)*(1-s),y))}
-  function paint(){raf=0;cv.style.transform=s===1?'':`translate3d(${x}px,${y}px,0) scale(${s})`;
+  function paint(){raf=0;T().style.transform=s===1?'':`translate3d(${x}px,${y}px,0) scale(${s})`;
     const z=s>1.01;frame.dataset.z=z?'1':'0';reset.hidden=!z;frame.style.touchAction=z?'none':'pan-y';frame.style.cursor=z?'grab':''}
   function req(){if(!raf)raf=requestAnimationFrame(paint)}
   function zoomAt(ns,cx,cy){const r=frame.getBoundingClientRect();const px=cx-r.left,py=cy-r.top;
     ns=Math.max(1,Math.min(MAX,ns));const o=OFF(),oy=OFY();const ux=(px-o-x)/s,uy=(py-oy-y)/s;s=ns;x=px-o-ux*s;y=py-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();req()}
-  reset.addEventListener('click',e=>{e.stopPropagation();s=1;x=0;y=0;cv.style.transition='transform .2s';req();setTimeout(()=>cv.style.transition='',220)});
+  reset.addEventListener('click',e=>{e.stopPropagation();s=1;x=0;y=0;T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
   // trackpad pinch (ctrl+wheel) and ctrl+mouse wheel
   frame.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY)}
     else if(s>1){e.preventDefault();x-=e.deltaX;y-=e.deltaY;clamp();req()}},{passive:false});
@@ -65,8 +66,8 @@ function inlineZoom(frame,cv){
   frame.addEventListener('touchstart',e=>{hs=(e.touches.length===1&&s<=1)?{x:e.touches[0].clientX,y:e.touches[0].clientY,lock:0}:null},{passive:true});
   frame.addEventListener('touchmove',e=>{if(!hs||e.touches.length!==1)return;const dx=e.touches[0].clientX-hs.x,dy=e.touches[0].clientY-hs.y;
     if(!hs.lock&&(Math.abs(dx)>8||Math.abs(dy)>8))hs.lock=Math.abs(dx)>Math.abs(dy)?1:-1;
-    if(hs.lock===1){e.preventDefault();cv.style.transition='none';cv.style.transform=`translate3d(${dx*0.35}px,0,0)`}},{passive:false});
-  frame.addEventListener('touchend',()=>{if(hs&&hs.lock===1&&s<=1){cv.style.transition='transform .15s';cv.style.transform='';setTimeout(()=>cv.style.transition='',160)}hs=null});
+    if(hs.lock===1){e.preventDefault();T().style.transition='none';T().style.transform=`translate3d(${dx*0.35}px,0,0)`}},{passive:false});
+  frame.addEventListener('touchend',()=>{if(hs&&hs.lock===1&&s<=1){T().style.transition='transform .15s';T().style.transform='';setTimeout(()=>T().style.transition='',160)}hs=null});
   frame.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();
     if(t.two&&e.touches.length>=2){const[a,b]=e.touches;const d=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
       const r=frame.getBoundingClientRect();const ns=Math.max(1,Math.min(MAX,t.s*d/t.d));const o=OFF(),oy=OFY();const ux=(t.mx-r.left-o-t.x)/t.s,uy=(t.my-r.top-oy-t.y)/t.s;
@@ -203,6 +204,40 @@ function openZoom(src){
   header .legend{flex-wrap:nowrap}
 }
 @media (min-width:70em) and (max-width:92em){header .vbtn>span{display:none}header .vbtn{padding-inline:.7rem}}
+</style>
+<style>
+.pageframe.textmode{background:var(--surface);direction:rtl}
+.pageframe.textmode>canvas,.pageframe.textmode .zbtn{display:none!important}
+.tpage{transform-origin:0 0;padding:1.2% 1.5% 1.5%;color:var(--ink);background:var(--surface)}
+.tmid{display:flex;align-items:stretch;gap:1.2%}
+.tframe{flex:1 1 auto;min-width:0;font-family:"IndoPakQ","Noto Naskh Arabic",serif;line-height:2.05;border:3px double var(--ink);outline:1px solid var(--ink);outline-offset:3px;padding:.15em 1.6%;direction:rtl}
+.tl{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;min-height:2.05em;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.tl:last-child{border-bottom:0}
+.tl.short{justify-content:center;gap:.6em}
+.tl.meas{display:inline-flex;justify-content:flex-start;width:max-content;gap:.32em}
+.tl.ttitle{justify-content:center;border:1.5px solid var(--ink);border-radius:.4em;margin:.15em 8%;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.95em;min-height:1.9em}
+.tl.tbism{justify-content:center;font-size:1.02em}
+.w{cursor:pointer;border-radius:.2em;padding:0 .04em;transition:background .15s}
+.w:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.w.ay{background:color-mix(in srgb,var(--hl) 75%,transparent)}
+.w.on{background:var(--hl);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 60%,transparent)}
+.w.na{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.55em;text-decoration-thickness:1px}
+.nn{font:600 .32em/1 "Noto Naskh Arabic",sans-serif;color:var(--gold);cursor:pointer;margin-inline-start:.1em;vertical-align:super}
+.am{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;padding:0 .12em;border:1.5px solid currentColor;border-radius:50%;font:600 .42em/1 "Noto Naskh Arabic",sans-serif;cursor:pointer;align-self:center;position:relative}
+.am::before{content:"";position:absolute;inset:-.22em;border:1px dotted currentColor;border-radius:50%}
+.am b{font-weight:700;transform:translateY(.06em)}
+.am.glyph{display:inline;min-width:0;height:auto;padding:0 .05em;border:0;border-radius:.3em;font:inherit;color:var(--ink);align-self:auto}
+.am.glyph::before{display:none}
+.am.ay{background:var(--hl)}
+.tn{font:0.78rem/1.75 "Noto Naskh Arabic",sans-serif;color:var(--muted)}
+.tn:empty{display:none}
+.tn-right,.tn-left{flex:0 0 15%;display:flex;flex-direction:column;gap:.45rem;padding-top:.3rem}
+.tn-top,.tn-bottom{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;padding:.2rem 0 .4rem;justify-content:flex-start}
+.tni{cursor:pointer}
+.tni:hover{color:var(--accent)}
+#txtbtn{font:700 .8rem/1 "Noto Naskh Arabic",sans-serif;padding:0 .7rem;width:auto;border-radius:1.3rem}
+#txtbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:40em){.tmid{flex-direction:column}.tframe{order:1}.tn-right,.tn-left{order:2;flex-basis:auto;flex-direction:row;flex-wrap:wrap;gap:.2rem 1rem;padding-top:.5rem}.tn{font-size:.7rem;line-height:1.6}}
 </style>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -551,6 +586,7 @@ details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--s
     <div class="brand">
       <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
     </div>
+    <button id="txtbtn" type="button" class="ptoggle" title="اسکین / متن" aria-pressed="false">متن</button>
     <button id="updbtn" type="button" class="ptoggle" title="تازہ ترین ورژن لیں" aria-label="Update"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button id="ptoggle" type="button" class="ptoggle" aria-label="Panel"></button>
     <button id="fontbtn" type="button" aria-label="Text size">A<small>a</small></button>
@@ -576,7 +612,7 @@ details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--s
 <footer class="wrap">
   <span dir="ltr">© 2026 SAI Technologies. All Rights Reserved.</span>
   <span class="spacer"></span>
-  <span>ترجمہ: کنز الایمان — امام احمد رضا خان · صرفی و نحوی بنیاد: Quranic Arabic Corpus</span>
+  <span>ترجمہ: کنز الایمان — امام احمد رضا خان · صرفی و نحوی بنیاد: Quranic Arabic Corpus · انڈو پاک متن و فونٹ: QuranWBW.com (Ayman Siddiqui، R. Siddiqua)</span>
 </footer>
 <div id="sheet-root"></div>
 
@@ -685,6 +721,67 @@ function inkHit(x,y){
   return best?L.keys[best-1]:null;
 }
 
+/* ---------- TEXT MODE: the page typeset in Indo-Pak script, 15 lines as in the mushaf ---------- */
+let TEXTMODE=false;try{TEXTMODE=localStorage.getItem('q.text')==='1'}catch(e){}
+const urDigits=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const INKVAR=c=>{for(const k in INK)if(INK[k]===c)return `var(--${k})`;return c};
+function renderText(){
+  const fr=cv&&cv.parentElement;if(!fr||!D.pages[page])return;
+  fr.classList.add('textmode');
+  let tp=fr.querySelector('.tpage');
+  if(!tp){tp=el('div',{class:'tpage',dir:'rtl'});fr.append(tp);tp.addEventListener('click',textClick);
+    if(window.ResizeObserver){let t=0,lw=0;new ResizeObserver(()=>{const w=tp.clientWidth;if(w===lw)return;lw=w;clearTimeout(t);t=setTimeout(()=>fitText(tp),60)}).observe(tp)}}
+  if(tp.dataset.page!==String(page)){buildText(tp);tp.dataset.page=String(page)}
+  paintText(tp);
+}
+function textClick(ev){
+  const nn=ev.target.closest('.nn,.tni');if(nn){panelTab='notes';renderPanel(true);return}
+  const w=ev.target.closest('.w');
+  if(w){const id=w.dataset.id,a=ayahOf(id);if(selAyah===a)openWord(id);else{openAyah(a);keepVisible(ev)}return}
+  const am=ev.target.closest('.am');if(am){openAyah(am.dataset.a);keepVisible(ev)}
+}
+function buildText(tp){
+  const P=D.pages[page];tp.textContent='';
+  const ids=pageIds(page),idx=new Map(ids.map((x,i)=>[x,i]));
+  const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));
+  const notes=P.notes||[],noteAt={},inNote=new Set();
+  for(const N of notes){if(!N.anchor)continue;const a=idx.get(N.anchor.first),b=idx.get(N.anchor.last);if(a==null||b==null)continue;
+    for(let i=a;i<=b;i++)inNote.add(ids[i]);(noteAt[N.anchor.last]=noteAt[N.anchor.last]||[]).push(N.n)}
+  const side=pos=>{const L=notes.filter(N=>N.pos===pos);return el('div',{class:'tn tn-'+pos},L.map(N=>el('div',{class:'tni'},N.text)))};
+  const body=el('div',{class:'tframe'});const done=new Set();
+  for(const L of P.lines||[]){
+    if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''))));continue}
+    if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
+    const line=el('div',{class:'tl'});body.append(line);
+    if(L.kind!=='text'||!L.first)continue;
+    const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
+    for(let i=a;i<=b;i++){const id=ids[i];if(done.has(id))continue;done.add(id);
+      const w=D.words[id];let t=(w&&(w[8]||w[0]))||'';let num=null;if(endA.has(id)){const mm=/[\uF500-\uF61D]$/.exec(t);if(mm){num=mm[0];t=t.slice(0,-1).trimEnd()}}
+      const sp=el('span',{class:'w'+(inNote.has(id)?' na':''),'data-id':id},t);
+      if(noteAt[id])sp.append(el('sup',{class:'nn'},noteAt[id].map(urDigits).join('،')));
+      line.append(sp);
+      if(endA.has(id))line.append(num?el('span',{class:'am glyph','data-a':ayahOf(id)},num):el('span',{class:'am','data-a':ayahOf(id)},el('b',{},urDigits(id.split(':')[1]))));
+    }
+    if(line.childElementCount<3)line.classList.add('short');
+  }
+  tp.append(side('top'),el('div',{class:'tmid'},side('right'),body,side('left')),side('bottom'));
+  fitText(tp);
+}
+function fitText(tp){
+  const body=tp.querySelector('.tframe');if(!body||!body.clientWidth)return;
+  const avail=body.clientWidth-body.offsetWidth*0.04;body.style.fontSize='40px';let mx=1;
+  body.querySelectorAll('.tl:not(.ttitle):not(.tbism)').forEach(l=>{l.classList.add('meas');mx=Math.max(mx,l.scrollWidth);l.classList.remove('meas')});
+  body.style.fontSize=Math.max(9,Math.min(60,avail*0.05,40*avail/mx))+'px';
+}
+function paintText(tp){
+  tp.querySelectorAll('.w').forEach(s=>{const id=s.dataset.id,c=colourOf(id);s.style.color=c?INKVAR(c):'';
+    s.classList.toggle('on',sel===id);s.classList.toggle('ay',!!selAyah&&ayahOf(id)===selAyah)});
+  tp.querySelectorAll('.am').forEach(s=>s.classList.toggle('ay',!!selAyah&&s.dataset.a===selAyah));
+}
+window.setTextMode=function(v){TEXTMODE=!!v;try{localStorage.setItem('q.text',TEXTMODE?'1':'0')}catch(e){}
+  if(view==='read'){const fr=cv&&cv.parentElement;if(fr&&!TEXTMODE){fr.classList.remove('textmode');const tp=fr.querySelector('.tpage');if(tp)tp.remove()}draw()}};
+window.getTextMode=()=>TEXTMODE;
+
 function colourOf(id){
   const w=D.words[id.split('#')[0]];if(!w)return null;
   if(mode==='qism'){return qOn[w[1]]?INK[QK[w[1]]]:null}
@@ -693,6 +790,7 @@ function colourOf(id){
 }
 async function draw(){
   if(view!=='read'||!cv)return;
+  if(TEXTMODE){try{await ensurePage(page)}catch(e){return}renderText();return}
   const n=page;let im;
   try{await ensurePage(n);im=await pageImg(n)}catch(e){toast('صفحہ لوڈ نہیں ہو سکا');return}
   if(n!==page||!cv)return;
@@ -1448,5 +1546,10 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   }
   new MutationObserver(()=>document.querySelectorAll('#sheet-root .sheet').forEach(attach)).observe(document.documentElement,{childList:true,subtree:true});
 })();
+</script>
+<script>
+(function(){const b=document.getElementById('txtbtn');
+  const sync=()=>{const on=window.getTextMode&&window.getTextMode();b.setAttribute('aria-pressed',String(!!on));b.title=on?'اسکین شدہ صفحہ دکھائیں':'قرآن کو متن (انڈو پاک خط) میں دکھائیں'};
+  b.addEventListener('click',()=>{window.setTextMode(!window.getTextMode());sync()});sync();})();
 </script>
 </body></html>
