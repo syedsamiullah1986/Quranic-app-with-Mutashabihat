@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html data-v="5"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d5c4c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1087,16 +1087,26 @@ fetch('meta.json').then(r=>r.json()).then(m=>{
 <div id="offbar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0d5c4c;color:#fff;border-radius:10px;padding:8px 12px;font:13px/1.6 'Noto Naskh Arabic',sans-serif;direction:rtl;box-shadow:0 2px 10px #0004;text-align:center"></div>
 <script>
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
-    if(localStorage.getItem('q.offline')==='done')return;
-    const bar=document.getElementById('offbar');bar.hidden=false;bar.textContent='آف لائن کے لیے ڈاؤن لوڈ ہو رہا ہے…';
+  const bar=document.getElementById('offbar');
+  const show=(t,ms)=>{bar.textContent=t;bar.hidden=false;if(ms)setTimeout(()=>bar.hidden=true,ms)};
+  let reloading=false;const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController||reloading)return;reloading=true;
+    try{sessionStorage.setItem('q.updated','1')}catch(e){}
+    location.reload();});
+  try{if(sessionStorage.getItem('q.updated')){sessionStorage.removeItem('q.updated');show('✓ ایپ اپ ڈیٹ ہو گئی',2500)}}catch(e){}
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+    setInterval(check,30*60*1000);
+    return navigator.serviceWorker.ready;
+  }).then(reg=>{
+    if(!navigator.onLine)return;
     const ch=new MessageChannel();
-    ch.port1.onmessage=e=>{const {done,total,fail}=e.data;
-      bar.textContent='آف لائن کے لیے ڈاؤن لوڈ: '+Math.round(done*100/total)+'%';
-      if(done===total){ if(!fail){localStorage.setItem('q.offline','done');bar.textContent='✓ ایپ اب بغیر انٹرنیٹ کے چلے گی';}
-        else bar.textContent='کچھ فائلیں رہ گئیں — انٹرنیٹ کے ساتھ ایپ دوبارہ کھولیں';
-        setTimeout(()=>bar.hidden=true,4000);}
-    };
+    ch.port1.onmessage=e=>{const {done,total,fail}=e.data;if(!total)return;
+      show('آف لائن کے لیے ڈاؤن لوڈ: '+Math.round(done*100/total)+'%');
+      if(done===total){ if(!fail){try{localStorage.setItem('q.offline','done')}catch(x){}show('✓ ایپ اب بغیر انٹرنیٹ کے چلے گی',4000)}
+        else show('کچھ فائلیں رہ گئیں — انٹرنیٹ کے ساتھ ایپ دوبارہ کھولیں',5000)}};
     reg.active.postMessage('download-all',[ch.port2]);
   }).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
