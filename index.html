@@ -545,6 +545,8 @@ details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--s
     <div class="brand">
       <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
     </div>
+    <button id="updbtn" type="button" class="ptoggle" title="تازہ ترین ورژن لیں" aria-label="Update"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+    <button id="ptoggle" type="button" class="ptoggle" aria-label="Panel"></button>
     <button id="fontbtn" type="button" aria-label="Text size">A<small>a</small></button>
     <button id="themebtn" type="button" aria-label="Theme">◐</button>
     <nav class="views" aria-label="حصے">
@@ -1005,7 +1007,7 @@ function drawFil(box){
   }
   if(T)scrollToTarget();
 }
-function verbGrid(cellFn){const AB=GR.abwab;return gridT(AB.cols,AB.rows,(ri,ci)=>cellFn(ci,ri),{sep:[6,12],corner:'صیغہ'})}
+function verbGrid(cellFn){const AB=GR.abwab;const g=gridT(AB.cols,AB.rows,(ri,ci)=>cellFn(ci,ri),{sep:[6,12],corner:'صیغہ'});const d=el('details',{class:'gx'},el('summary',{},el('span',{class:'chev','aria-hidden':'true'}),'گردان',el('span',{class:'meta'},'۱۴ صیغے')),g);d.open=true;return d}
 function drawBab(bb,b,pin=null){
   const AB=GR.abwab,B=AB.abwab[b];
   bb.append(defLine(b));
@@ -1301,5 +1303,63 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     .observe(document.documentElement,{childList:true,subtree:true});
   addEventListener('resize',()=>{const s=document.querySelector('#sheet-root .sheet.moved');if(s&&pos)pos=place(s,pos[0],pos[1])});
 })();
+</script>
+<style>
+details.gx{margin:.5rem 0;border:1px solid var(--line);border-radius:.6rem;background:var(--surface)}
+details.gx>summary{cursor:pointer;list-style:none;display:flex;gap:.5rem;align-items:center;padding:.45rem .75rem;font-weight:600;color:var(--accent)}
+details.gx>summary::-webkit-details-marker{display:none}
+details.gx>summary .chev{width:.6rem;height:.6rem;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin-inline-end:.2rem}
+details.gx:not([open])>summary .chev{transform:rotate(135deg)}
+details.gx>.gscroll{padding:0 .4rem .4rem}
+.xbar{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+.xbar button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999rem;padding:.3rem .9rem;font:inherit;font-size:.85rem;cursor:pointer}
+.xbar button:hover{border-color:var(--accent);color:var(--accent)}
+.ptoggle{margin-inline-start:.35rem;flex:none;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.ptoggle svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reader.nopanel>.panel,.reader.nopanel>.splitter{display:none!important}
+.reader.nopanel{grid-template-columns:minmax(0,1fr)!important}
+.reader.nopanel>.pagecol{max-width:62rem;margin-inline:auto;width:100%}
+</style>
+<script>
+(function(){
+  let hidden=false;try{hidden=localStorage.getItem('q.nopanel')==='1'}catch(e){}
+  const ico=h=>h?'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9l-2.5 3 2.5 3"/></svg>'
+                 :'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M12 9l2.5 3-2.5 3"/></svg>';
+  function apply(r,b){r.classList.toggle('nopanel',hidden);b.innerHTML=ico(hidden);
+    b.title=hidden?'ترجمہ دکھائیں':'ترجمہ چھپائیں (صفحہ بڑا کریں)';b.setAttribute('aria-pressed',String(hidden))}
+  const pb=document.getElementById('ptoggle');
+  pb.addEventListener('click',()=>{hidden=!hidden;try{localStorage.setItem('q.nopanel',hidden?'1':'0')}catch(e){}const r=document.querySelector('.reader');if(r)apply(r,pb);else{pb.innerHTML=ico(hidden)}});
+  pb.innerHTML=ico(hidden);
+  function attachReader(r){if(r._pt)return;r._pt=1;apply(r,pb)}
+  function attachNahw(){const nh=document.querySelector('#main .nhead');if(!nh||nh.querySelector('.xbar'))return;
+    const all=(open)=>{const M=document.getElementById('main');
+      M.querySelectorAll('details').forEach(d=>{if(open){if(!d.classList.contains('g3')&&!d.closest('.items .g3 .dbody'))d.open=true;else if(d.classList.contains('gx'))d.open=true}else d.open=false})};
+    const x=document.createElement('div');x.className='xbar';
+    const e=document.createElement('button');e.type='button';e.textContent='⊞ سب کھولیں';e.onclick=()=>{all(true);setTimeout(()=>all(true),60)};
+    const c=document.createElement('button');c.type='button';c.textContent='⊟ سب بند کریں';c.onclick=()=>all(false);
+    const g=document.createElement('button');g.type='button';g.textContent='گردان کھولیں / بند کریں';
+    g.onclick=()=>{const L=[...document.querySelectorAll('#main details.gx')];if(!L.length)return;const o=!L.every(d=>d.open);L.forEach(d=>d.open=o)};
+    x.append(e,c,g);nh.appendChild(x)}
+  new MutationObserver(()=>{document.querySelectorAll('.reader').forEach(attachReader);attachNahw()})
+    .observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<style>#updbtn.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(-360deg)}}</style>
+<script>
+document.getElementById('updbtn').addEventListener('click',async function(){
+  const b=this,bar=document.getElementById('offbar');
+  const show=t=>{bar.textContent=t;bar.hidden=false};
+  if(!navigator.onLine){show('انٹرنیٹ نہیں — اپ ڈیٹ کے لیے انٹرنیٹ چاہیے');setTimeout(()=>bar.hidden=true,2500);return}
+  b.classList.add('spin');show('تازہ ترین ورژن لایا جا رہا ہے…');
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(reg){try{await reg.update()}catch(e){}}
+    if(window.caches){for(const k of await caches.keys()){
+      if(k.startsWith('quran-shell'))await caches.delete(k);
+      else{const c=await caches.open(k);await c.delete('meta.json');await c.delete(new Request('meta.json'))}}}
+    try{sessionStorage.setItem('q.updated','1')}catch(e){}
+  }catch(e){}
+  setTimeout(()=>location.reload(),600);
+});
 </script>
 </body></html>
