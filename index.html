@@ -7,8 +7,11 @@
 <meta name="apple-mobile-web-app-title" content="القرآن">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<script>try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var f=parseFloat(localStorage.getItem('q.fs'));if(f>0)document.documentElement.style.setProperty('--fs',f)}catch(e){}
+try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
+#fontbtn{flex:none;height:2.4rem;min-width:2.4rem;padding:0 .55rem;border-radius:1.2rem;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:600 .95rem/1 -apple-system,sans-serif;cursor:pointer}
+:root{--fs:1}.panel,.sheet>*,#main>:not(.reader):not(.zview){zoom:var(--fs)}
 #themebtn{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:1.15rem;line-height:1;display:grid;place-items:center;cursor:pointer;margin-inline-start:.5rem}
 </style>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
@@ -76,7 +79,7 @@ main{width:100%;max-width:80rem;margin:0 auto;padding-block:1rem 2.5rem}
 .reader{display:grid;grid-template-columns:minmax(0,min(35rem,48%)) minmax(0,1fr);gap:1.5rem;align-items:start}
 @media (max-width:56.25em){.reader{grid-template-columns:minmax(0,1fr)}}
 .pagecol{display:flex;flex-direction:column;gap:0.625rem;min-width:0}
-.pageframe{position:relative;background:#fff;border-radius:0.375rem;box-shadow:0 0.0625rem 0.125rem rgba(0,0,0,.08),0 0.5rem 1.75rem rgba(20,40,30,.12);overflow:hidden;touch-action:pan-y;max-width:100%}
+.pageframe{position:relative;background:#fff;border-radius:0.375rem;box-shadow:0 0.0625rem 0.125rem rgba(0,0,0,.08),0 0.5rem 1.75rem rgba(20,40,30,.12);overflow:hidden;touch-action:pan-x pan-y pinch-zoom;max-width:100%}
 .pageframe canvas{display:block;width:100%;height:auto;filter:var(--page-filter);cursor:pointer}
 .pnav{display:flex;align-items:center;gap:0.5rem;justify-content:space-between}
 .pnav button{border:0.0625rem solid var(--line);background:var(--surface);border-radius:0.625rem;padding:0.375rem 0.875rem;cursor:pointer}
@@ -358,6 +361,7 @@ details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--s
     <div class="brand">
       <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
     </div>
+    <button id="fontbtn" type="button" aria-label="Text size">A<small>a</small></button>
     <button id="themebtn" type="button" aria-label="Theme">◐</button>
     <nav class="views" aria-label="حصے">
       <button class="vbtn" id="v-read" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg><span>مصحف</span></button>
@@ -497,8 +501,8 @@ function renderRead(){
   cv=el('canvas',{role:'img','aria-label':`مصحف صفحہ ${page-1}`});
   const frame=el('div',{class:'pageframe'},cv);
   cv.addEventListener('click',ev=>{const h=hit(ev);if(!h)return;if(h.word){const a=ayahOf(h.word);if(selAyah===a)openWord(h.word);else{openAyah(a);keepVisible(ev)}}else if(h.ayah){openAyah(h.ayah);keepVisible(ev)}else if(h.margin){panelTab='notes';renderPanel(true)}});
-  let sx=0,sy=0;frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-  frame.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dy)<50)go(dx>0?page+1:page-1)},{passive:true});
+  let sx=0,sy=0,multi=false;frame.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;return}multi=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  frame.addEventListener('touchend',e=>{if(multi||e.touches.length||(window.visualViewport&&visualViewport.scale>1.05))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dy)<50)go(dx>0?page+1:page-1)},{passive:true});
   const panel=el('section',{class:'panel',id:'panel','aria-label':'مطالعہ'});
   Mn.append(el('div',{class:'reader'},
     el('div',{class:'pagecol'},
@@ -664,8 +668,8 @@ function renderZam(){
     el('p',{class:'hint'},'سبز نشان والے حوالے پر ٹیپ کریں تو وہ آیت یا ضمیمہ کھل جائے گا؛ کہیں اور ٹیپ کریں تو اس صفحے کے سب حوالے ملیں گے۔'),
     frame,
     el('div',{class:'pnav'},el('button',{disabled:i<=0?'':null,onclick(){zentry=null;zpage=zs[i-1];renderZam()}},'→ پچھلا'),allBtn,el('button',{disabled:i>=zs.length-1?'':null,onclick(){zentry=null;zpage=zs[i+1];renderZam()}},'اگلا ←'))));
-  let sx=0;frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-  frame.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60){const j=i+(dx>0?1:-1);if(zs[j]){zentry=null;zpage=zs[j];renderZam()}}},{passive:true});
+  let sx=0,multi=false;frame.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;return}multi=false;sx=e.touches[0].clientX},{passive:true});
+  frame.addEventListener('touchend',e=>{if(multi||e.touches.length||(window.visualViewport&&visualViewport.scale>1.05))return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60){const j=i+(dx>0?1:-1);if(zs[j]){zentry=null;zpage=zs[j];renderZam()}}},{passive:true});
   $('#where').textContent='ضمیمہ';if(!zentry)window.scrollTo(0,0);
   if(location.hash!=='#z'+zpage)history.replaceState(null,'','#z'+zpage);
 }
@@ -1047,6 +1051,17 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const bar=document.getElementById('offbar');if(bar){bar.textContent=icon[cur]+'  '+label[cur];bar.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>bar.hidden=true,1500)}});
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',apply);
   apply();
+})();
+</script>
+<script>
+(function(){
+  const b=document.getElementById('fontbtn'),steps=[1,1.15,1.3,1.5,1.75];
+  let fs=1;try{fs=parseFloat(localStorage.getItem('q.fs'))||1}catch(e){}
+  b.addEventListener('click',()=>{
+    let i=steps.findIndex(s=>Math.abs(s-fs)<0.01);fs=steps[(i+1)%steps.length];
+    document.documentElement.style.setProperty('--fs',fs);try{localStorage.setItem('q.fs',fs)}catch(e){}
+    const bar=document.getElementById('offbar');if(bar){bar.textContent='متن کا سائز: '+Math.round(fs*100)+'%';bar.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>bar.hidden=true,1500)}
+  });
 })();
 </script>
 </body></html>
