@@ -81,6 +81,44 @@ function openZoom(src){
   close.addEventListener('click',shut);
 }
 </script>
+<style>
+.splitter{display:none}
+@media (min-width:56.3125em){
+  .reader.split{grid-template-columns:minmax(17rem,var(--pw,min(35rem,48%))) 1rem minmax(17rem,1fr);column-gap:.35rem}
+  .splitter{display:block;align-self:stretch;cursor:col-resize;position:relative;touch-action:none;min-height:20rem}
+  .splitter::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:var(--line);border-radius:1px}
+  .splitter .grip{position:sticky;top:45vh;margin:0 auto;width:1rem;height:3.5rem;border-radius:.5rem;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 4px #0002;display:grid;place-items:center}
+  .splitter .grip::after{content:"";width:.25rem;height:1.6rem;border-left:2px dotted var(--muted);border-right:2px dotted var(--muted)}
+  .splitter:hover::before,.splitter.drag::before{background:var(--accent);width:3px}
+  body.resizing{cursor:col-resize;-webkit-user-select:none;user-select:none}
+}
+</style>
+<script>
+(function(){
+  let ratio=null;try{ratio=parseFloat(localStorage.getItem('q.split'))||null}catch(e){}
+  function attach(r){
+    if(r.querySelector(':scope>.splitter'))return;
+    const pc=r.querySelector(':scope>.pagecol');if(!pc)return;
+    const s=document.createElement('div');s.className='splitter';s.title='کھینچ کر چوڑائی بدلیں · دو بار کلک: اصل حالت';
+    s.innerHTML='<div class="grip"></div>';pc.after(s);r.classList.add('split');
+    if(ratio)r.style.setProperty('--pw',ratio+'%');
+    s.addEventListener('pointerdown',e=>{
+      e.preventDefault();s.setPointerCapture(e.pointerId);s.classList.add('drag');document.body.classList.add('resizing');
+      const move=ev=>{const b=r.getBoundingClientRect();
+        const rtl=getComputedStyle(r).direction==='rtl';
+        let w=rtl?(b.right-ev.clientX):(ev.clientX-b.left);
+        const min=272,max=b.width-272-24;w=Math.max(min,Math.min(max,w));
+        ratio=Math.round(w/b.width*1000)/10;r.style.setProperty('--pw',ratio+'%')};
+      const up=()=>{s.classList.remove('drag');document.body.classList.remove('resizing');
+        s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up);
+        try{localStorage.setItem('q.split',ratio)}catch(x){}};
+      s.addEventListener('pointermove',move);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+    });
+    s.addEventListener('dblclick',()=>{ratio=null;r.style.removeProperty('--pw');try{localStorage.removeItem('q.split')}catch(x){}});
+  }
+  new MutationObserver(()=>{document.querySelectorAll('.reader').forEach(attach)}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts.css">
