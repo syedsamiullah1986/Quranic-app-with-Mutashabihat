@@ -1,0 +1,1029 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d5c4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="القرآن">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>القرآن الکریم مع تشریح المتشابہات</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Layout: a reading desk — the scanned mushaf page is the fixed centrepiece; study panels sit beside it (wide) or under it (phone). */
+:root{
+  --bg:#e9ece7; --surface:#fbfbf8; --surface2:#f1f3ef; --ink:#1b2320; --muted:#5b6661; --line:#d3d9d3;
+  --accent:#0d5c4c; --accent-ink:#ffffff; --gold:#9b6a12; --hl:#fff0b3;
+  --ism:#1d5fc4; --fil:#c3242d; --harf:#16884a; --qr:#137a3c;
+  --raf:#3b4cc0; --nasb:#d06a00; --jarr:#0e8a8a; --jazm:#a2238f; --mabni:#6b6f73;
+  --ar:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;
+  --ur:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",serif;
+  --ui:"Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
+  --page-filter:none;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101614; --surface:#18201d; --surface2:#1f2925; --ink:#e4eae7; --muted:#9aa7a1; --line:#2c3833;
+  --accent:#4cb59b; --accent-ink:#0b1412; --gold:#d8a54a; --hl:#5a4a12;
+  --ism:#7fa9ff; --fil:#ff7b82; --harf:#5fd08f; --qr:#5fd08f;
+  --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
+  --page-filter:invert(.9) hue-rotate(180deg); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101614; --surface:#18201d; --surface2:#1f2925; --ink:#e4eae7; --muted:#9aa7a1; --line:#2c3833;
+  --accent:#4cb59b; --accent-ink:#0b1412; --gold:#d8a54a; --hl:#5a4a12;
+  --ism:#7fa9ff; --fil:#ff7b82; --harf:#5fd08f; --qr:#5fd08f;
+  --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
+  --page-filter:invert(.9) hue-rotate(180deg); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--ui);font-size:0.9375rem;line-height:1.7;direction:rtl}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:0.125rem solid var(--accent);outline-offset:0.125rem}
+.wrap{padding-left:max(1rem,env(safe-area-inset-left,0px));padding-right:max(1rem,env(safe-area-inset-right,0px))}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:0.0625rem solid var(--line)}
+.bar{display:flex;align-items:center;gap:0.75rem;padding-block:0.5rem;width:100%;max-width:80rem;margin:0 auto}
+.brand{display:flex;align-items:center;gap:0.625rem;min-width:0;flex:1}
+.brand b{font-family:var(--ar);font-size:1.375rem;font-weight:400;line-height:1.3;white-space:nowrap}
+.brand small{color:var(--muted);font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+nav.views{display:flex;gap:0.25rem}
+.vbtn{border:0.0625rem solid var(--line);background:transparent;border-radius:999rem;padding:0.25rem 0.75rem;font-size:0.8125rem;cursor:pointer;white-space:nowrap}
+.vbtn[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:0.375rem 0.5rem;align-items:center;padding-block:0.375rem 0.625rem;width:100%;max-width:80rem;margin:0 auto}
+.seg{display:inline-flex;border:0.0625rem solid var(--line);border-radius:0.625rem;overflow:hidden;background:var(--surface2)}
+.seg button{border:0;background:transparent;padding:0.3125rem 0.75rem;font-size:0.8125rem;cursor:pointer;display:flex;gap:0.375rem;align-items:center}
+.seg button+button{border-inline-start:0.0625rem solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.chip{border:0.0625rem solid var(--line);border-radius:999rem;padding:0.1875rem 0.625rem 0.1875rem 0.75rem;font-size:0.8125rem;display:inline-flex;align-items:center;gap:0.375rem;cursor:pointer;background:var(--surface)}
+.chip i{width:0.625rem;height:0.625rem;border-radius:50%;display:inline-block;background:currentColor}
+.chip[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.chip.ism{color:var(--ism)} .chip.fil{color:var(--fil)} .chip.harf{color:var(--harf)}
+.chip.raf{color:var(--raf)} .chip.nasb{color:var(--nasb)} .chip.jarr{color:var(--jarr)} .chip.jazm{color:var(--jazm)} .chip.mabni{color:var(--mabni)}
+.chip span{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:0.375rem}
+.spacer{flex:1}
+
+/* reader */
+main{width:100%;max-width:80rem;margin:0 auto;padding-block:1rem 2.5rem}
+.reader{display:grid;grid-template-columns:minmax(0,min(35rem,48%)) minmax(0,1fr);gap:1.5rem;align-items:start}
+@media (max-width:56.25em){.reader{grid-template-columns:minmax(0,1fr)}}
+.pagecol{display:flex;flex-direction:column;gap:0.625rem;min-width:0}
+.pageframe{position:relative;background:#fff;border-radius:0.375rem;box-shadow:0 0.0625rem 0.125rem rgba(0,0,0,.08),0 0.5rem 1.75rem rgba(20,40,30,.12);overflow:hidden;touch-action:pan-y;max-width:100%}
+.pageframe canvas{display:block;width:100%;height:auto;filter:var(--page-filter);cursor:pointer}
+.pnav{display:flex;align-items:center;gap:0.5rem;justify-content:space-between}
+.pnav button{border:0.0625rem solid var(--line);background:var(--surface);border-radius:0.625rem;padding:0.375rem 0.875rem;cursor:pointer}
+.pnav button:disabled{opacity:.35;cursor:default}
+.pnav select,.pnav input{font:inherit;border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:0.625rem;padding:0.3125rem 0.5rem;max-width:100%}
+.pnum{font-variant-numeric:tabular-nums;color:var(--muted);font-size:0.8125rem}
+
+.panel{background:var(--surface);border:0.0625rem solid var(--line);border-radius:0.75rem;min-width:0;display:flex;flex-direction:column}
+.ptabs{display:flex;gap:0.125rem;border-bottom:0.0625rem solid var(--line);padding:0.375rem 0.375rem 0;overflow-x:auto}
+.ptabs button{border:0;background:transparent;padding:0.375rem 0.875rem 0.5rem;cursor:pointer;border-bottom:0.125rem solid transparent;font-size:0.875rem;white-space:nowrap}
+.ptabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+.pbody{padding:0.375rem 1rem 1rem;overflow:auto;max-height:calc(100vh - 13.125rem)}
+@media (max-width:56.25em){.pbody{max-height:none}}
+.ayah{padding:0.75rem 0;border-bottom:0.0625rem solid var(--line);cursor:pointer}
+.ayah:last-child{border-bottom:0}
+.ayah.on{background:linear-gradient(90deg,transparent,var(--hl) 12%,var(--hl) 88%,transparent)}
+.ref{font-variant-numeric:tabular-nums;color:var(--gold);font-size:0.75rem;font-weight:600;letter-spacing:.02em}
+.ar{font-family:var(--ar);font-size:1.5rem;line-height:2.1;direction:rtl}
+.ur{font-family:var(--ur);font-size:1rem;line-height:2.25}
+.kanz-src{color:var(--muted);font-size:0.75rem;margin-top:0.25rem}
+.wrow{display:grid;grid-template-columns:auto 1fr;gap:0.25rem 0.75rem;padding:0.375rem 0;border-bottom:0.0625rem dashed var(--line);align-items:baseline;cursor:pointer}
+.wrow .ar{font-size:1.3125rem;line-height:1.9}
+.wrow .lbl{font-size:0.8125rem;color:var(--muted);line-height:1.6}
+.wrow .lbl b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:0.5rem;height:0.5rem;border-radius:50%;margin-inline-end:0.375rem;vertical-align:middle}
+.note{padding:0.75rem 0;border-bottom:0.0625rem solid var(--line)}
+.note .n{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;border-radius:0.375rem;background:var(--surface2);border:0.0625rem solid var(--line);font-size:0.75rem;font-variant-numeric:tabular-nums;margin-inline-end:0.5rem}
+.note .ur{font-size:0.9375rem}
+.links{display:flex;flex-wrap:wrap;gap:0.375rem;margin-top:0.375rem}
+.lnk{border:0.0625rem solid var(--accent);color:var(--accent);background:transparent;border-radius:999rem;padding:0.125rem 0.625rem;font-size:0.8125rem;cursor:pointer;font-variant-numeric:tabular-nums}
+.lnk.z{border-color:var(--gold);color:var(--gold)}
+.anchor-q{font-family:var(--ar);font-size:1.1875rem}
+.empty{color:var(--muted);padding:1.25rem 0}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,20,16,.35);z-index:40}
+.sheet{position:fixed;z-index:41;left:0;right:0;bottom:0;max-height:78vh;overflow:auto;background:var(--surface);border-radius:1rem 1rem 0 0;box-shadow:0 -0.625rem 2.5rem rgba(0,0,0,.25);padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
+@media (min-width:56.3125em){.sheet{right:auto;left:1.5rem;bottom:1.5rem;width:min(27.5rem,45%);border-radius:1rem;max-height:80vh}}
+.sheet .grip{width:2.5rem;height:0.25rem;border-radius:0.125rem;background:var(--line);margin:0.5rem auto}
+.sheet .in{padding-left:max(1.125rem,env(safe-area-inset-left,0px));padding-right:max(1.125rem,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:0.75rem}
+.whead{display:flex;align-items:center;gap:0.75rem;justify-content:space-between}
+.whead .ar{font-size:2.5rem;line-height:1.8}
+.badge{display:inline-flex;align-items:center;gap:0.375rem;border-radius:999rem;padding:0.125rem 0.75rem;font-size:0.8125rem;font-weight:600;color:#fff}
+.badge.ism{background:var(--ism)} .badge.fil{background:var(--fil)} .badge.harf{background:var(--harf)}
+:root .badge{color:var(--surface)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:0.375rem 0.875rem;font-size:0.875rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.kv .ar{font-size:1.25rem;line-height:1.6}
+.meaning{font-family:var(--ur);font-size:1.25rem;line-height:2.1;color:var(--accent)}
+.irabbox{background:var(--surface2);border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.625rem 0.75rem;font-size:0.875rem}
+.close{border:0.0625rem solid var(--line);background:transparent;border-radius:999rem;width:2.125rem;height:2.125rem;cursor:pointer;font-size:1.125rem;line-height:1}
+.sheet h3{margin:0;font-size:0.875rem;color:var(--muted);font-weight:600}
+.zimg{width:100%;background:#fff;border-radius:0.375rem;filter:var(--page-filter)}
+
+/* index */
+.ix-head{display:flex;flex-wrap:wrap;gap:0.625rem;align-items:center;margin-bottom:0.875rem}
+.ix-head h1{font-size:1.25rem;margin:0;font-weight:700;text-wrap:balance}
+.ix-head input{font:inherit;border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:0.625rem;padding:0.375rem 0.75rem;min-width:0;flex:1;max-width:20rem}
+.stats{display:flex;gap:0.625rem;flex-wrap:wrap;margin-bottom:0.875rem}
+.stat{background:var(--surface);border:0.0625rem solid var(--line);border-radius:0.75rem;padding:0.5rem 0.875rem;cursor:pointer;display:flex;gap:0.625rem;align-items:baseline}
+.stat b{font-size:1.375rem;font-variant-numeric:tabular-nums}
+.stat[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 0.0625rem var(--accent)}
+.stat.ism b{color:var(--ism)} .stat.fil b{color:var(--fil)} .stat.harf b{color:var(--harf)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(18.75rem,100%),1fr));gap:0.75rem;align-items:start}
+.grp{background:var(--surface);border:0.0625rem solid var(--line);border-radius:0.75rem;overflow:hidden}
+.grp>button{width:100%;display:flex;align-items:center;gap:0.625rem;border:0;background:transparent;padding:0.625rem 0.875rem;cursor:pointer;text-align:start}
+.grp .root{font-family:var(--ar);font-size:1.625rem;line-height:1.5}
+.grp .meta{color:var(--muted);font-size:0.75rem;font-variant-numeric:tabular-nums}
+.grp .cnt{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.grp.open{grid-column:1/-1}
+.lem{border-top:0.0625rem solid var(--line);padding:0.5rem 0.875rem}
+.lem h4{margin:0;display:flex;flex-wrap:wrap;gap:0.25rem 0.75rem;align-items:baseline;font-weight:400}
+.lem h4 .ar{font-size:1.375rem}
+.bab{font-size:0.75rem;background:var(--surface2);border:0.0625rem solid var(--line);border-radius:0.375rem;padding:0 0.5rem;font-family:var(--ar);font-size:0.9375rem}
+.occ{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13.75rem,100%),1fr));gap:0.25rem 0.875rem;margin-top:0.375rem}
+.oc{display:flex;gap:0.5rem;align-items:baseline;border:0;background:transparent;text-align:start;padding:0.125rem 0;cursor:pointer;min-width:0}
+.oc .ar{font-size:1.25rem;line-height:1.8}
+.oc small{color:var(--muted);font-size:0.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{width:100%;max-width:80rem;margin:0 auto;padding-block:1.25rem 1.875rem;color:var(--muted);font-size:0.75rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;border-top:0.0625rem solid var(--line)}
+.zview .pageframe{max-width:38.75rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1.125rem + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:0.375rem 1rem;border-radius:999rem;font-size:0.8125rem;z-index:50}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(1.5rem);opacity:.6}}}
+
+/* responsive */
+@media (min-width:37.5em) and (max-width:56.25em){.sheet{max-width:40rem;margin:0 auto}}
+@media (max-width:40em){
+  .bar{flex-wrap:wrap;gap:0.375rem 0.75rem}
+  .brand b{font-size:1.25rem}
+  .tools{gap:0.375rem}
+  .chip{font-size:0.75rem;padding:0.125rem 0.5rem 0.125rem 0.625rem}
+  .ar{font-size:1.375rem}
+  .whead .ar{font-size:2.125rem}
+  .kv{grid-template-columns:minmax(0,max-content) minmax(0,1fr)}
+}
+.pnav{flex-wrap:wrap}
+
+/* صرف و نحو */
+.meta{color:var(--muted);font-size:0.75rem;font-variant-numeric:tabular-nums}
+.nhead h1{font-size:clamp(1.125rem,4.5vw,1.375rem);margin:0 0 0.375rem;font-weight:700;text-wrap:balance}
+.def{margin:0 0 0.625rem;color:var(--muted);font-size:0.875rem;line-height:1.9;max-width:75ch}
+.def.small{font-size:0.8125rem}
+.def .ex{font-size:1.125rem;line-height:1.6;color:var(--ink)}
+.tm{border:0;background:none;padding:0;margin:0;cursor:help;color:inherit;font:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent);text-underline-offset:0.25rem;text-decoration-thickness:0.0938rem}
+.tm.ar{font-family:var(--ar);font-size:1.25rem}
+.tm:hover{color:var(--accent)}
+.hq{flex:none;width:1.375rem;height:1.375rem;border-radius:50%;border:0.0625rem solid var(--line);background:var(--surface2);color:var(--accent);font-size:0.8125rem;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+.ntabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.375rem;margin:0.75rem 0 0.875rem}
+.nt{border:0.0625rem solid var(--line);background:var(--surface);border-radius:0.75rem;padding:0.5rem 0.375rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.5;min-width:0}
+.nt b{font-size:1.0625rem}.nt small{font-size:0.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nt.fil b{color:var(--fil)}.nt.ism b{color:var(--ism)}.nt.harf b{color:var(--harf)}
+.nt[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 0.0938rem var(--accent);background:var(--surface2)}
+.nbody{display:flex;flex-direction:column;gap:0.5rem}
+details.dx{background:var(--surface);border:0.0625rem solid var(--line);border-radius:0.75rem;min-width:0}
+details.dx>summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:0.25rem 0.625rem;padding:0.5rem 0.75rem;cursor:pointer;min-height:2.75rem}
+details.dx>summary::-webkit-details-marker{display:none}
+details.dx>summary .chev{flex:none;width:1.125rem;height:1.125rem;display:inline-grid;place-items:center;transition:transform .15s}
+details.dx>summary .chev::before{content:"";width:0.4375rem;height:0.4375rem;border-left:0.125rem solid var(--muted);border-bottom:0.125rem solid var(--muted);transform:rotate(45deg) translate(0.0625rem,-0.0625rem)}
+details.dx[open]>summary .chev{transform:rotate(-90deg)}
+details.dx>summary .cnt{margin-inline-start:auto;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+details.dx[open]>summary{border-bottom:0.0625rem solid var(--line)}
+.dbody{padding:0.625rem 0.75rem 0.75rem;display:flex;flex-direction:column;gap:0.5rem;min-width:0}
+details.g1>summary .gt{font-size:1.0625rem;font-weight:700}
+details.g2{background:var(--surface2)}
+details.g2 .dbody,details.g2b .dbody{background:var(--surface);border-radius:0 0 0.75rem 0.75rem}
+details.g2b{background:var(--surface2)}
+.bt{font-size:1rem;font-weight:600}.bt.ar,.ar.bt{font-size:1.4375rem;font-weight:400;line-height:1.6}.bt.sm{font-size:0.875rem}
+details.g3{border-radius:0.625rem}
+details.g3>summary{padding:0.25rem 0.625rem;min-height:2.5rem}
+.lt{font-size:1.375rem;line-height:1.7}
+.root{color:var(--muted);font-family:var(--ar);font-size:0.9375rem}
+.mn{font-size:0.8125rem;color:var(--ink)}
+.mnu{font-family:var(--ur);line-height:2.1;color:var(--accent)}
+.sub{margin:0.375rem 0 0;font-size:0.875rem;font-weight:700;color:var(--accent)}
+.items{display:flex;flex-direction:column;gap:0.375rem}
+.srch{font:inherit;border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:0.625rem;padding:0.375rem 0.75rem;width:100%;max-width:22.5rem}
+.morebtn{align-self:flex-start}
+.gscroll{overflow-x:auto;border:0.0625rem solid var(--line);border-radius:0.625rem;background:var(--surface);max-width:100%}
+table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:0.8125rem}
+table.g th,table.g td{border-bottom:0.0625rem solid var(--line);border-inline-start:0.0625rem solid var(--line);padding:0.1875rem 0.375rem;text-align:center;vertical-align:middle}
+table.g thead th{background:var(--surface2);white-space:nowrap;font-weight:600}
+table.g th.rl,table.g th.corner{position:sticky;right:0;z-index:1;background:var(--surface2);white-space:nowrap;font-weight:400;text-align:start;font-size:0.75rem}
+table.g tr.sep>*{border-top:0.125rem solid var(--muted)}
+table.g td{min-width:5.25rem;position:relative}
+table.g td .ar{font-size:1.1875rem;line-height:1.7;display:block;white-space:nowrap}
+table.g td .gen{color:var(--ink);opacity:.75}
+.qg{color:var(--qr)}
+table.g td.na{background:var(--surface2)}
+table.g td.hit{background:color-mix(in srgb,var(--qr) 16%,var(--surface));cursor:pointer}
+table.g td.hit .ar{color:var(--qr);font-weight:700}
+table.g td.hit:hover,table.g td.hit:focus-visible{outline:0.125rem solid var(--qr);outline-offset:-0.125rem}
+table.g td .more{display:block;font-size:0.625rem;color:var(--muted);line-height:1.2}
+table.g sup{position:absolute;top:0.125rem;left:0.25rem;font-size:0.625rem;color:var(--qr);font-variant-numeric:tabular-nums}
+@media (max-width:40em){table.g td{min-width:4.5rem;padding:0.125rem 0.25rem}table.g td .ar{font-size:1.0625rem}}
+.chips{display:flex;flex-wrap:wrap;gap:0.375rem}
+.chipx{display:inline-flex;align-items:baseline;gap:0.375rem;border:0.0625rem dashed var(--line);border-radius:0.625rem;padding:0 0.625rem;color:var(--muted)}
+.chipx .ar{font-size:1.25rem;line-height:1.8}
+.chipx.on{border-style:solid;border-color:color-mix(in srgb,var(--qr) 50%,var(--line));background:color-mix(in srgb,var(--qr) 12%,var(--surface));color:var(--qr)}
+.chipx small{font-variant-numeric:tabular-nums;font-size:0.6875rem}
+.refs{display:flex;flex-wrap:wrap;gap:0.25rem;margin-top:0.25rem;align-items:center}
+.lnk.ref{font-size:0.6875rem;padding:0 0.4375rem}
+.fr{display:inline-flex;align-items:baseline;gap:0.125rem;flex-wrap:wrap}
+.fr .ar{font-size:1.1875rem;line-height:1.7}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(16.25rem,100%),1fr));gap:0.5rem}
+.fm{border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.25rem 0.625rem;min-width:0}
+.fh{display:flex;gap:0.5rem;align-items:baseline}.fh .ar{font-size:1.3125rem;line-height:1.7}
+.meaning.sm{font-size:0.9375rem;line-height:2}
+.sheet-lem{text-align:center;font-size:1.875rem;line-height:1.6}
+.badge.term{background:var(--accent)}
+.tterm{font-size:1.0625rem}
+.tdef p{margin:0;line-height:2}
+.tdef h3{margin:0.25rem 0 0}
+.tex{background:var(--surface2);border-radius:0.5rem;padding:0.125rem 0.625rem;margin-top:0.375rem}
+.tex .ar{font-size:1.25rem;line-height:1.9}
+.term-e{border-bottom:0.0625rem dashed var(--line);padding:0.375rem 0}
+.term-e b{font-size:0.9375rem;color:var(--accent)}.term-e b.ar{font-size:1.3125rem;font-weight:400}
+.term-e p{margin:0.125rem 0;font-size:0.875rem;line-height:1.9}
+@media (max-width:40em){.ntabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* fluid sizing: everything is in rem, so the whole UI scales with this one value */
+html{font-size:clamp(93.75%,0.85rem + 0.25vw,106.25%)}
+body{font-size:0.9375rem}
+button,.lnk,.vbtn,.seg button,.pnav button,.chip,.nt,.close,.hq{touch-action:manipulation}
+.chip{min-height:2rem}
+.pnav button{min-height:2.75rem;padding:0.4em 1em}
+.lnk{min-height:1.875rem;display:inline-flex;align-items:center;justify-content:center;padding:0.15em 0.8em}
+.lnk.ref{min-height:1.625rem;padding:0 0.55em;font-size:0.75rem}
+.close{width:2.5rem;height:2.5rem;flex:none}
+.nt{min-height:3.5rem;padding:0.5em 0.4em}
+.stat{min-height:2.75rem}
+.grp>button{min-height:3rem}
+@media (max-width:40em){
+  .links .lnk{flex:1 1 auto}
+  .stat{flex:1 1 40%}
+  .ix-head input,.srch{max-width:100%}
+}
+
+/* ===== header redesign ===== */
+header{box-shadow:0 0.0625rem 0 var(--line),0 0.5rem 1.5rem -1rem rgba(10,40,30,.25);border-bottom:0}
+.bar{padding-block:0.5rem;gap:0.75rem 1rem}
+.brand b{font-size:clamp(1.25rem,1.1rem + 0.6vw,1.5rem)}
+/* view switcher: segmented pill (wide screens) */
+nav.views{display:flex;gap:0.25rem;padding:0.25rem;background:var(--surface2);border:0.0625rem solid var(--line);border-radius:999rem}
+.vbtn{display:inline-flex;align-items:center;justify-content:center;gap:0.4em;border:0;background:transparent;color:var(--muted);border-radius:999rem;
+  padding:0.45em 1.1em;min-height:2.5rem;font-size:clamp(0.8125rem,0.77rem + 0.25vw,0.9375rem);font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.vbtn svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.vbtn:hover{color:var(--ink)}
+.vbtn[aria-current="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:0 0.125rem 0.5rem -0.125rem color-mix(in srgb,var(--accent) 60%,transparent)}
+/* reader tools */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 0.75rem;padding-block:0.25rem 0.625rem}
+.seg{display:inline-flex;gap:0.125rem;padding:0.1875rem;border:0.0625rem solid var(--line);border-radius:999rem;background:var(--surface2);overflow:visible}
+.seg button{border:0;border-radius:999rem;background:transparent;color:var(--muted);padding:0.35em 1em;min-height:2.125rem;font-size:clamp(0.8125rem,0.78rem + 0.2vw,0.875rem);font-weight:600;cursor:pointer;white-space:nowrap;justify-content:center}
+.seg button+button{border-inline-start:0}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 0.0625rem 0.25rem rgba(0,0,0,.15)}
+.switch{display:inline-flex;align-items:center;gap:0.5em;border:0.0625rem solid var(--line);background:var(--surface2);border-radius:999rem;padding:0.25em 0.4em 0.25em 0.9em;min-height:2.5rem;font-size:clamp(0.8125rem,0.78rem + 0.2vw,0.875rem);font-weight:600;color:var(--muted);cursor:pointer}
+.switch i{position:relative;width:2.25rem;height:1.25rem;border-radius:999rem;background:var(--line);transition:background .15s;flex:none}
+.switch i::after{content:"";position:absolute;top:0.125rem;right:0.125rem;width:1rem;height:1rem;border-radius:50%;background:var(--surface);box-shadow:0 0.0625rem 0.1875rem rgba(0,0,0,.3);transition:right .15s}
+.switch[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.switch[aria-pressed="true"] i{background:var(--accent)}
+.switch[aria-pressed="true"] i::after{right:1.125rem}
+.legend{display:flex;gap:0.375rem;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+.legend::-webkit-scrollbar{display:none}
+.legend:empty{display:none}
+.chip{min-height:1.875rem;font-size:0.8125rem;flex:none}
+/* page bar */
+.pbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0.5rem;background:var(--surface);border:0.0625rem solid var(--line);border-radius:999rem;padding:0.3125rem}
+.psel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:0.375rem;align-items:center;min-width:0}
+.psel select{font:inherit;font-size:0.875rem;min-width:0;width:100%;border:0;background:var(--surface2);color:var(--ink);border-radius:999rem;padding:0.45em 0.8em;min-height:2.5rem;cursor:pointer}
+.pin{display:inline-flex;align-items:center;gap:0.25rem;background:var(--surface2);border-radius:999rem;padding:0 0.75em;min-height:2.5rem;font-size:0.8125rem;color:var(--muted);white-space:nowrap}
+.pin input{font:inherit;font-size:0.9375rem;font-weight:700;color:var(--ink);width:3.2em;border:0;background:transparent;text-align:center;font-variant-numeric:tabular-nums;padding:0;-moz-appearance:textfield}
+.pin input::-webkit-inner-spin-button,.pin input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.rnd{width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.rnd svg{width:1.4rem;height:1.4rem;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rnd:disabled{opacity:.3;cursor:default}
+.hint{margin:0;text-align:center;color:var(--muted);font-size:0.75rem}
+/* index form list */
+.ixf{display:flex;flex-direction:column;gap:0.25rem;margin-top:0.375rem}
+.tense{margin:0.5rem 0 0;font-size:0.875rem;color:var(--fil);font-weight:700;border-bottom:0.0625rem dashed var(--line);padding-bottom:0.125rem}
+.ixf .oc{flex-direction:column;align-items:stretch;gap:0;cursor:default;border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.25rem 0.625rem}
+.och{display:flex;gap:0.5rem;align-items:baseline}
+.ixf .lab{color:var(--accent);font-size:0.75rem;white-space:normal}
+.ixf .wbw{color:var(--muted);font-size:0.75rem;white-space:normal}
+details.dx,.grp{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 4.75rem)}
+details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+/* phones & small tablets: view switcher becomes a bottom tab bar */
+@media (max-width:47.99em){
+  nav.views{position:fixed;left:0;right:0;bottom:0;z-index:35;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:0;border-top:0.0625rem solid var(--line);border-radius:0;
+    background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(0.75rem);-webkit-backdrop-filter:blur(0.75rem);
+    padding:0.25rem max(0.5rem,env(safe-area-inset-right,0px)) calc(0.25rem + env(safe-area-inset-bottom,0px)) max(0.5rem,env(safe-area-inset-left,0px))}
+  .vbtn{flex-direction:column;gap:0.125rem;padding:0.25rem 0.25rem;min-height:3.25rem;font-size:0.75rem;border-radius:0.875rem;background:transparent}
+  .vbtn svg{width:1.5rem;height:1.5rem;padding:0.125rem 0;box-sizing:content-box;border-radius:999rem;width:2.75rem}
+  .vbtn[aria-current="true"]{background:transparent;color:var(--accent);box-shadow:none}
+  .vbtn[aria-current="true"] svg{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  body{padding-bottom:calc(4.25rem + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
+  .bar{padding-block:0.375rem}
+  .tools{gap:0.375rem 0.5rem}
+  .tools .seg{flex:1 1 auto}.tools .seg button{flex:1;padding-inline:0.5em}
+  .pbar{border-radius:1.5rem}
+  .psel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .psel .pin{grid-column:1/-1;justify-content:center;min-height:2.25rem}
+  .rnd{width:2.5rem;height:2.5rem}
+}
+@media (max-width:47.99em){.sheet{z-index:41}}
+
+.aw{display:flex;flex-wrap:wrap;gap:0.375rem;direction:rtl}
+.sheet.nm{max-height:52vh;box-shadow:0 -0.5rem 2rem rgba(0,0,0,.28)}
+.awb{display:flex;flex-direction:column;align-items:center;gap:0;border:0.0625rem solid var(--line);background:var(--surface2);border-radius:0.75rem;padding:0.125rem 0.625rem 0.375rem;cursor:pointer;min-width:3.5rem;max-width:100%}
+.awb .ar{font-size:1.5rem;line-height:1.9}
+.awb small{font-family:var(--ur);font-size:0.75rem;line-height:1.9;color:var(--muted);text-align:center}
+.awb.ism .ar{color:var(--ism)}.awb.fil .ar{color:var(--fil)}.awb.harf .ar{color:var(--harf)}
+.awb:hover,.awb:focus-visible{border-color:var(--accent)}
+.zent{border-top:0.0625rem solid var(--line);padding-top:0.5rem}
+.zent h3{margin:0 0 0.25rem}
+.lnk.zr small{color:var(--muted);font-size:0.6875rem;margin-inline-start:0.25rem}
+</style>
+
+<header>
+  <div class="bar wrap">
+    <div class="brand">
+      <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
+    </div>
+    <nav class="views" aria-label="حصے">
+      <button class="vbtn" id="v-read" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg><span>مصحف</span></button>
+      <button class="vbtn" id="v-index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>فہرستِ کلمات</span></button>
+      <button class="vbtn" id="v-nahw"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="15.5" width="6" height="5" rx="1.2"/><rect x="15" y="15.5" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 15.5V12h12v3.5"/></svg><span>صرف و نحو</span></button>
+    </nav>
+  </div>
+  <div class="tools wrap" id="tools">
+    <div class="seg" role="group" aria-label="رنگ کا انداز">
+      <button id="m-plain" aria-pressed="false">سادہ</button>
+      <button id="m-qism" aria-pressed="true">اقسام</button>
+      <button id="m-irab" aria-pressed="false">اعراب</button>
+    </div>
+    <button id="t-tr" class="switch" aria-pressed="true"><span>ترجمہ</span><i aria-hidden="true"></i></button>
+    <div class="legend" id="legend"></div>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+<footer class="wrap">
+  <span dir="ltr">© 2026 SAI Technologies. All Rights Reserved.</span>
+  <span class="spacer"></span>
+  <span>ترجمہ: کنز الایمان — امام احمد رضا خان · صرفی و نحوی بنیاد: Quranic Arabic Corpus</span>
+</footer>
+<div id="sheet-root"></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!=null)e.setAttribute(k,v)}for(const x of c.flat(Infinity)){if(x==null)continue;e.append(x.nodeType?x:document.createTextNode(x))}return e};
+let M=null, D={pages:{},words:{},kanz:{}}, page=3, mode='qism', showTr=true, view='read', ixTab=1, ixOpen=null, ixQuery='', sel=null, selAyah=null;
+const QN=['اسم','فعل','حرف'], QK=['ism','fil','harf'];
+const qOn=[true,true,true];
+const IR=[['raf','مرفوع'],['nasb','منصوب'],['jarr','مجرور'],['jazm','مجزوم'],['mabni','مبنی']];
+const irOn={raf:true,nasb:true,jarr:true,jazm:true,mabni:true};
+const INK={ism:'#1d5fc4',fil:'#c3242d',harf:'#16884a',raf:'#3b4cc0',nasb:'#d06a00',jarr:'#0e8a8a',jazm:'#a2238f',mabni:'#7a7f84'};
+const JUZ=['1:1','2:142','2:253','3:93','4:24','4:148','5:82','6:111','7:88','8:41','9:93','11:6','12:53','15:1','17:1','18:75','21:1','23:1','25:21','27:56','29:46','33:31','36:28','39:32','41:47','46:1','51:31','58:1','67:1','78:1'];
+const store={get(k,d){try{const v=localStorage.getItem('q.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('q.'+k,JSON.stringify(v))}catch(e){}}};
+const SURAH_UR=n=>M.surah[n][0];
+const toast=t=>{const x=el('div',{class:'toast',role:'status'},t);document.body.append(x);setTimeout(()=>x.remove(),1800)};
+const tup=id=>id.split('#')[0].split(':').map(Number);
+const cmp=(a,b)=>{const x=tup(a),y=tup(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
+function juzOf(id){let j=1;for(let i=0;i<30;i++)if(cmp(id,JUZ[i]+':1')>=0)j=i+1;return j}
+
+/* ---------- lazy data ---------- */
+const chunkP={}, binP={}, imgP={};
+function loadChunk(ci){
+  if(!chunkP[ci])chunkP[ci]=fetch(`c/${String(ci).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{Object.assign(D.pages,d.pages);Object.assign(D.words,d.words);Object.assign(D.kanz,d.kanz);return true}).catch(e=>{delete chunkP[ci];throw e});
+  return chunkP[ci];
+}
+function loadBin(name){if(!binP[name])binP[name]=fetch(`img/${name}.webp`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete binP[name];throw e});return binP[name]}
+function blobImg(buf,off,len){return new Promise((res,rej)=>{const u=URL.createObjectURL(new Blob([new Uint8Array(buf,off,len)],{type:'image/webp'}));const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+function pageImg(n){if(!imgP[n]){const [ci,off,len]=M.off[n];imgP[n]=loadBin(String(ci).padStart(2,'0')).then(b=>blobImg(b,off,len)).catch(e=>{delete imgP[n];throw e})}return imgP[n]}
+function zamImg(p){const k='z'+p;if(!imgP[k]){const [off,len]=M.zoff[p];imgP[k]=loadBin('z').then(b=>blobImg(b,off,len))}return imgP[k]}
+async function ensurePage(n){await loadChunk(M.chunk[n])}
+function pageOfWord(id){let lo=0,hi=M.pages.length-1,ans=M.pages[0];while(lo<=hi){const m=(lo+hi)>>1,p=M.pages[m],f=M.first[p];if(f&&cmp(f,id)<=0){ans=p;lo=m+1}else hi=m-1}return ans}
+let IXD=null, IXP=null;
+function loadIx(){if(!IXP)IXP=fetch('ix.json').then(r=>r.json()).then(d=>{IXD=d;return d});return IXP}
+
+function irabState(lbl){
+  const s=lbl.replace(/«[^»]*»/g,'');
+  const m=[['مجزوم','jazm'],['منصوب','nasb'],['مرفوع','raf'],['مجرور','jarr']].map(([w,k])=>[s.indexOf(w),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]);
+  return m.length?m[0][1]:'mabni';
+}
+function ayahOf(id){const p=id.split(':');return p[0]+':'+p[1]}
+function pageIds(n){return (D.pages[n]&&D.pages[n].ids)||[]}
+function ayahsOn(n){const out=[];for(const id of pageIds(n)){const a=ayahOf(id);if(out[out.length-1]!==a)out.push(a)}return out}
+function noteFor(n,id){const P=D.pages[n];if(!P||!P.notes)return [];return P.notes.filter(N=>N.anchor&&cmp(id,N.anchor.first)>=0&&cmp(id,N.anchor.last)<=0)}
+function rangeIds(f,l){const ids=[...pageIds(page)];for(const n of [page-1,page+1])if(D.pages[n])ids.push(...pageIds(n));return [...new Set(ids)].filter(i=>cmp(i,f)>=0&&cmp(i,l)<=0).sort(cmp)}
+
+/* ---------- legend & modes ---------- */
+function renderLegend(){
+  const L=$('#legend');L.textContent='';
+  if(mode==='qism') QK.forEach((k,i)=>L.append(el('button',{class:'chip '+k,'aria-pressed':String(qOn[i]),onclick(){qOn[i]=!qOn[i];renderLegend();draw()}},el('i'),el('span',{},QN[i]))));
+  if(mode==='irab') IR.forEach(([k,n])=>L.append(el('button',{class:'chip '+k,'aria-pressed':String(irOn[k]),onclick(){irOn[k]=!irOn[k];renderLegend();draw()}},el('i'),el('span',{},n))));
+  ['plain','qism','irab'].forEach(m=>$('#m-'+m).setAttribute('aria-pressed',String(mode===m)));
+  $('#t-tr').setAttribute('aria-pressed',String(showTr));
+}
+['plain','qism','irab'].forEach(m=>$('#m-'+m).onclick=()=>{mode=m;store.set('mode',m);renderLegend();draw();if(view==='read')renderPanel()});
+$('#t-tr').onclick=()=>{showTr=!showTr;store.set('tr',showTr);renderLegend();if(view==='read'){panelTab=showTr?'tr':(mode==='irab'?'irab':'notes');renderPanel()}};
+
+/* ---------- page canvas ---------- */
+let cv=null, panelTab='tr';
+function colourOf(id){
+  const w=D.words[id.split('#')[0]];if(!w)return null;
+  if(mode==='qism'){return qOn[w[1]]?INK[QK[w[1]]]:null}
+  if(mode==='irab'){const s=irabState(w[2]);return irOn[s]?INK[s]:null}
+  return null;
+}
+async function draw(){
+  if(view!=='read'||!cv)return;
+  const n=page;let im;
+  try{await ensurePage(n);im=await pageImg(n)}catch(e){toast('صفحہ لوڈ نہیں ہو سکا');return}
+  if(n!==page||!cv)return;
+  const P=D.pages[n];
+  cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+  const c=cv.getContext('2d');c.globalCompositeOperation='source-over';c.drawImage(im,0,0);
+  const B=P.boxes||{};
+  c.globalCompositeOperation='multiply';
+  for(const [id,b] of Object.entries(B)){
+    let f=null;
+    if(sel===id.split('#')[0])f='#ffd84d';else if(selAyah&&ayahOf(id)===selAyah)f='#fff1b0';
+    if(f){c.fillStyle=f;c.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1])}
+  }
+  if(selAyah)for(const m of (P.markers||[]))if(ayahOf(m[0])===selAyah){c.fillStyle='#fff1b0';c.fillRect(m[1],m[2],m[3]-m[1],m[4]-m[2])}
+  c.globalCompositeOperation='lighten';
+  for(const [id,b] of Object.entries(B)){const col=colourOf(id);if(col){c.fillStyle=col;c.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1])}}
+  c.globalCompositeOperation='source-over';
+}
+function hit(ev){
+  const P=D.pages[page];if(!P)return null;
+  const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*cv.width/r.width,y=(ev.clientY-r.top)*cv.height/r.height;
+  for(const [id,b] of Object.entries(P.boxes||{}))if(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])return {word:id.split('#')[0]};
+  for(const m of (P.markers||[]))if(x>=m[1]-4&&x<m[3]+4&&y>=m[2]&&y<m[4])return {ayah:ayahOf(m[0])};
+  const f=P.frame;if(f&&(x<f[0]||x>f[2]||y<f[1]||y>f[3]))return {margin:true};
+  return null;
+}
+
+/* ---------- reader view ---------- */
+function setWhere(){
+  const ids=pageIds(page);let s='';
+  if(ids.length){const a=ids[0].split(':')[0],b=ids[ids.length-1].split(':')[0];s=SURAH_UR(+a)+(a!==b?' — '+SURAH_UR(+b):'')}
+  const f=M.first[page];
+  $('#where').textContent=`صفحہ ${page-1} · ${s} · پارہ ${f?juzOf(f):1}`;
+}
+function surahStarts(){const out=[];for(let s=1;s<=114;s++)out.push([s,pageOfWord(`${s}:1:1`)]);return out}
+function renderRead(){
+  const Mn=$('#main');Mn.textContent='';
+  const sSel=el('select',{id:'surahsel','aria-label':'سورت منتخب کریں',onchange(e){go(+e.target.value)}},
+    el('option',{value:''},'سورت'),surahStarts().map(([s,p])=>el('option',{value:p},`${s}. ${SURAH_UR(s)}`)));
+  const jSel=el('select',{id:'juzsel','aria-label':'پارہ منتخب کریں',onchange(e){go(+e.target.value)}},
+    el('option',{value:''},'پارہ'),JUZ.map((a,i)=>el('option',{value:pageOfWord(a+':1')},`پارہ ${i+1}`)));
+  const pIn=el('input',{id:'pagein',type:'number',min:2,max:610,value:page-1,'aria-label':'صفحہ نمبر',onchange(e){const p=+e.target.value+1;if(M.off[p])go(p)}});
+  const arrow=d=>{const t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.setAttribute('viewBox','0 0 24 24');t.setAttribute('aria-hidden','true');t.innerHTML=`<path d="${d}"/>`;return t};
+  const prev=el('button',{id:'prev',class:'rnd',onclick(){go(page-1)},'aria-label':'پچھلا صفحہ',title:'پچھلا صفحہ'},arrow('M9 5l7 7-7 7'));
+  const next=el('button',{id:'next',class:'rnd',onclick(){go(page+1)},'aria-label':'اگلا صفحہ',title:'اگلا صفحہ'},arrow('M15 5l-7 7 7 7'));
+  prev.disabled=!M.off[page-1];next.disabled=!M.off[page+1];
+  cv=el('canvas',{role:'img','aria-label':`مصحف صفحہ ${page-1}`});
+  const frame=el('div',{class:'pageframe'},cv);
+  cv.addEventListener('click',ev=>{const h=hit(ev);if(!h)return;if(h.word){const a=ayahOf(h.word);if(selAyah===a)openWord(h.word);else{openAyah(a);keepVisible(ev)}}else if(h.ayah){openAyah(h.ayah);keepVisible(ev)}else if(h.margin){panelTab='notes';renderPanel(true)}});
+  let sx=0,sy=0;frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  frame.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dy)<50)go(dx>0?page+1:page-1)},{passive:true});
+  const panel=el('section',{class:'panel',id:'panel','aria-label':'مطالعہ'});
+  Mn.append(el('div',{class:'reader'},
+    el('div',{class:'pagecol'},
+      el('div',{class:'pbar'},prev,el('div',{class:'psel'},sSel,jSel,el('label',{class:'pin'},el('span',{class:'pin-l'},'صفحہ'),pIn,el('span',{class:'pin-t'},'/ 610'))),next),frame,
+      el('p',{class:'hint'},'سوائپ سے صفحہ بدلیں · لفظ پر ٹیپ کریں · حاشیہ کے لیے کنارے پر ٹیپ کریں')),
+    panel));
+  refreshPage();
+}
+async function refreshPage(){
+  const n=page;
+  
+  if($('#pagein'))$('#pagein').value=n-1;
+  const p=$('#panel');if(p&&!D.pages[n]){p.textContent='';p.append(el('div',{class:'pbody'},el('div',{class:'empty'},'لوڈ ہو رہا ہے…')))}
+  try{await ensurePage(n)}catch(e){if(p){p.textContent='';p.append(el('div',{class:'pbody'},el('div',{class:'empty'},'ڈیٹا لوڈ نہیں ہو سکا، دوبارہ کوشش کریں۔')))}return}
+  if(n!==page||view!=='read')return;
+  setWhere();draw();renderPanel();
+  [n-1,n+1].forEach(k=>{if(M.off[k])ensurePage(k).then(()=>pageImg(k)).catch(()=>{})});
+}
+function renderPanel(scroll){
+  const P=$('#panel');if(!P||!D.pages[page])return;P.textContent='';
+  const tabs=[];if(showTr)tabs.push(['tr','ترجمہ']);tabs.push(['wbw','لفظی معنی']);tabs.push(['irab','اعراب']);tabs.push(['notes','حواشی ('+((D.pages[page].notes||[]).length)+')']);
+  if(!tabs.find(t=>t[0]===panelTab))panelTab=tabs[0][0];
+  P.append(el('div',{class:'ptabs',role:'tablist'},tabs.map(([k,n])=>el('button',{role:'tab','aria-selected':String(k===panelTab),onclick(){panelTab=k;renderPanel()}},n))));
+  const body=el('div',{class:'pbody',role:'tabpanel'});P.append(body);
+  const ids=pageIds(page);
+  if(!ids.length){body.append(el('div',{class:'empty'},'اس صفحے پر قرآنی متن نہیں۔'));return}
+  if(panelTab==='tr'){
+    for(const a of ayahsOn(page)){
+      const first=ids.find(i=>ayahOf(i)===a), cont=first.split(':')[2]!=='1';
+      body.append(el('div',{class:'ayah'+(a===selAyah?' on':''),'data-a':a,onclick(){selAyah=selAyah===a?null:a;sel=null;draw();renderPanel()}},
+        el('div',{class:'ref'},SURAH_UR(+a.split(':')[0])+' '+a+(cont?' (پچھلے صفحے سے جاری)':'')),
+        el('div',{class:'ur'},D.kanz[a]||'')));
+    }
+    body.append(el('div',{class:'kanz-src'},'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ'));
+  } else if(panelTab==='wbw'||panelTab==='irab'){
+    let cur=null;
+    for(const id of ids){
+      const a=ayahOf(id);if(a!==cur){cur=a;body.append(el('div',{class:'ref',style:'margin-top:0.625rem'},SURAH_UR(+a.split(':')[0])+' '+a))}
+      const w=D.words[id];if(!w)continue;const st=irabState(w[2]);
+      const lbl=panelTab==='wbw'?el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},w[6]||'—')
+        :el('div',{class:'lbl'},el('span',{class:'dot',style:`background:var(--${mode==='irab'?st:QK[w[1]]})`}),w[2]);
+      body.append(el('div',{class:'wrow','data-id':id,onclick(){openWord(id)}},el('span',{class:'ar'},w[0]),lbl));
+    }
+  } else if(panelTab==='notes'){
+    const notes=D.pages[page].notes||[];
+    if(!notes.length)body.append(el('div',{class:'empty'},'اس صفحے پر کوئی حاشیہ نہیں۔'));
+    for(const N of notes)body.append(noteEl(N));
+  }
+  if(scroll){P.scrollIntoView({behavior:'smooth',block:'nearest'});const on=body.querySelector('.ayah.on');if(on)on.scrollIntoView({block:'nearest'})}
+}
+function noteEl(N){
+  const d=el('div',{class:'note'},el('div',{},el('span',{class:'n'},String(N.n)),el('span',{class:'ur'},N.text)));
+  if(N.anchor){const ids=rangeIds(N.anchor.first,N.anchor.last);if(ids.length)d.append(el('div',{class:'anchor-q',style:'cursor:pointer',onclick(){openWord(ids[0])}},'﴿ '+ids.map(i=>D.words[i]?D.words[i][0]:'').join(' ')+' ﴾'))}
+  const L=el('div',{class:'links'});
+  for(const r of N.refs||[]){
+    if(r.t==='ayah')L.append(el('button',{class:'lnk',onclick(){gotoAyah(r.s,r.a)}},`${M.surah[r.s]?SURAH_UR(r.s):''} ${r.s}:${r.a}`));
+    else if(M.zam[r.n])L.append(el('button',{class:'lnk z',onclick(){gotoZam(r.n)}},`ضمیمہ ${r.n}`));
+    else L.append(el('span',{class:'lnk z',style:'opacity:.6'},`ضمیمہ ${r.n}`));
+  }
+  if(L.childNodes.length)d.append(L);
+  return d;
+}
+
+/* ---------- word sheet ---------- */
+/* first tap on the page: the whole ayah — its words, meaning, translation and notes */
+/* on phones the ayah panel covers the lower half: scroll so the tapped line stays visible above it */
+function keepVisible(ev){if(innerWidth<901&&ev.clientY>innerHeight*0.4)window.scrollBy({top:ev.clientY-innerHeight*0.28,behavior:'smooth'})}
+function openAyah(a){
+  selAyah=a;sel=null;draw();panelTab=showTr?'tr':panelTab;renderPanel();
+  const [s,n]=a.split(':');
+  const ids=Object.keys(D.words).filter(i=>i.startsWith(a+':')).sort((x,y)=>+x.split(':')[2]-+y.split(':')[2]);
+  const notes=[];for(const P of [page,page-1,page+1])if(D.pages[P])for(const N of (D.pages[P].notes||[]))if(N.anchor&&ayahOf(N.anchor.first)===a&&!notes.includes(N))notes.push(N);
+  sheet('nm',
+    el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'آیت'),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${n}`)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
+    el('p',{class:'hint',style:'text-align:start'},'کسی لفظ پر ٹیپ کریں — یا مصحف میں اسی آیت کے لفظ پر دوبارہ ٹیپ کریں — اس کی مکمل تفصیل کے لیے۔'),
+    el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[0]),el('small',{},w[6]||''))})),
+    el('div',{},el('h3',{},'ترجمہ کنز الایمان'),el('div',{class:'ur'},D.kanz[a]||'')),
+    notes.length?el('div',{},el('h3',{},'حاشیہ'),notes.map(noteEl)):null
+  );
+}
+function closeSheet(){$('#sheet-root').textContent='';if(sel){sel=null;draw()}}
+function sheet(...content){
+  const nm=content[0]==='nm';if(nm)content.shift();
+  const R=$('#sheet-root');R.textContent='';
+  const s=el('div',{class:'sheet'+(nm?' nm':''),role:'dialog','aria-modal':nm?'false':'true'},el('div',{class:'grip'}),el('div',{class:'in'},...content));
+  if(!nm)R.append(el('div',{class:'scrim',onclick:closeSheet}));R.append(s);
+  const b=s.querySelector('.close');if(b)b.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(view==='read'&&!$('#sheet-root').firstChild&&!(e.target.matches&&e.target.matches('input,select'))){if(e.key==='ArrowLeft')go(page+1);if(e.key==='ArrowRight')go(page-1)}});
+async function openWord(id){
+  const n=pageOfWord(id);
+  try{await ensurePage(n)}catch(e){toast('ڈیٹا لوڈ نہیں ہو سکا');return}
+  if(view!=='read'||n!==page){page=n;store.set('page',n);if(view!=='read')setView('read');else{const pi=$('#prev'),ni=$('#next');if(pi)pi.disabled=!M.off[n-1];if(ni)ni.disabled=!M.off[n+1];refreshPage()}}
+  const w=D.words[id];if(!w)return;
+  sel=id;selAyah=ayahOf(id);draw();
+  const [s,a,k]=id.split(':');const q=w[1];
+  const rows=[];
+  if(w[7]&&w[7]!==QN[q])rows.push(['ساخت',w[7]]);
+  if(w[3])rows.push(['مادّہ',el('span',{class:'ar'},w[3].split('').join(' '))]);
+  if(w[4])rows.push(['اصل (لُغت)',el('span',{class:'ar'},w[4])]);
+  if(q===1&&w[5])rows.push(['باب',el('span',{class:'ar'},w[5])]);
+  const tot=el('span',{},'…');if(w[3]){rows.push(['قرآن میں اس مادّے کے کلمات',tot]);loadIx().then(d=>{tot.textContent=String(d.root_tot[w[3]]||'')}).catch(()=>{tot.textContent='—'})}
+  const notes=noteFor(page,id);
+  sheet(
+    el('div',{class:'whead'},el('div',{},el('span',{class:'badge '+QK[q]},QN[q]),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${a} · کلمہ ${k}`)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
+    el('div',{class:'ar',style:'font-size:2.625rem;line-height:1.8;text-align:center'},w[0]),
+    el('div',{class:'meaning',style:'text-align:center'},w[6]||''),
+    el('div',{},el('h3',{},'اعراب (مختصر)'),el('div',{class:'irabbox'},el('span',{class:'dot',style:`background:var(--${irabState(w[2])})`}),w[2])),
+    rows.length?el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},TERMS&&TERMS[k]?tm(k):k),el('dd',{},q===1&&k==='باب'&&TERMS&&TERMS[w[5]]?tm(w[5],w[5],'ar'):v)])):null,
+    q!==2&&(w[3]||w[4])?el('div',{class:'links'},w[3]?el('button',{class:'lnk',onclick(){closeSheet();ixTab=q;ixOpen=w[3];ixQuery='';ixJump=true;if(view==='index')renderIndex();else setView('index')}},'اس مادّے کے تمام کلمات'):null,q===1&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goVerb(w[4])}},'اس فعل کی مکمل گردان'):null,q===0&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goNoun(w[4])}},'اس اسم کی تفصیل'):null):null,
+    el('div',{},el('h3',{},'ترجمہ کنز الایمان — آیت '+a),el('div',{class:'ur'},D.kanz[s+':'+a]||'')),
+    notes.length?el('div',{},el('h3',{},'حاشیہ'),notes.map(noteEl)):null
+  );
+}
+async function gotoAyah(s,a){
+  if(!M.surah[s])return;
+  const id=`${s}:${a}:1`, n=pageOfWord(id);
+  closeSheet();selAyah=`${s}:${a}`;sel=null;
+  try{await ensurePage(n)}catch(e){toast('ڈیٹا لوڈ نہیں ہو سکا');return}
+  page=n;store.set('page',n);panelTab=showTr?'tr':panelTab;
+  if(view!=='read')setView('read');else go(n,false);
+  setTimeout(()=>renderPanel(true),50);
+}
+
+/* ---------- zameema viewer ---------- */
+let zpage=null, zentry=null;
+function gotoZam(n){closeSheet();if(n>230)toast('ضمیمہ ٢٣١ اور اس کے بعد کے اندراجات اس کتاب میں شامل نہیں (الگ اشاعت میں ہیں)');zentry=n>230?null:n;zpage=+M.zam[n]||M.zpages[M.zpages.length-1];setView('zam')}
+let ZL=null,ZLP=null;
+function loadZL(){if(!ZLP)ZLP=fetch('zlinks.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>(ZL=d)).catch(e=>{ZLP=null;throw e});return ZLP}
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function zRefLabel(r){return r[1]==='z'?`ضمیمہ ${ar(r[2])}`:`${SURAH_UR(r[2])} ${ar(r[3])}${r[4]?'–'+ar(r[4]):''}`}
+function zGo(r){if(r[1]==='z')gotoZam(r[2]);else gotoAyah(r[2],r[3])}
+function zRefBtn(r){return el('button',{class:'lnk zr',onclick(){zGo(r)}},zRefLabel(r),r[1]==='a'?el('small',{},` (${r[2]}:${r[3]})`):null)}
+/* sheet with the references of one entry (or of a whole page) */
+function zSheet(title,refs){
+  const by=new Map();for(const r of refs){if(!by.has(r[0]))by.set(r[0],[]);by.get(r[0]).push(r)}
+  sheet(el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'ضمیمہ'),' ',el('span',{class:'ref'},title)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
+    [...by.entries()].map(([e,L])=>el('div',{class:'zent'},el('h3',{},`اندراج ${ar(e)}`),el('div',{class:'links'},L.map(zRefBtn)))));
+}
+function renderZam(){
+  const Mn=$('#main');Mn.textContent='';
+  const zs=M.zpages,i=zs.indexOf(zpage);
+  const c=el('canvas',{'aria-label':'ضمیمہ صفحہ'});const frame=el('div',{class:'pageframe'},c);
+  let L=null;
+  const paint=im=>{c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
+    if(!L)return;
+    x.fillStyle='rgba(19,122,60,0.10)';x.strokeStyle='rgba(19,122,60,0.75)';x.lineWidth=2;
+    for(const h of L.hot){x.fillRect(h[0],h[1],h[2]-h[0],h[3]-h[1]);x.beginPath();x.moveTo(h[0],h[3]);x.lineTo(h[2],h[3]);x.stroke()}
+    if(zentry&&L.first&&L.first[zentry]!=null){x.fillStyle='rgba(255,200,0,0.18)';const y=L.first[zentry];x.fillRect(0,Math.max(0,y-140),c.width,180)}};
+  let img=null;
+  Promise.all([zamImg(zpage),loadZL().catch(()=>null)]).then(([im,zl])=>{img=im;L=zl&&zl[zpage]||null;paint(im);
+    if(zentry&&L&&L.first&&L.first[zentry]!=null){const r=c.getBoundingClientRect(),y=(L.first[zentry]-140)*r.height/c.height;window.scrollTo({top:Math.max(0,window.scrollY+r.top+y-80)})}
+    allBtn.hidden=!(L&&L.refs.length)}).catch(()=>toast('صفحہ لوڈ نہیں ہو سکا'));
+  c.addEventListener('click',ev=>{
+    if(!L)return;const r=c.getBoundingClientRect(),X=(ev.clientX-r.left)*c.width/r.width,Y=(ev.clientY-r.top)*c.height/r.height;
+    const h=L.hot.find(h=>X>=h[0]&&X<=h[2]&&Y>=h[1]&&Y<=h[3]);
+    if(h){const refs=h[4].map(k=>L.refs[k]);if(refs.length===1)zGo(refs[0]);else zSheet('حوالے',refs);return}
+    zSheet(`صفحہ ${ar(zpage-1)} کے تمام حوالے`,L.refs);
+  });
+  const allBtn=el('button',{class:'lnk',hidden:'',onclick(){if(L)zSheet(`صفحہ ${ar(zpage-1)} کے تمام حوالے`,L.refs)}},'اس صفحے کے تمام حوالے');
+  Mn.append(el('div',{class:'zview pagecol',style:'max-width:38.75rem;margin:0 auto'},
+    el('div',{class:'pnav'},el('button',{onclick(){setView('read')}},'→ مصحف پر واپس'),el('span',{class:'pnum'},`ضمیمہ${zentry?' — اندراج '+ar(zentry):''} · صفحہ ${ar(zpage-1)}`)),
+    el('p',{class:'hint'},'سبز نشان والے حوالے پر ٹیپ کریں تو وہ آیت یا ضمیمہ کھل جائے گا؛ کہیں اور ٹیپ کریں تو اس صفحے کے سب حوالے ملیں گے۔'),
+    frame,
+    el('div',{class:'pnav'},el('button',{disabled:i<=0?'':null,onclick(){zentry=null;zpage=zs[i-1];renderZam()}},'→ پچھلا'),allBtn,el('button',{disabled:i>=zs.length-1?'':null,onclick(){zentry=null;zpage=zs[i+1];renderZam()}},'اگلا ←'))));
+  let sx=0;frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+  frame.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60){const j=i+(dx>0?1:-1);if(zs[j]){zentry=null;zpage=zs[j];renderZam()}}},{passive:true});
+  $('#where').textContent='ضمیمہ';if(!zentry)window.scrollTo(0,0);
+  if(location.hash!=='#z'+zpage)history.replaceState(null,'','#z'+zpage);
+}
+
+/* ---------- index ---------- */
+const HAR=/[ً-ٰٟۖ-ۭـ]/g;
+function bare(s){return s.replace(HAR,'')}
+let IX=null,ixJump=false;
+function buildIndex(d){
+  return d.ix.map((o,q)=>Object.entries(o).map(([key,lems])=>{
+    let n=0;const L=Object.entries(lems).map(([lem,[bab,forms]])=>{const c=forms.reduce((s,f)=>s+f[2].length,0);n+=c;return {lem,bab,forms,n:c}});
+    return {key,lems:L,n};
+  }).sort((a,b)=>b.n-a.n||a.key.localeCompare(b.key,'ar')));
+}
+async function renderIndex(){
+  const Mn=$('#main');Mn.textContent='';
+  $('#where').textContent='فہرستِ کلمات';
+  if(!IX){Mn.append(el('div',{class:'empty'},'فہرست لوڈ ہو رہی ہے…'));try{IX=buildIndex(await loadIx())}catch(e){Mn.textContent='فہرست لوڈ نہیں ہو سکی۔';return}if(view!=='index')return;Mn.textContent=''}
+  const head=el('div',{class:'ix-head'},el('h1',{},'فہرستِ کلمات — مکمل قرآن'),
+    el('input',{id:'ixq',type:'search',placeholder:'مادّہ یا لفظ تلاش کریں (مثلاً ع ل م)',value:ixQuery,oninput(e){ixQuery=e.target.value;drawGroups()}}));
+  const stats=el('div',{class:'stats'},[0,1,2].map(q=>el('button',{class:'stat '+QK[q],'aria-pressed':String(ixTab===q),onclick(){ixTab=q;ixOpen=null;renderIndex()}},
+    el('b',{},IX[q].reduce((s,g)=>s+g.n,0).toLocaleString('en')),el('span',{},QN[q]+(q===2?' · اقسام کے لحاظ سے':' · '+IX[q].length.toLocaleString('en')+' مادّے')))));
+  const desc=el('p',{style:'margin:0 0 0.75rem;color:var(--muted);font-size:0.8125rem;max-width:70ch'},
+    ixTab===1?'ہر مادّے کے تحت اس سے بننے والے تمام افعال، ان کا باب، ہر صیغہ اور ہر مقام۔ کسی لفظ پر ٹیپ کریں تو مصحف میں وہی جگہ کھلے گی۔':
+    ixTab===0?'اسماء مادّے کے لحاظ سے؛ ہر لُغت (اصل) کے نیچے اس کی تمام شکلیں اور مقامات۔':'حروف ان کی نحوی قسم کے لحاظ سے۔');
+  const groups=el('div',{class:'groups',id:'groups'});
+  Mn.append(head,stats,desc,groups);drawGroups();
+}
+function ixForms(forms){
+  const box=el('div',{class:'ixf'});let cur=null,sec=null;
+  for(const [form,wbw,ids,label] of forms){
+    const [head,sub]=label&&label.includes('|')?label.split('|'):['',label||''];
+    if(head!==cur||!sec){cur=head;sec=el('div',{class:'occ'});box.append(head?el('h5',{class:'tense'},tm(head)):null,sec)}
+    sec.append(el('div',{class:'oc'},
+      el('div',{class:'och'},el('span',{class:'ar'},form),el('small',{class:'meta'},`${ids.length}×`)),
+      sub?el('small',{class:'lab'},sub):null,
+      wbw?el('small',{class:'wbw'},wbw):null,
+      el('div',{class:'refs'},ids.slice(0,40).map(refBtn),ids.length>40?el('small',{class:'meta'},`+${ids.length-40}`):null)));
+  }
+  return box;
+}
+function drawGroups(){
+  const box=$('#groups');if(!box)return;box.textContent='';
+  const q=bare(ixQuery).replace(/\s+/g,'');
+  let list=IX[ixTab];
+  if(ixOpen&&!q){const i=list.findIndex(g=>g.key===ixOpen);if(i>0)list=[list[i],...list.slice(0,i),...list.slice(i+1)]}
+  if(q)list=list.filter(g=>bare(g.key).replace(/\s+/g,'').includes(q)||g.lems.some(L=>bare(L.lem).includes(q)||L.forms.some(f=>bare(f[0]).includes(q))));
+  if(!list.length)box.append(el('div',{class:'empty'},'کوئی کلمہ نہیں ملا۔'));
+  const lim=q?200:300;
+  for(const g of list.slice(0,lim)){
+    const open=ixOpen===g.key;
+    const d=el('div',{class:'grp'+(open?' open':'')});
+    const title=ixTab===2?g.key:g.key.split('').join(' ');
+    d.append(el('button',{'aria-expanded':String(open),onclick(){ixOpen=open?null:g.key;drawGroups();if(!open)setTimeout(()=>{const o=$('.grp.open');o&&o.scrollIntoView({block:'start',behavior:'smooth'})},10)}},
+      el('span',{class:'root'},title),
+      el('span',{class:'meta'},g.lems.length+' اصل'),
+      el('span',{class:'cnt'},g.n.toLocaleString('en'))));
+    if(open)for(const L of [...g.lems].sort((a,b)=>b.n-a.n)){
+      d.append(el('div',{class:'lem'},
+        el('h4',{},el('span',{class:ixTab===2?'':'ar'},L.lem),L.bab?el('span',{class:'bab'},L.bab):null,el('span',{class:'meta'},L.n+' مقام · '+L.forms.length+' شکلیں')),
+        ixTab===1?el('div',{class:'links'},el('button',{class:'lnk',onclick(){goVerb(L.lem)}},'مکمل گردان (۱۴ صیغے) دیکھیں')):null,
+        ixForms(L.forms)));
+    }
+    box.append(d);
+  }
+  if(list.length>lim)box.append(el('div',{class:'empty'},`مزید ${list.length-lim} — تلاش سے محدود کریں`));
+  if(ixJump){ixJump=false;setTimeout(()=>{const o=$('.grp.open');if(o)o.scrollIntoView({block:'start'})},30)}
+}
+
+/* ---------- صرف و نحو ---------- */
+let grTarget=null;
+function goVerb(lem){grTab='fil';grTarget={lem};if(view==='nahw')renderNahw();else setView('nahw')}
+function goNoun(lem){grTab='ism';grTarget={lem};if(view==='nahw')renderNahw();else setView('nahw')}
+function scrollToTarget(){setTimeout(()=>{const t=$('.dx.target');if(t)t.scrollIntoView({block:'start'})},60)}
+const GR={},GRP={};let grTab='fil',TERMS=null,trQ='';
+function loadJ(n){if(!GRP[n])GRP[n]=fetch(n+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>(GR[n]=d)).catch(e=>{delete GRP[n];throw e});return GRP[n]}
+loadJ('terms').then(d=>{TERMS=d}).catch(()=>{});
+function termDefs(k){if(!TERMS)return [];if(TERMS[k])return [[k,TERMS[k]]];const out=[];for(const w of k.replace(/[()—،]/g,' ').split(/\s+/))if(w&&TERMS[w]&&!out.some(x=>x[0]===w))out.push([w,TERMS[w]]);return out}
+function showTerm(k){
+  const D=termDefs(k);
+  sheet(el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'اصطلاح'),' ',el('b',{class:'tterm'},k)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
+    D.length?D.map(([w,[topic,d,ex]])=>el('div',{class:'tdef'},D.length>1?el('h3',{},w):null,el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),el('span',{class:'ar'},ex)):null)):el('p',{},'اس اصطلاح کی وضاحت ابھی شامل نہیں۔'),
+    el('div',{class:'links'},el('button',{class:'lnk',onclick(){closeSheet();grTab='terms';trQ='';if(view!=='nahw')setView('nahw');else renderNahw()}},'تمام اصطلاحات دیکھیں')));
+}
+/* a tappable term: dotted underline, opens its definition */
+function tm(label,key=label,cls=''){return el('button',{type:'button',class:'tm '+cls,onclick(e){e.preventDefault();e.stopPropagation();showTerm(key)}},label)}
+/* small ؟ button after a heading */
+function hq(key){return el('button',{type:'button',class:'hq','aria-label':key+' — وضاحت',onclick(e){e.preventDefault();e.stopPropagation();showTerm(key)}},'؟')}
+/* <details> whose body is built only when first opened */
+function det(cls,summary,build,open=false){
+  const d=el('details',{class:cls});const s=el('summary',{},summary);d.append(s);let built=false;
+  const b=()=>{if(built)return;built=true;const body=el('div',{class:'dbody'});d.append(body);build(body)};
+  d.addEventListener('toggle',()=>{if(d.open)b()});if(open){d.open=true;b()}
+  return d;
+}
+const fmt=n=>Number(n).toLocaleString('en');
+function sumRow(main,meta,cnt,help){return [el('span',{class:'chev','aria-hidden':'true'}),main,meta?el('span',{class:'meta'},meta):null,help||null,cnt!=null?el('span',{class:'cnt'},fmt(cnt)):null]}
+function defLine(k){const D=TERMS&&TERMS[k];if(!D)return null;return el('p',{class:'def'},D[1],D[2]?[' ',el('span',{class:'ar ex'},D[2])]:null)}
+const refBtn=id=>el('button',{class:'lnk ref',onclick(){openWord(id)}},id.split(':').slice(0,2).join(':'));
+
+/* generic grid. rowL: row labels (rendered as tappable terms), colL: column labels; cell(ri,ci)->td */
+function gridT(rowL,colL,cell,opt={}){
+  const t=el('table',{class:'g'});
+  t.append(el('thead',{},el('tr',{},el('th',{class:'corner'},opt.corner?tm(opt.corner):''),colL.map(c=>el('th',{},tm(c))))));
+  const tb=el('tbody');
+  rowL.forEach((r,ri)=>{if(opt.skipRow&&opt.skipRow(ri))return;tb.append(el('tr',{class:(opt.sep||[]).includes(ri)?'sep':''},el('th',{class:'rl'},tm(r)),colL.map((c,ci)=>cell(ri,ci))))});
+  t.append(tb);return el('div',{class:'gscroll'},t);
+}
+const tdNA=()=>el('td',{class:'na'});
+function tdHit(main,n,onclick,more){return el('td',{class:'hit',onclick,tabindex:'0',onkeydown(e){if(e.key==='Enter')onclick()}},el('span',{class:'ar'},main),more?el('small',{class:'more'},more):null,el('sup',{},fmt(n)))}
+function tdGen(v){return v?el('td',{},el('span',{class:'ar gen'},v)):tdNA()}
+
+function renderNahw(){
+  const Mn=$('#main');Mn.textContent='';$('#where').textContent='صرف و نحو';
+  const tabs=[['fil','فعل','ابواب و صیغے'],['ism','اسم','اقسام و حالتیں'],['harf','حرف','اقسام و معانی'],['terms','اصطلاحات','آسان تعریفیں']];
+  Mn.append(el('div',{class:'nhead'},el('h1',{},'صرف و نحو — قرآنی کلمات کا مطالعہ'),
+    el('p',{class:'def'},'قرآن کا ہر ',tm('کلمہ'),' تین قسموں میں سے ایک ہے: ',tm('اسم'),'، ',tm('فعل'),' یا ',tm('حرف'),'۔ نیچے ہر قسم کو اس کی ذیلی اقسام میں تقسیم کیا گیا ہے۔ کسی عنوان پر ٹیپ کریں تو وہ کھل جائے گا، اور دوبارہ ٹیپ کرنے سے بند ہو جائے گا۔ نقطے دار لکیر والی ہر اصطلاح پر ٹیپ کرنے سے اس کی آسان تعریف ملے گی۔')),
+    el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(grTab===k),class:'nt '+(k==='fil'?'fil':k==='ism'?'ism':k==='harf'?'harf':''),onclick(){grTab=k;renderNahw()}},el('b',{},a),el('small',{},b)))));
+  const box=el('div',{class:'nbody'});Mn.append(box);
+  const need=grTab==='fil'?'abwab':grTab==='ism'?'asma':grTab==='harf'?'huruf':'terms';
+  const go=()=>{box.textContent='';if(grTab==='fil')drawFil(box);else if(grTab==='ism')drawIsm(box);else if(grTab==='harf')drawHarf(box);else drawTerms(box)};
+  if(GR[need]&&TERMS)go();else{box.append(el('div',{class:'empty'},'لوڈ ہو رہا ہے…'));Promise.all([loadJ(need),loadJ('terms').then(d=>TERMS=d)]).then(()=>{if(view==='nahw')go()}).catch(()=>{box.textContent='ڈیٹا لوڈ نہیں ہو سکا۔'})}
+  if(location.hash!=='#nahw-'+grTab)history.replaceState(null,'','#nahw-'+grTab);
+}
+
+/* ----- فعل ----- */
+function drawFil(box){
+  const AB=GR.abwab;
+  box.append(defLine('باب'),el('p',{class:'def'},'ہر باب کھولیں: اس کی ',tm('نمونۂ گردان'),' (۱۴ ',tm('صیغہ','صیغہ'),' × ',tm('ماضی'),'، ',tm('مضارع'),'، ',tm('امر'),'، ',tm('نہی'),' — ',tm('معروف'),' و ',tm('مجہول'),') اور اس باب کے سب افعال نظر آئیں گے۔ سبز خانے قرآن میں آئے ہیں۔'));
+  let T=null;
+  if(grTarget){for(const [b,B] of Object.entries(AB.abwab)){const i=B.verbs.findIndex(V=>V.lem===grTarget.lem);if(i>=0){T={b,i};break}}grTarget=null}
+  for(const [g,babs] of AB.groups){
+    if(!babs.length)continue;
+    const n=babs.reduce((s,b)=>s+AB.abwab[b].n,0);
+    box.append(det('dx g1',sumRow(el('span',{class:'gt'},g),babs.length+' ابواب',n,hq(g)),body=>{
+      body.append(defLine(g));
+      for(const b of babs){const B=AB.abwab[b];
+        body.append(det('dx g2',sumRow(el('span',{class:'ar bt'},b),`${B.verbs.length} افعال`+(B.model?` · ${Object.keys(B.agg).length} صیغے`:''),B.n,hq(b)),bb=>drawBab(bb,b,T&&T.b===b?T.i:null),T&&T.b===b));
+      }
+    },T?babs.includes(T.b):AB.groups[0][0]===g));
+  }
+  if(T)scrollToTarget();
+}
+function verbGrid(cellFn){const AB=GR.abwab;return gridT(AB.cols,AB.rows,(ri,ci)=>cellFn(ci,ri),{sep:[6,12],corner:'صیغہ'})}
+function drawBab(bb,b,pin=null){
+  const AB=GR.abwab,B=AB.abwab[b];
+  bb.append(defLine(b));
+  if(B.model){
+    bb.append(el('h4',{class:'sub'},tm('نمونۂ گردان'),` — مادّہ ${B.modelRoot.split('').join(' ')}`));
+    bb.append(verbGrid((r,c)=>{const f=B.model[AB.rows[r]];const v=f?f[c]:'';const n=B.agg[r+'|'+c]||0;
+      if(n)return tdHit(v||'—',n,()=>abCellBab(b,r,c));return tdGen(v)}));
+  }
+  bb.append(el('h4',{class:'sub'},'اس باب کے افعال'));
+  listWithSearch(bb,B.verbs,V=>bare(V.lem)+' '+V.root.replace(/\s/g,'')+' '+(V.meaning||''),(V,i)=>
+    det('dx g3'+(i===pin?' target':''),sumRow(el('span',{class:'ar lt'},V.lem),[el('span',{class:'root'},V.root),' ',el('span',{class:'mn'},V.meaning||'')],V.n),vb=>drawVerb(vb,b,i),i===pin),60,pin);
+}
+function listWithSearch(box,arr,keyFn,mk,limit=60,pin=null){
+  const wrap=el('div',{class:'items'});let q='',shown=limit;
+  const draw=()=>{wrap.textContent='';const qq=bare(q).replace(/\s+/g,'');let L=qq?arr.filter(x=>keyFn(x).replace(/\s+/g,'').includes(qq)||keyFn(x).includes(q.trim())):arr;
+    if(pin!=null&&!qq){L=[arr[pin],...L.filter((x,j)=>j!==pin)];}
+    L.slice(0,shown).forEach(x=>wrap.append(mk(x,arr.indexOf(x))));
+    if(!L.length)wrap.append(el('div',{class:'empty'},'کچھ نہیں ملا۔'));
+    if(L.length>shown)wrap.append(el('button',{class:'lnk morebtn',onclick(){shown+=limit*2;draw()}},`مزید دکھائیں (${fmt(L.length-shown)} باقی)`))};
+  if(arr.length>12)box.append(el('input',{class:'srch',type:'search',placeholder:'تلاش کریں (لفظ، مادّہ یا معنی)',oninput(e){q=e.target.value;shown=limit;draw()}}));
+  box.append(wrap);draw();
+}
+function drawVerb(vb,b,i){
+  const AB=GR.abwab,V=AB.abwab[b].verbs[i],cells=V.cells,gen=V.gen;
+  vb.append(el('dl',{class:'kv'},
+    el('dt',{},tm('مادّہ')),el('dd',{},el('span',{class:'ar'},V.root)),
+    el('dt',{},tm('باب')),el('dd',{},tm(b,b,'ar')),
+    V.madi?[el('dt',{},tm('ماضی'),' / ',tm('مضارع')),el('dd',{},el('span',{class:'ar'},V.madi+' — '+V.mudari))]:null,
+    V.type?[el('dt',{},'قسم'),el('dd',{},V.type.split(/[\/،]/).map((x,j)=>[j?' / ':'',tm(x.trim())]))]:null,
+    el('dt',{},'معنی'),el('dd',{class:'mnu'},V.meaning||''),
+    el('dt',{},'قرآن میں'),el('dd',{},`${fmt(V.n)} مقامات · ${Object.keys(cells).length} صیغے`)));
+  vb.append(el('p',{class:'def small'},gen?['مکمل گردان — تمام ۱۴ صیغے۔ ',el('b',{class:'qg'},'سبز'),' خانے قرآن میں آئے ہیں (کونے کا عدد = مقامات)؛ سادہ خانے ',tm('قیاسی'),' ہیں۔ سبز خانے پر ٹیپ کریں تو قرآنی الفاظ اور آیات ملیں گی۔']:['اس فعل کی مکمل گردان خودکار طور پر درست نہیں بن سکی، اس لیے صرف قرآنی صیغے (سبز) دکھائے گئے ہیں۔ خانے پر ٹیپ کریں۔']));
+  vb.append(verbGrid((r,c)=>{const F=cells[r+'|'+c];const g=gen&&gen[AB.rows[r]]?gen[AB.rows[r]][c]:'';
+    if(F){const n=F.reduce((s,f)=>s+f[3].length,0);const best=[...F].sort((a,b)=>b[3].length-a[3].length)[0];return tdHit(g||best[0],n,()=>abCellVerb(V,r,c),F.length>1?`${F.length} قرآنی شکلیں`:'')}
+    return tdGen(g)}));
+}
+function sheetHead(badge,cls,title){return el('div',{class:'whead'},el('div',{},el('span',{class:'badge '+cls},badge),' ',el('span',{class:'ref'},title)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×'))}
+function abHead(r,c){const AB=GR.abwab;return `${AB.rows[r]} · ${AB.cols[c]}`}
+function occBlock(form,wbw,tag,n,ids){
+  return el('div',{class:'lem'},el('h4',{},el('span',{class:'ar'},form),el('span',{class:'meta'},`${fmt(n)} مقام${tag?' · ':''}`,tag?tm(tag):null)),
+    wbw?el('div',{class:'meaning sm'},wbw):null,
+    el('div',{class:'refs'},ids.map(refBtn),n>ids.length?el('small',{class:'meta'},`+${fmt(n-ids.length)}`):null));
+}
+function abCellVerb(V,r,c){sheet(sheetHead('فعل','fil',abHead(r,c)),el('div',{class:'ar sheet-lem'},V.lem),V.cells[r+'|'+c].map(([form,wbw,mood,ids])=>occBlock(form,wbw,mood,ids.length,ids)))}
+function abCellBab(b,r,c){
+  const B=GR.abwab.abwab[b],k=r+'|'+c;const items=B.verbs.filter(V=>V.cells[k]);
+  sheet(sheetHead('فعل','fil',abHead(r,c)),el('p',{class:'meta'},`${items.length} افعال میں یہ صیغہ آیا ہے`),
+    items.slice(0,80).map(V=>el('div',{class:'lem'},el('h4',{},el('span',{class:'ar'},V.lem),el('span',{class:'meta'},V.meaning||'')),
+      el('div',{class:'refs'},V.cells[k].map(([form,wbw,mood,ids])=>el('span',{class:'fr'},el('span',{class:'ar'},form),el('small',{class:'meta'},` ${ids.length}× `),ids.slice(0,6).map(refBtn)))))));
+}
+
+/* ----- اسم ----- */
+function nounCellsGrid(cells,model,agg,onCell){
+  const A=GR.asma;
+  const usedR=new Set(),usedC=new Set();
+  for(const k of Object.keys(agg||cells)){const [r,c]=k.split('|').map(Number);usedR.add(r);usedC.add(c)}
+  if(model)model.forEach((row,r)=>row.forEach((v,c)=>{if(v){usedR.add(r);usedC.add(c)}}));
+  const cols=A.rows.map((x,i)=>i).filter(i=>usedR.has(i)), rows=A.cols.map((x,i)=>i).filter(i=>usedC.has(i));
+  return gridT(rows.map(i=>A.cols[i]),cols.map(i=>A.rows[i]),(ri,ci)=>{const gc=rows[ri],cs=cols[ci],k=cs+'|'+gc;
+    const mv=model&&model[cs]?model[cs][gc]:'';
+    if(agg){const n=agg[k]||0;return n?tdHit(mv||'—',n,()=>onCell(k)):tdGen(mv)}
+    const F=cells[k];if(F){const n=F.reduce((s,f)=>s+f[2],0);return tdHit(F[0][0],n,()=>onCell(k),F.length>1?`+${F.length-1} شکلیں`:'')}
+    return tdGen(mv)},{corner:'حالت'});
+}
+function nounHead(k){const A=GR.asma;const [r,c]=k.split('|').map(Number);return `${A.rows[r]} · ${A.cols[c]}`}
+function nounCellSheet(title,lem,F){sheet(sheetHead('اسم','ism',title),lem?el('div',{class:'ar sheet-lem'},lem):null,F.map(([t,wbw,n,ids])=>t==='…'?el('p',{class:'meta'},`اور ${fmt(n)} مقامات دیگر شکلوں میں`):occBlock(t,wbw,'',n,ids)))}
+function aggSheet(title,items,k){
+  sheet(sheetHead('اسم','ism',title),items.filter(x=>x.cells[k]).slice(0,80).map(x=>el('div',{class:'lem'},el('h4',{},el('span',{class:'ar'},x.lem),el('span',{class:'meta'},x.meaning||'')),
+    el('div',{class:'refs'},x.cells[k].filter(f=>f[0]!=='…').slice(0,8).map(([t,w,n,ids])=>el('span',{class:'fr'},el('span',{class:'ar'},t),el('small',{class:'meta'},` ${n}× `),ids.slice(0,4).map(refBtn)))))));
+}
+function itemDet(x,open=false){
+  return det('dx g3'+(open?' target':''),sumRow(el('span',{class:'ar lt'},x.lem),[x.root?el('span',{class:'root'},x.root):null,' ',el('span',{class:'mn'},x.meaning||'')],x.n),b=>{
+    b.append(el('dl',{class:'kv'},x.root?[el('dt',{},tm('مادّہ')),el('dd',{},el('span',{class:'ar'},x.root))]:null,
+      x.bab?[el('dt',{},tm('باب')),el('dd',{},tm(x.bab,x.bab,'ar'))]:null,
+      el('dt',{},'معنی'),el('dd',{class:'mnu'},x.meaning||''),el('dt',{},'قرآن میں'),el('dd',{},fmt(x.n)+' مقامات')));
+    b.append(nounCellsGrid(x.cells,null,null,k=>nounCellSheet(nounHead(k),x.lem,x.cells[k])));
+  },open);
+}
+function chipList(list){
+  return el('div',{class:'chips'},list.map(([m,n])=>el('span',{class:'chipx'+(n?' on':'')},el('span',{class:'ar'},m),el('small',{},n?fmt(n):'—'))));
+}
+function drawIsm(box){
+  const A=GR.asma;
+  box.append(defLine('اسم'),el('p',{class:'def'},'جدول میں اوپر ',tm('اعراب'),' کی حالتیں (',tm('رفع'),'، ',tm('نصب'),'، ',tm('جر'),') ہیں اور دائیں طرف ',tm('واحد'),' / ',tm('تثنیہ'),' / ',tm('جمع'),' اور ',tm('مذکر'),' / ',tm('مؤنث'),'۔ سبز خانے قرآن میں آئے ہیں۔'));
+  let T=null;
+  if(grTarget){const lem=grTarget.lem;grTarget=null;
+    for(const [c,C] of Object.entries(A.cats)){
+      if(C.items){const i=C.items.findIndex(x=>x.lem===lem);if(i>=0){T={c,i};break}}
+      if(C.subs){for(let s=0;s<C.subs.length;s++){const i=C.subs[s].items.findIndex(x=>x.lem===lem);if(i>=0){T={c,s,i};break}}if(T)break}
+    }}
+  A.groups.forEach(([g,cats],gi)=>{
+    const n=cats.reduce((s,c)=>s+A.cats[c].n,0);
+    box.append(det('dx g1',sumRow(el('span',{class:'gt'},g),cats.length+' اقسام',n,hq(g)),body=>{
+      body.append(defLine(g));
+      for(const c of cats){const C=A.cats[c];
+        body.append(det('dx g2',sumRow(el('span',{class:'bt'},C.name),C.subs?C.subs.length+' ابواب':C.items?fmt(C.items.length)+' کلمات':'',C.n,hq(C.name)),cb=>drawNounCat(cb,c,T&&T.c===c?T:null),T&&T.c===c));
+      }
+    },T?cats.includes(T.c):gi===0));
+  });
+  if(T)scrollToTarget();
+}
+function drawNounCat(cb,c,T=null){
+  const A=GR.asma,C=A.cats[c];
+  cb.append(defLine(C.name));
+  if(C.kind==='pron'){
+    cb.append(el('p',{class:'def small'},tm('ضمیرِ منفصل'),' اور ',tm('ضمیرِ متصل'),' — ہر صیغے کی ضمیر؛ سبز خانے قرآن میں آئے ہیں۔ خانے پر ٹیپ کرنے سے قرآنی الفاظ ملیں گے۔'));
+    cb.append(gridT(A.sig,C.prows,(si,ri)=>{const k=ri+'|'+si,F=C.cells[k],mv=C.model[ri][si];
+      if(F){const n=F.reduce((s,f)=>s+f[2],0);return tdHit(mv,n,()=>nounCellSheet(`${C.prows[ri]} · ${A.sig[si]}`,mv,F))}return tdGen(mv)},{sep:[6,12],corner:'صیغہ'}));
+    return;
+  }
+  if(C.list){cb.append(el('h4',{class:'sub'},'مکمل فہرست — سبز وہ ہیں جو قرآن میں آئے (عدد = مقامات)'),chipList(C.list))}
+  if(C.subs){
+    C.subs.forEach((S,si)=>{const pin=T&&T.s===si?T.i:null;
+      cb.append(det('dx g2b',sumRow(el('span',{class:'bt sm'},S.name),`${S.items.length} کلمات`,S.n,hq(S.bab)),sb=>{
+        sb.append(defLine(S.bab));
+        if(S.model){sb.append(el('h4',{class:'sub'},`نمونہ — مادّہ ${S.modelRoot.split('').join(' ')}`),nounCellsGrid(null,S.model,S.agg,k=>aggSheet(nounHead(k),S.items,k)))}
+        sb.append(el('h4',{class:'sub'},'کلمات'));
+        listWithSearch(sb,S.items,x=>bare(x.lem)+' '+x.root.replace(/\s/g,'')+' '+(x.meaning||''),(x,i)=>itemDet(x,i===pin),60,pin);
+      },pin!=null));
+    });
+    return;
+  }
+  if(C.agg&&C.items.length>1){cb.append(el('h4',{class:'sub'},'اس قسم کے سب کلمات — حالت اور عدد کے لحاظ سے'),nounCellsGrid(null,null,C.agg,k=>aggSheet(nounHead(k),C.items,k)))}
+  cb.append(el('h4',{class:'sub'},'کلمات'));
+  const pin=T&&T.s==null?T.i:null;
+  listWithSearch(cb,C.items,x=>bare(x.lem)+' '+(x.root||'').replace(/\s/g,'')+' '+(x.meaning||''),(x,i)=>itemDet(x,i===pin),60,pin);
+}
+
+/* ----- حرف ----- */
+function drawHarf(box){
+  const H=GR.huruf;
+  box.append(defLine('حرف'),el('p',{class:'def'},'حروف کی گردان نہیں ہوتی؛ انہیں ان کے کام کے لحاظ سے تقسیم کیا جاتا ہے۔ ہر قسم کی مکمل فہرست میں جو حروف قرآن میں آئے ہیں وہ سبز ہیں۔'));
+  H.groups.forEach(([g,codes],gi)=>{
+    const n=codes.reduce((s,c)=>s+H.cats[c].n,0);
+    box.append(det('dx g1',sumRow(el('span',{class:'gt'},g),codes.length+' اقسام',n,hq(g)),body=>{
+      body.append(defLine(g));
+      for(const c of codes){const C=H.cats[c];
+        body.append(det('dx g2',sumRow(el('span',{class:'bt'},C.name),C.items.length+' حروف',C.n,hq(C.name)),cb=>{
+          cb.append(defLine(C.name));
+          if(C.list)cb.append(el('h4',{class:'sub'},'مکمل فہرست'),chipList(C.list));
+          cb.append(el('h4',{class:'sub'},'قرآن میں'));
+          for(const x of C.items)cb.append(det('dx g3',sumRow(el('span',{class:'ar lt'},x.lem),el('span',{class:'mn'},x.meaning||''),x.n),xb=>{
+            xb.append(el('p',{class:'def small'},'قرآن میں سب سے زیادہ آنے والے الفاظ جن میں یہ حرف ہے:'));
+            xb.append(el('div',{class:'forms'},x.forms.map(([t,w,n,ids])=>el('div',{class:'fm'},el('div',{class:'fh'},el('span',{class:'ar'},t),el('small',{class:'meta'},`${fmt(n)}×`)),w?el('div',{class:'meaning sm'},w):null,el('div',{class:'refs'},ids.slice(0,8).map(refBtn),n>8?el('small',{class:'meta'},`+${fmt(n-Math.min(8,ids.length))}`):null)))));
+            if(x.more)xb.append(el('p',{class:'meta'},`اور ${fmt(x.more)} مقامات دیگر الفاظ میں`));
+          }));
+        }));
+      }
+    },gi===0));
+  });
+}
+
+/* ----- اصطلاحات ----- */
+function drawTerms(box){
+  const topics={};for(const [k,[tp,d,ex]] of Object.entries(TERMS))(topics[tp]=topics[tp]||[]).push([k,d,ex]);
+  const inp=el('input',{class:'srch',type:'search',placeholder:'اصطلاح تلاش کریں (مثلاً مجہول، ضمیر، باب)',value:trQ,oninput(e){trQ=e.target.value;draw()}});
+  const wrap=el('div');box.append(el('p',{class:'def'},'عربی گرامر کی تمام اصطلاحات جو اس ایپ میں استعمال ہوئی ہیں، آسان اردو میں۔'),inp,wrap);
+  function entry([k,d,ex]){return el('div',{class:'term-e'},el('b',{class:k.match(/[ً-ْ]/)?'ar':''},k),el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),el('span',{class:'ar'},ex)):null)}
+  function draw(){wrap.textContent='';const q=trQ.trim();
+    if(q){const L=Object.entries(TERMS).filter(([k,[tp,d]])=>k.includes(q)||bare(k).includes(bare(q))||d.includes(q)).map(([k,[tp,d,ex]])=>[k,d,ex]);wrap.append(...(L.length?L.map(entry):[el('div',{class:'empty'},'کوئی اصطلاح نہیں ملی۔')]));return}
+    Object.entries(topics).forEach(([tp,L],i)=>wrap.append(det('dx g1',sumRow(el('span',{class:'gt'},tp),'',L.length),b=>b.append(...L.map(entry)),i===0)));
+  }
+  draw();
+}
+
+/* ---------- routing ---------- */
+function setView(v,push=true){
+  view=v;$('#v-read').setAttribute('aria-current',String(v==='read'));$('#v-index').setAttribute('aria-current',String(v==='index'));$('#v-nahw').setAttribute('aria-current',String(v==='nahw'));
+  $('#tools').hidden=v!=='read';
+  if(v==='read')renderRead();else if(v==='index')renderIndex();else if(v==='nahw')renderNahw();else renderZam();
+  const h=v==='read'?'p'+page:v==='index'?'index':v==='nahw'?'nahw-'+grTab:'z'+zpage;
+  if(push&&location.hash!=='#'+h)history.replaceState(null,'','#'+h);
+}
+function go(n,clear=true){
+  if(!M.off[n])return;
+  if(clear){sel=null;selAyah=null}
+  page=n;store.set('page',n);
+  if(view!=='read'){setView('read');return}
+  $('#prev').disabled=!M.off[n-1];$('#next').disabled=!M.off[n+1];
+  if(cv)cv.setAttribute('aria-label',`مصحف صفحہ ${n-1}`);
+  refreshPage();
+  if(location.hash!=='#p'+n)history.replaceState(null,'','#p'+n);
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h==='index')setView('index',false);
+  else if(h==='abwab'||h.startsWith('nahw')){const t=h.split('-')[1];if(['fil','ism','harf','terms'].includes(t))grTab=t;setView('nahw',false)}
+  else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
+  else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
+}
+$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');
+window.addEventListener('hashchange',route);
+
+fetch('meta.json').then(r=>r.json()).then(m=>{
+  M=m;M.pages=M.pages.map(Number);
+  for(const k of ['chunk','off','first','zoff']){const o={};for(const [a,b] of Object.entries(M[k]))o[+a]=b;M[k]=o}
+  mode=store.get('mode','qism');showTr=store.get('tr',true);page=store.get('page',3);if(!M.off[page])page=3;
+  panelTab=showTr?'tr':'wbw';
+  renderLegend();route();
+}).catch(()=>{$('#main').textContent='ڈیٹا لوڈ نہیں ہو سکا۔ صفحہ دوبارہ کھولیں۔'});
+})();
+</script>
+
+<div id="offbar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0d5c4c;color:#fff;border-radius:10px;padding:8px 12px;font:13px/1.6 'Noto Naskh Arabic',sans-serif;direction:rtl;box-shadow:0 2px 10px #0004;text-align:center"></div>
+<script>
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
+    if(localStorage.getItem('q.offline')==='done')return;
+    const bar=document.getElementById('offbar');bar.hidden=false;bar.textContent='آف لائن کے لیے ڈاؤن لوڈ ہو رہا ہے…';
+    const ch=new MessageChannel();
+    ch.port1.onmessage=e=>{const {done,total,fail}=e.data;
+      bar.textContent='آف لائن کے لیے ڈاؤن لوڈ: '+Math.round(done*100/total)+'%';
+      if(done===total){ if(!fail){localStorage.setItem('q.offline','done');bar.textContent='✓ ایپ اب بغیر انٹرنیٹ کے چلے گی';}
+        else bar.textContent='کچھ فائلیں رہ گئیں — انٹرنیٹ کے ساتھ ایپ دوبارہ کھولیں';
+        setTimeout(()=>bar.hidden=true,4000);}
+    };
+    reg.active.postMessage('download-all',[ch.port2]);
+  }).catch(()=>{});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+}
+</script>
+</body></html>
