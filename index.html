@@ -260,6 +260,31 @@ function openZoom(src){
 .ntip b{color:var(--gold)}
 @media (hover:none){.ntip{display:none}}
 </style>
+<style>
+.ztpage{padding:2% 2.5%;font-family:"Noto Naskh Arabic",serif;color:var(--ink);background:var(--surface)}
+.zhead{display:flex;justify-content:space-between;font:700 1.35rem/1.4 "Noto Naskh Arabic",serif;margin-bottom:.4rem}
+.zbox{border:3px double var(--ink);padding:0 .9rem}
+.zent{border-bottom:1.5px solid var(--ink);padding:.6rem 0 .7rem}
+.zent:last-child{border-bottom:0}
+.zent.ztarget{background:color-mix(in srgb,var(--hl) 55%,transparent);margin:0 -.9rem;padding-inline:.9rem}
+.zh{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1rem}
+.zn{font:700 1rem "Noto Naskh Arabic"}
+.zar{font:1.75rem/1.9 "IndoPakQ","Noto Naskh Arabic",serif;color:var(--accent)}
+.zc{font-size:.85rem;color:var(--muted)}
+.zur{font:1.02rem/2.2 "Noto Nastaliq Urdu",serif;margin-inline-start:auto}
+.zen{font:700 .95rem/1.5 Georgia,"Times New Roman",serif;text-align:left;margin:.1rem 0 .35rem}
+.zr{font-size:.98rem;line-height:2.05;text-align:justify}
+.zl{color:var(--accent);text-decoration:none;border-bottom:1px dotted currentColor}
+.zl:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.zchips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.45rem}
+.zchip{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:1rem;padding:.05rem .6rem;font:.78rem/1.8 "Noto Naskh Arabic";cursor:pointer}
+.zchip:hover{border-color:var(--accent);color:var(--accent)}
+.ztitle{text-align:center;padding:12% 4%;border:6px double var(--ink);margin:3%}
+.ztitle .zt0{font:2rem/2 "IndoPakQ",serif}.ztitle .zt1{font:1.3rem/2.4 "Noto Nastaliq Urdu";margin-top:1rem}
+.ztitle .zt2{font:700 4.5rem/1.6 "Noto Naskh Arabic";margin:1.5rem 0}.ztitle .zt3{font:1.2rem/2.4 "Noto Nastaliq Urdu"}
+.pageframe.textmode>.zbtn{display:none}
+@media (max-width:40em){.zar{font-size:1.45rem}.zur{margin-inline-start:0;width:100%}}
+</style>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts.css">
@@ -799,7 +824,7 @@ function paintText(tp){
 }
 window.__goPage=d=>{const n=page+d;if(M.off[n])go(n)};
 window.setTextMode=function(v){TEXTMODE=!!v;try{localStorage.setItem('q.text',TEXTMODE?'1':'0')}catch(e){}
-  if(view==='read'){const fr=cv&&cv.parentElement;if(fr&&!TEXTMODE){fr.classList.remove('textmode');const tp=fr.querySelector('.tpage');if(tp)tp.remove()}draw()}};
+  if(view==='read'){const fr=cv&&cv.parentElement;if(fr&&!TEXTMODE){fr.classList.remove('textmode');const tp=fr.querySelector('.tpage');if(tp)tp.remove()}draw()}else if(view==='zam')renderZam()};
 window.getTextMode=()=>TEXTMODE;
 
 /* ---------- hover on حواشی: highlight the words a note refers to, and show the note over its words ---------- */
@@ -846,6 +871,37 @@ function attachHover(fr){
     const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*cv.width/r.width,y=(ev.clientY-r.top)*cv.height/r.height;
     const k=inkHit(x,y);hoverWord(k?k.split('#')[0]:null,ev)});
   fr.addEventListener('mouseleave',()=>{hovN=null;noteHover(null,false);hideTip()});
+}
+
+/* ---------- ضمیمہ in text form ---------- */
+let ZT=null,ZTP=null;
+function loadZT(){if(!ZTP)ZTP=fetch('ztext.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>(ZT=d)).catch(e=>{ZTP=null;return null});return ZTP}
+function zLinkify(t){
+  const out=[];let last=0;const re=/ضمیمہ\s+([٠-٩0-9]+)/g;let m;
+  while((m=re.exec(t))){out.push(t.slice(last,m.index));const n=+m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    out.push(el('a',{class:'zl',href:'#',onclick(e){e.preventDefault();gotoZam(n)}},m[0]));last=re.lastIndex}
+  out.push(t.slice(last));return out;
+}
+function renderZamText(frame,L){
+  const P=ZT&&ZT[String(zpage)];if(!P)return false;
+  frame.classList.add('textmode');let tp=frame.querySelector('.ztpage');if(tp)tp.remove();
+  tp=el('div',{class:'ztpage tpage',dir:'rtl'});
+  if(P.title){tp.append(el('div',{class:'ztitle'},P.lines.map((x,i)=>el('div',{class:'zt'+i},x))));frame.append(tp);return true}
+  const refsOf=n=>(L&&L.refs||[]).filter(r=>r[0]===n);
+  const box=el('div',{class:'zbox'});
+  if(P.cont)box.append(el('div',{class:'zent zcont'},el('div',{class:'zr'},zLinkify(P.cont))));
+  for(const e of P.entries){
+    const R=refsOf(e.n);
+    box.append(el('div',{class:'zent'+(zentry===e.n?' ztarget':''),id:'ze'+e.n},
+      el('div',{class:'zh'},el('span',{class:'zn'},ar(e.n)+'۔'),el('span',{class:'zar'},e.ar),el('span',{class:'zc'},e.count),el('span',{class:'zur'},e.ur)),
+      e.en?el('div',{class:'zen',dir:'ltr'},e.en):null,
+      el('div',{class:'zr'},zLinkify(e.refs)),
+      R.length?el('div',{class:'zchips'},R.filter(r=>r[1]==='a').slice(0,60).map(r=>el('button',{class:'zchip',onclick(){zGo(r)}},`${SURAH_UR(r[2])} ${ar(r[3])}`))):null));
+  }
+  tp.append(el('div',{class:'zhead'},el('span',{},P.head),el('span',{},P.pnum)),box);
+  frame.append(tp);
+  if(zentry){const t=tp.querySelector('#ze'+zentry);if(t)setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),80)}
+  return true;
 }
 
 function colourOf(id){
@@ -1070,7 +1126,7 @@ function renderZam(){
     for(const h of L.hot){x.fillRect(h[0],h[1],h[2]-h[0],h[3]-h[1]);x.beginPath();x.moveTo(h[0],h[3]);x.lineTo(h[2],h[3]);x.stroke()}
     if(zentry&&L.first&&L.first[zentry]!=null){x.fillStyle='rgba(255,200,0,0.18)';const y=L.first[zentry];x.fillRect(0,Math.max(0,y-140),c.width,180)}};
   let img=null;
-  Promise.all([zamImg(zpage),loadZL().catch(()=>null)]).then(([im,zl])=>{img=im;L=zl&&zl[zpage]||null;paint(im);
+  Promise.all([zamImg(zpage),loadZL().catch(()=>null),TEXTMODE?loadZT():null]).then(([im,zl])=>{img=im;L=zl&&zl[zpage]||null;paint(im);if(TEXTMODE&&renderZamText(frame,L)){allBtn.hidden=!(L&&L.refs.length);return}
     if(zentry&&L&&L.first&&L.first[zentry]!=null){const r=c.getBoundingClientRect(),y=(L.first[zentry]-140)*r.height/c.height;window.scrollTo({top:Math.max(0,window.scrollY+r.top+y-80)})}
     allBtn.hidden=!(L&&L.refs.length)}).catch(()=>toast('صفحہ لوڈ نہیں ہو سکا'));
   c.addEventListener('click',ev=>{
