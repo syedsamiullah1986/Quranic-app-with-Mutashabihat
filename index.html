@@ -740,8 +740,15 @@ function noteEl(N){
 /* first tap on the page: the whole ayah — its words, meaning, translation and notes */
 /* on phones the ayah panel covers the lower half: scroll so the tapped line stays visible above it */
 function keepVisible(ev){if(innerWidth<901&&ev.clientY>innerHeight*0.4)window.scrollBy({top:ev.clientY-innerHeight*0.28,behavior:'smooth'})}
+function focusPanel(a){
+  const pb=document.querySelector('#panel .pbody');if(!pb||!a)return;
+  const t=pb.querySelector(`.ayah[data-a="${a}"]`)||pb.querySelector(`.wrow[data-id^="${a}:"]`);if(!t)return;
+  const r=document.querySelector('.reader');
+  if(r&&getComputedStyle(pb).overflowY!=='visible'&&pb.scrollHeight>pb.clientHeight){
+    pb.scrollTo({top:t.offsetTop-pb.offsetTop-12,behavior:'smooth'});}
+}
 function openAyah(a){
-  selAyah=a;sel=null;draw();panelTab=showTr?'tr':panelTab;renderPanel();
+  selAyah=a;sel=null;draw();panelTab=showTr?'tr':panelTab;renderPanel();focusPanel(a);
   const [s,n]=a.split(':');
   const ids=Object.keys(D.words).filter(i=>i.startsWith(a+':')).sort((x,y)=>+x.split(':')[2]-+y.split(':')[2]);
   const notes=[];for(const P of [page,page-1,page+1])if(D.pages[P])for(const N of (D.pages[P].notes||[]))if(N.anchor&&ayahOf(N.anchor.first)===a&&!notes.includes(N))notes.push(N);
@@ -763,6 +770,7 @@ function sheet(...content){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(view==='read'&&!$('#sheet-root').firstChild&&!(e.target.matches&&e.target.matches('input,select'))){if(e.key==='ArrowLeft')go(page+1);if(e.key==='ArrowRight')go(page-1)}});
 async function openWord(id){
+  try{focusPanel(ayahOf(id))}catch(e){}
   const n=pageOfWord(id);
   try{await ensurePage(n)}catch(e){toast('ڈیٹا لوڈ نہیں ہو سکا');return}
   if(view!=='read'||n!==page){page=n;store.set('page',n);if(view!=='read')setView('read');else{const pi=$('#prev'),ni=$('#next');if(pi)pi.disabled=!M.off[n-1];if(ni)ni.disabled=!M.off[n+1];refreshPage()}}
@@ -1243,6 +1251,41 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     if(window.__setFs)window.__setFs(fs);else{document.documentElement.style.setProperty('--fs',fs);try{localStorage.setItem('q.fs',fs)}catch(e){}}
     const bar=document.getElementById('offbar');if(bar){bar.textContent='متن کا سائز: '+Math.round(fs*100)+'%';bar.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>bar.hidden=true,1500)}
   });
+})();
+</script>
+<style>
+@media (min-width:56.3125em){
+  .sheet .grip,.sheet .whead{cursor:move}
+  .sheet.moved{animation:none}
+  body.sheetdrag{-webkit-user-select:none;user-select:none;cursor:move}
+}
+</style>
+<script>
+(function(){
+  const wide=()=>matchMedia('(min-width:56.3125em)').matches;
+  let pos=null;try{pos=JSON.parse(localStorage.getItem('q.sheetpos')||'null')}catch(e){}
+  function place(s,x,y){const w=s.offsetWidth,h=s.offsetHeight;
+    x=Math.max(8,Math.min(innerWidth-w-8,x));y=Math.max(8,Math.min(innerHeight-Math.min(h,120)-8,y));
+    s.style.left=x+'px';s.style.top=y+'px';s.style.bottom='auto';s.style.right='auto';s.classList.add('moved');return [x,y]}
+  function attach(s){
+    if(s._drag)return;s._drag=1;
+    if(wide()&&pos)requestAnimationFrame(()=>place(s,pos[0],pos[1]));
+    s.addEventListener('pointerdown',e=>{
+      if(!wide()||e.button!==0)return;
+      const h=e.target.closest('.grip,.whead');if(!h||e.target.closest('button,a,input,select'))return;
+      e.preventDefault();const r=s.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+      document.body.classList.add('sheetdrag');
+      const mv=ev=>{pos=place(s,ev.clientX-dx,ev.clientY-dy)};
+      const up=()=>{document.body.classList.remove('sheetdrag');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+        try{localStorage.setItem('q.sheetpos',JSON.stringify(pos))}catch(x){}};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+    });
+    s.addEventListener('dblclick',e=>{if(!e.target.closest('.grip'))return;pos=null;try{localStorage.removeItem('q.sheetpos')}catch(x){}
+      s.style.left=s.style.top=s.style.bottom=s.style.right='';s.classList.remove('moved')});
+  }
+  new MutationObserver(()=>document.querySelectorAll('#sheet-root .sheet').forEach(attach))
+    .observe(document.documentElement,{childList:true,subtree:true});
+  addEventListener('resize',()=>{const s=document.querySelector('#sheet-root .sheet.moved');if(s&&pos)pos=place(s,pos[0],pos[1])});
 })();
 </script>
 </body></html>
