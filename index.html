@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d5c4c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-title" content="القرآن">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script>try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+#themebtn{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:1.15rem;line-height:1;display:grid;place-items:center;cursor:pointer;margin-inline-start:.5rem}
+</style>
 <title>القرآن الکریم مع تشریح المتشابہات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts.css">
@@ -354,6 +358,7 @@ details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--s
     <div class="brand">
       <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
     </div>
+    <button id="themebtn" type="button" aria-label="Theme">◐</button>
     <nav class="views" aria-label="حصے">
       <button class="vbtn" id="v-read" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg><span>مصحف</span></button>
       <button class="vbtn" id="v-index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>فہرستِ کلمات</span></button>
@@ -1025,5 +1030,23 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   }).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 }
+</script>
+<script>
+(function(){
+  const b=document.getElementById('themebtn'),root=document.documentElement,
+        order=['auto','light','dark'],icon={auto:'◐',light:'☀️',dark:'🌙'},
+        label={auto:'خودکار (آئی فون کے مطابق)',light:'روشن',dark:'رات'};
+  let cur='auto';try{cur=localStorage.getItem('q.theme')||'auto'}catch(e){}
+  function apply(){
+    if(cur==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',cur);
+    b.textContent=icon[cur];b.title=label[cur];
+    const dark=cur==='dark'||(cur==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#18201d':'#0d5c4c';
+  }
+  b.addEventListener('click',()=>{cur=order[(order.indexOf(cur)+1)%3];try{localStorage.setItem('q.theme',cur)}catch(e){}apply();
+    const bar=document.getElementById('offbar');if(bar){bar.textContent=icon[cur]+'  '+label[cur];bar.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>bar.hidden=true,1500)}});
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',apply);
+  apply();
+})();
 </script>
 </body></html>
