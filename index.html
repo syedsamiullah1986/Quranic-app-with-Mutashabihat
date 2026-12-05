@@ -279,6 +279,8 @@ function openZoom(src){
 .zen{font:700 .95rem/1.5 Georgia,"Times New Roman",serif;text-align:left;margin:.1rem 0 .35rem}
 .zr{font-size:.98rem;line-height:2.05;text-align:justify}
 .npop .peekbar{top:-1px}
+.nblock .peekbar{top:-1px}
+.nblock .note{padding:.4rem 0}
 .npop .note{padding:.4rem .2rem;border-bottom:1px solid var(--line)}
 .peekbar{display:flex;align-items:center;gap:.5rem;padding:.4rem .2rem .5rem;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
 .peekt{flex:1;text-align:center;font:700 .95rem/1.4 "Noto Naskh Arabic",serif;color:var(--gold)}
@@ -1163,6 +1165,14 @@ function showNotes(ns){
   sheet(sheetHead('حواشی','term',`صفحہ ${ar(page-1)}`),box);redo();
 }
 
+/* notes inside a pop-up: their links open in the same pop-up, with a way back */
+function notesBlock(notes){
+  const ST=[],box=el('div',{class:'nblock'});
+  const redo=()=>{box.textContent='';
+    if(ST.length){renderPeek(box,ST,redo);box.scrollIntoView({block:'nearest'});return}
+    box.append(el('h3',{},'حاشیہ'),...notes.map(N=>noteEl(N,y=>{ST.push(y);redo()})))};
+  redo();return box;
+}
 /* after jumping by a link, a button to come back to where you were */
 const BACK=[];
 function pushBack(){const st={view,page,zpage,zentry,sel:selAyah};const t=BACK[BACK.length-1];
@@ -1252,7 +1262,7 @@ function openAyah(a){
     el('p',{class:'hint',style:'text-align:start'},'کسی لفظ پر ٹیپ کریں — یا مصحف میں اسی آیت کے لفظ پر دوبارہ ٹیپ کریں — اس کی مکمل تفصیل کے لیے۔'),
     el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[0]),el('small',{},w[6]||''))})),
     el('div',{},el('h3',{},'ترجمہ کنز الایمان'),el('div',{class:'ur'},D.kanz[a]||'')),
-    notes.length?el('div',{},el('h3',{},'حاشیہ'),notes.map(noteEl)):null
+    notes.length?notesBlock(notes):null
   );
 }
 function closeSheet(){$('#sheet-root').textContent='';if(sel){sel=null;draw()}}
@@ -1287,7 +1297,7 @@ async function openWord(id){
     rows.length?el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},TERMS&&TERMS[k]?tm(k):k),el('dd',{},q===1&&k==='باب'&&TERMS&&TERMS[w[5]]?tm(w[5],w[5],'ar'):v)])):null,
     q!==2&&(w[3]||w[4])?el('div',{class:'links'},w[3]?el('button',{class:'lnk',onclick(){closeSheet();ixTab=q;ixOpen=w[3];ixQuery='';ixJump=true;if(view==='index')renderIndex();else setView('index')}},'اس مادّے کے تمام کلمات'):null,q===1&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goVerb(w[4])}},'اس فعل کی مکمل گردان'):null,q===0&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goNoun(w[4])}},'اس اسم کی تفصیل'):null):null,
     el('div',{},el('h3',{},'ترجمہ کنز الایمان — آیت '+a),el('div',{class:'ur'},D.kanz[s+':'+a]||'')),
-    notes.length?el('div',{},el('h3',{},'حاشیہ'),notes.map(noteEl)):null
+    notes.length?notesBlock(notes):null
   );
 }
 async function gotoAyah(s,a){
@@ -1861,6 +1871,7 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   function applySize(s){if(!sz||!wide())return;s.style.width=sz[0]+'px';s.style.height=sz[1]+'px';s.style.maxHeight='none'}
   function attach(s){if(s._rs)return;s._rs=1;applySize(s);
     const g=document.createElement('div');g.className='sresize';g.title='سائز بدلیں · دو بار کلک: اصل سائز';s.appendChild(g);
+    s.addEventListener('scroll',()=>{g.style.transform='translateY('+s.scrollTop+'px)'},{passive:true});
     g.addEventListener('pointerdown',e=>{if(!wide())return;e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);
       const r=s.getBoundingClientRect();
       if(!s.classList.contains('moved')){s.style.left=r.left+'px';s.style.top=r.top+'px';s.style.bottom='auto';s.style.right='auto';s.classList.add('moved')}
