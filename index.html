@@ -994,7 +994,7 @@ function setWhere(){
 function surahStarts(){const out=[];for(let s=1;s<=114;s++)out.push([s,pageOfWord(`${s}:1:1`)]);return out}
 /* example text mixing Arabic (with harakat) and Urdu: each run in its own font so Urdu letters join properly */
 function mixAr(t){
-  const box=el('span',{class:'mix',dir:'rtl'});const isAr=w=>/[ً-ْٰٱ]/.test(w);
+  const box=el('span',{class:'mix',dir:'rtl'});const isAr=w=>/[ً-ْٰٱ]/.test(w)&&!/[ےہیکٹڈڑںگچپ]/.test(w);
   let kind=null,buf='';const flush=()=>{if(buf)box.append(el('span',{class:kind?'ar':'ur'},buf));buf=''};
   for(const tok of t.split(/(\s+)/)){if(!tok)continue;if(/^\s+$/.test(tok)){buf+=tok;continue}
     const k=isAr(tok);if(kind!==null&&k!==kind){const m=/\s+$/.exec(buf);const sp=m?m[0]:'';buf=buf.slice(0,buf.length-sp.length);flush();buf=sp}kind=k;buf+=tok}
