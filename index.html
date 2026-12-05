@@ -990,6 +990,11 @@ function setWhere(){
   $('#where').textContent=`صفحہ ${page-1} · ${s} · پارہ ${f?juzOf(f):1}`;
 }
 function surahStarts(){const out=[];for(let s=1;s<=114;s++)out.push([s,pageOfWord(`${s}:1:1`)]);return out}
+function syncSel(n){
+  const f=M.first[n];if(!f)return;const ss=$('#surahsel'),js=$('#juzsel');
+  if(ss){const S=+f.split(':')[0],st=surahStarts().find(x=>+x[0]===S);ss.value=st?String(st[1]):''}
+  if(js){const j=juzOf(f);js.value=JUZ[j-1]?String(pageOfWord(JUZ[j-1]+':1')):''}
+}
 function renderRead(){
   const Mn=$('#main');Mn.textContent='';
   const sSel=el('select',{id:'surahsel','aria-label':'سورت منتخب کریں',onchange(e){go(+e.target.value)}},
@@ -1018,6 +1023,7 @@ async function refreshPage(){
   const n=page;
   
   if($('#pagein'))$('#pagein').value=n-1;
+  syncSel(n);
   const p=$('#panel');if(p&&!D.pages[n]){p.textContent='';p.append(el('div',{class:'pbody'},el('div',{class:'empty'},'لوڈ ہو رہا ہے…')))}
   try{await ensurePage(n)}catch(e){if(p){p.textContent='';p.append(el('div',{class:'pbody'},el('div',{class:'empty'},'ڈیٹا لوڈ نہیں ہو سکا، دوبارہ کوشش کریں۔')))}return}
   if(n!==page||view!=='read')return;
