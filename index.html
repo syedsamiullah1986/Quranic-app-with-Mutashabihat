@@ -539,6 +539,8 @@ table.g sup{position:absolute;top:0.125rem;left:0.25rem;font-size:0.625rem;color
 .tdef h3{margin:0.25rem 0 0}
 .tex{background:var(--surface2);border-radius:0.5rem;padding:0.125rem 0.625rem;margin-top:0.375rem}
 .tex .ar{font-size:1.25rem;line-height:1.9}
+.mix{unicode-bidi:isolate}
+.tex .mix .ur{font-size:1rem;line-height:2.2}
 .term-e{border-bottom:0.0625rem dashed var(--line);padding:0.375rem 0}
 .term-e b{font-size:0.9375rem;color:var(--accent)}.term-e b.ar{font-size:1.3125rem;font-weight:400}
 .term-e p{margin:0.125rem 0;font-size:0.875rem;line-height:1.9}
@@ -990,6 +992,14 @@ function setWhere(){
   $('#where').textContent=`صفحہ ${page-1} · ${s} · پارہ ${f?juzOf(f):1}`;
 }
 function surahStarts(){const out=[];for(let s=1;s<=114;s++)out.push([s,pageOfWord(`${s}:1:1`)]);return out}
+/* example text mixing Arabic (with harakat) and Urdu: each run in its own font so Urdu letters join properly */
+function mixAr(t){
+  const box=el('span',{class:'mix',dir:'rtl'});const isAr=w=>/[ً-ْٰٱ]/.test(w);
+  let kind=null,buf='';const flush=()=>{if(buf)box.append(el('span',{class:kind?'ar':'ur'},buf));buf=''};
+  for(const tok of t.split(/(\s+)/)){if(!tok)continue;if(/^\s+$/.test(tok)){buf+=tok;continue}
+    const k=isAr(tok);if(kind!==null&&k!==kind){const m=/\s+$/.exec(buf);const sp=m?m[0]:'';buf=buf.slice(0,buf.length-sp.length);flush();buf=sp}kind=k;buf+=tok}
+  flush();return box;
+}
 function syncSel(n){
   const f=M.first[n];if(!f)return;const ss=$('#surahsel'),js=$('#juzsel');
   if(ss){const S=+f.split(':')[0],st=surahStarts().find(x=>+x[0]===S);ss.value=st?String(st[1]):''}
@@ -1328,7 +1338,7 @@ function termDefs(k){if(!TERMS)return [];if(TERMS[k])return [[k,TERMS[k]]];const
 function showTerm(k){
   const D=termDefs(k);
   sheet(el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'اصطلاح'),' ',el('b',{class:'tterm'},k)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
-    D.length?D.map(([w,[topic,d,ex]])=>el('div',{class:'tdef'},D.length>1?el('h3',{},w):null,el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),el('span',{class:'ar'},ex)):null)):el('p',{},'اس اصطلاح کی وضاحت ابھی شامل نہیں۔'),
+    D.length?D.map(([w,[topic,d,ex]])=>el('div',{class:'tdef'},D.length>1?el('h3',{},w):null,el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),mixAr(ex)):null)):el('p',{},'اس اصطلاح کی وضاحت ابھی شامل نہیں۔'),
     el('div',{class:'links'},el('button',{class:'lnk',onclick(){closeSheet();grTab='terms';trQ='';if(view!=='nahw')setView('nahw');else renderNahw()}},'تمام اصطلاحات دیکھیں')));
 }
 /* a tappable term: dotted underline, opens its definition */
@@ -1344,7 +1354,7 @@ function det(cls,summary,build,open=false){
 }
 const fmt=n=>Number(n).toLocaleString('en');
 function sumRow(main,meta,cnt,help){return [el('span',{class:'chev','aria-hidden':'true'}),main,meta?el('span',{class:'meta'},meta):null,help||null,cnt!=null?el('span',{class:'cnt'},fmt(cnt)):null]}
-function defLine(k){const D=TERMS&&TERMS[k];if(!D)return null;return el('p',{class:'def'},D[1],D[2]?[' ',el('span',{class:'ar ex'},D[2])]:null)}
+function defLine(k){const D=TERMS&&TERMS[k];if(!D)return null;return el('p',{class:'def'},D[1],D[2]?[' ',el('span',{class:'ex'},mixAr(D[2]))]:null)}
 const refBtn=id=>el('button',{class:'lnk ref',onclick(){openWord(id)}},id.split(':').slice(0,2).join(':'));
 
 /* generic grid. rowL: row labels (rendered as tappable terms), colL: column labels; cell(ri,ci)->td */
@@ -1548,7 +1558,7 @@ function drawTerms(box){
   const topics={};for(const [k,[tp,d,ex]] of Object.entries(TERMS))(topics[tp]=topics[tp]||[]).push([k,d,ex]);
   const inp=el('input',{class:'srch',type:'search',placeholder:'اصطلاح تلاش کریں (مثلاً مجہول، ضمیر، باب)',value:trQ,oninput(e){trQ=e.target.value;draw()}});
   const wrap=el('div');box.append(el('p',{class:'def'},'عربی گرامر کی تمام اصطلاحات جو اس ایپ میں استعمال ہوئی ہیں، آسان اردو میں۔'),inp,wrap);
-  function entry([k,d,ex]){return el('div',{class:'term-e'},el('b',{class:k.match(/[ً-ْ]/)?'ar':''},k),el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),el('span',{class:'ar'},ex)):null)}
+  function entry([k,d,ex]){return el('div',{class:'term-e'},el('b',{class:k.match(/[ً-ْ]/)&&!/[ےہیکٹڈڑںگچپ]/.test(k)?'ar':''},k),el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),mixAr(ex)):null)}
   function draw(){wrap.textContent='';const q=trQ.trim();
     if(q){const L=Object.entries(TERMS).filter(([k,[tp,d]])=>k.includes(q)||bare(k).includes(bare(q))||d.includes(q)).map(([k,[tp,d,ex]])=>[k,d,ex]);wrap.append(...(L.length?L.map(entry):[el('div',{class:'empty'},'کوئی اصطلاح نہیں ملی۔')]));return}
     Object.entries(topics).forEach(([tp,L],i)=>wrap.append(det('dx g1',sumRow(el('span',{class:'gt'},tp),'',L.length),b=>b.append(...L.map(entry)),i===0)));
