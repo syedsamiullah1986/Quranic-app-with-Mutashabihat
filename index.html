@@ -222,6 +222,8 @@ function openZoom(src){
 .tframe{flex:1 1 auto;min-width:0;font-family:"IndoPakQ","Noto Naskh Arabic",serif;line-height:2.05;border:3px double var(--ink);outline:1px solid var(--ink);outline-offset:3px;padding:.15em 1.6%;direction:rtl}
 .tl{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;min-height:2.05em;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .tl:last-child{border-bottom:0}
+.tframe.sparse .tl{justify-content:center;gap:.7em}
+.tframe.sparse{display:flex;flex-direction:column;justify-content:center}
 .tl.short{justify-content:center;gap:.6em}
 .tl.meas{display:inline-flex;justify-content:flex-start;width:max-content;gap:.32em}
 .tl.ttitle{justify-content:center;border:1.5px solid var(--ink);border-radius:.4em;margin:.15em 8%;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.95em;min-height:1.9em}
@@ -818,8 +820,9 @@ function fitText(tp){
   body.querySelectorAll('.ul').forEach(u=>u.remove());
   const avail=body.clientWidth-body.offsetWidth*0.04;body.style.fontSize='40px';let mx=1;
   body.querySelectorAll('.tl:not(.ttitle):not(.tbism)').forEach(l=>{l.classList.add('meas');mx=Math.max(mx,l.scrollWidth);l.classList.remove('meas')});
-  body.style.fontSize=Math.max(9,Math.min(60,avail*0.05,40*avail/mx))+'px';
-  drawUL(tp);if(document.fonts&&!tp.__ulf){tp.__ulf=1;document.fonts.ready.then(()=>drawUL(tp))}
+  const fit=40*avail/mx,sparse=fit>avail*0.065;body.classList.toggle('sparse',sparse);
+  body.style.fontSize=Math.max(9,Math.min(sparse?80:60,sparse?Math.min(avail*0.085,fit*0.8):Math.min(avail*0.05,fit)))+'px';
+  drawUL(tp);if(document.fonts&&!tp.__ulf){tp.__ulf=1;document.fonts.ready.then(()=>fitText(tp))}
 }
 /* one continuous underline under the words of each حاشیہ (per line), drawn beneath the glyphs */
 function drawUL(tp){
