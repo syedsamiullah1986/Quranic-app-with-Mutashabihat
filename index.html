@@ -629,6 +629,8 @@ nav.views{display:flex;gap:0.25rem;padding:0.25rem;background:var(--surface2);bo
 .ixf .oc{flex-direction:column;align-items:stretch;gap:0;cursor:default;border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.25rem 0.625rem}
 .och{display:flex;gap:0.5rem;align-items:baseline}
 .ixf .lab{color:var(--accent);font-size:0.75rem;white-space:normal}
+.refs .fold{border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:1rem;padding:0 .7rem;font:600 .75rem/1.9 "Noto Naskh Arabic",sans-serif;cursor:pointer}
+.refs .fold:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .ixf .wbw{color:var(--muted);font-size:0.75rem;white-space:normal}
 details.dx,.grp{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 4.75rem)}
 details.dx.target>summary{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
@@ -1382,16 +1384,25 @@ async function renderIndex(){
   const groups=el('div',{class:'groups',id:'groups'});
   Mn.append(head,stats,desc,groups);drawGroups();
 }
+/* a list of ayah links that shows the first few and expands to all */
+const FOLD=6;
+function refsFold(ids){
+  const wrap=el('div',{class:'refs'});let open=false;
+  const draw=()=>{wrap.textContent='';
+    wrap.append(...(open?ids:ids.slice(0,FOLD)).map(refBtn));
+    if(ids.length>FOLD)wrap.append(el('button',{type:'button',class:'fold','aria-expanded':String(open),onclick(e){e.stopPropagation();open=!open;draw()}},open?'کم دکھائیں ▴':`تمام ${ids.length} مقامات ▾`))};
+  wrap._set=v=>{open=v;draw()};draw();return wrap;
+}
 function ixForms(forms){
   const box=el('div',{class:'ixf'});let cur=null,sec=null;
   for(const [form,wbw,ids,label] of forms){
     const [head,sub]=label&&label.includes('|')?label.split('|'):['',label||''];
-    if(head!==cur||!sec){cur=head;sec=el('div',{class:'occ'});box.append(head?el('h5',{class:'tense'},tm(head)):null,sec)}
+    if(head!==cur||!sec){cur=head;sec=el('div',{class:'occ'});if(head)box.append(el('h5',{class:'tense'},tm(head)));box.append(sec)}
     sec.append(el('div',{class:'oc'},
       el('div',{class:'och'},el('span',{class:'ar'},form),el('small',{class:'meta'},`${ids.length}×`)),
       sub?el('small',{class:'lab'},sub):null,
       wbw?el('small',{class:'wbw'},wbw):null,
-      el('div',{class:'refs'},ids.slice(0,40).map(refBtn),ids.length>40?el('small',{class:'meta'},`+${ids.length-40}`):null)));
+      refsFold(ids)));
   }
   return box;
 }
@@ -1414,8 +1425,9 @@ function drawGroups(){
     if(open)for(const L of [...g.lems].sort((a,b)=>b.n-a.n)){
       d.append(el('div',{class:'lem'},
         el('h4',{},el('span',{class:ixTab===2?'':'ar'},L.lem),L.bab?el('span',{class:'bab'},L.bab):null,el('span',{class:'meta'},L.n+' مقام · '+L.forms.length+' شکلیں')),
-        ixTab===1?el('div',{class:'links'},el('button',{class:'lnk',onclick(){goVerb(L.lem)}},'مکمل گردان (۱۴ صیغے) دیکھیں')):null,
-        ixForms(L.forms)));
+        (()=>{const f=ixForms(L.forms);let all=false;const many=L.forms.some(x=>x[2].length>FOLD);
+          const tb=many?el('button',{class:'lnk',onclick(){all=!all;f.querySelectorAll('.refs').forEach(r=>r._set&&r._set(all));tb.textContent=all?'سب سمیٹیں ▴':'سب کھولیں ▾'}},'سب کھولیں ▾'):null;
+          return [el('div',{class:'links'},ixTab===1?el('button',{class:'lnk',onclick(){goVerb(L.lem)}},'مکمل گردان (۱۴ صیغے) دیکھیں'):null,tb),f]})()));
     }
     box.append(d);
   }
