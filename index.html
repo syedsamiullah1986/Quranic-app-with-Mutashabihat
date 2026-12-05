@@ -230,7 +230,9 @@ function openZoom(src){
 .w:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .w.ay{background:color-mix(in srgb,var(--hl) 75%,transparent)}
 .w.on{background:var(--hl);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 60%,transparent)}
-.w.na{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:.55em;text-decoration-thickness:1px}
+.tl{position:relative}
+.ul{position:absolute;height:max(1.5px,.05em);border-radius:1em;background:color-mix(in srgb,var(--gold) 80%,var(--ink));opacity:.75;pointer-events:none;z-index:0}
+.w{position:relative;z-index:1}
 .nn{font:600 .32em/1 "Noto Naskh Arabic",sans-serif;color:var(--gold);cursor:pointer;margin-inline-start:.1em;vertical-align:super}
 .am{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;padding:0 .12em;border:1.5px solid currentColor;border-radius:50%;font:600 .42em/1 "Noto Naskh Arabic",sans-serif;cursor:pointer;align-self:center;position:relative}
 .am::before{content:"";position:absolute;inset:-.22em;border:1px dotted currentColor;border-radius:50%}
@@ -788,9 +790,9 @@ function buildText(tp){
   const P=D.pages[page];tp.textContent='';
   const ids=pageIds(page),idx=new Map(ids.map((x,i)=>[x,i]));
   const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));
-  const notes=P.notes||[],noteAt={},inNote=new Set();
+  const notes=P.notes||[],noteAt={},inNote=new Map();
   for(const N of notes){if(!N.anchor)continue;const a=idx.get(N.anchor.first),b=idx.get(N.anchor.last);if(a==null||b==null)continue;
-    for(let i=a;i<=b;i++)inNote.add(ids[i]);(noteAt[N.anchor.last]=noteAt[N.anchor.last]||[]).push(N.n)}
+    for(let i=a;i<=b;i++)if(!inNote.has(ids[i]))inNote.set(ids[i],N.n);(noteAt[N.anchor.last]=noteAt[N.anchor.last]||[]).push(N.n)}
   const side=pos=>{const L=notes.filter(N=>N.pos===pos);return el('div',{class:'tn tn-'+pos},L.map(N=>el('div',{class:'tni','data-n':String(N.n)},N.text)))};
   const body=el('div',{class:'tframe'});const done=new Set();
   for(const L of P.lines||[]){
@@ -801,7 +803,7 @@ function buildText(tp){
     const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
     for(let i=a;i<=b;i++){const id=ids[i];if(done.has(id))continue;done.add(id);
       const w=D.words[id];let t=(w&&(w[8]||w[0]))||'';let num=null;if(endA.has(id)){const mm=/[\uF500-\uF61D]$/.exec(t);if(mm){num=mm[0];t=t.slice(0,-1).trimEnd()}}
-      const sp=el('span',{class:'w'+(inNote.has(id)?' na':''),'data-id':id},t);
+      const sp=el('span',{class:'w'+(inNote.has(id)?' na':''),'data-id':id},t);if(inNote.has(id))sp.dataset.nt=inNote.get(id);
       if(noteAt[id])sp.append(el('sup',{class:'nn'},noteAt[id].map(urDigits).join('،')));
       line.append(sp);
       if(endA.has(id))line.append(num?el('span',{class:'am glyph','data-a':ayahOf(id)},num):el('span',{class:'am','data-a':ayahOf(id)},el('b',{},urDigits(id.split(':')[1]))));
@@ -813,9 +815,31 @@ function buildText(tp){
 }
 function fitText(tp){
   const body=tp.querySelector('.tframe');if(!body||!body.clientWidth)return;
+  body.querySelectorAll('.ul').forEach(u=>u.remove());
   const avail=body.clientWidth-body.offsetWidth*0.04;body.style.fontSize='40px';let mx=1;
   body.querySelectorAll('.tl:not(.ttitle):not(.tbism)').forEach(l=>{l.classList.add('meas');mx=Math.max(mx,l.scrollWidth);l.classList.remove('meas')});
   body.style.fontSize=Math.max(9,Math.min(60,avail*0.05,40*avail/mx))+'px';
+  drawUL(tp);if(document.fonts&&!tp.__ulf){tp.__ulf=1;document.fonts.ready.then(()=>drawUL(tp))}
+}
+/* one continuous underline under the words of each حاشیہ (per line), drawn beneath the glyphs */
+function drawUL(tp){
+  tp.querySelectorAll('.ul').forEach(u=>u.remove());
+  tp.querySelectorAll('.tframe .tl').forEach(line=>{
+    const kids=[...line.children];if(!kids.some(k=>k.classList.contains('na')))return;
+    const lr=line.getBoundingClientRect();if(!lr.width)return;const k=line.offsetWidth/lr.width;
+    const fs=parseFloat(getComputedStyle(line).fontSize)||20;
+    const textBox=sp=>{const r=document.createRange();r.selectNodeContents(sp.firstChild&&sp.firstChild.nodeType===3?sp.firstChild:sp);return r.getBoundingClientRect()};
+    let run=null;const runs=[];
+    for(const c of kids){
+      if(c.classList.contains('na')){const nt=c.dataset.nt,b=textBox(c);
+        if(run&&run.nt===nt){run.l=Math.min(run.l,b.left);run.r=Math.max(run.r,b.right);run.b=Math.max(run.b,b.bottom)}
+        else{run={nt,l:b.left,r:b.right,b:b.bottom};runs.push(run)}}
+      else if(!(c.classList.contains('am')&&run))run=null;
+    }
+    for(const R of runs){const u=document.createElement('i');u.className='ul';u.dataset.nt=R.nt;
+      u.style.left=((R.l-lr.left)*k-fs*.04)+'px';u.style.width=((R.r-R.l)*k+fs*.08)+'px';
+      u.style.top=Math.round((R.b-lr.top)*k-fs*.32)+'px';line.append(u)}
+  });
 }
 function paintText(tp){
   tp.querySelectorAll('.w').forEach(s=>{const id=s.dataset.id,c=colourOf(id);s.style.color=c?INKVAR(c):'';
