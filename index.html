@@ -8,10 +8,10 @@ const AR=/[؀-ۿ]/,DG=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const nk=o=>{const r={};for(const k in o)r[DG(k)]=o[k];return r};const EXn=nk(EX),PHn=nk(PH);
 const TP=TPS.map(([u,e])=>[new RegExp('^'+DG(u).split('${}').map(esc).join('([\\s\\S]*?)')+'$'),e]);
-function tpl(k){for(const[re,e]of TP){const m=re.exec(k);if(m)return e.replace(/\$(\d)/g,(_,i)=>{const v=m[i]||'';return T(v)??v})}return null}
+function tpl(k){if(k.length>90)return null;for(const[re,e]of TP){const m=re.exec(k);if(m)return e.replace(/\$(\d)/g,(_,i)=>{const v=m[i]||'';return T(v)??v})}return null}
 const SEP=/(«[^»]*»|\s*(?:[+،—()·:;\/|×]|,(?!\d))\s*|\s+-\s+)/;
 const PUN=/^[+،,—()·:;\/|×\-]$/;
-function phr(s){let ok=false;const o=[];
+function phr(s){if(s.length>160)return null;let ok=false;const o=[];
   for(const p of s.split(SEP)){if(!p)continue;const t=p.trim();
     if(!t||t[0]==='«'){o.push(p);continue}
     if(PUN.test(t)){o.push(p.replace('،',','));continue}
