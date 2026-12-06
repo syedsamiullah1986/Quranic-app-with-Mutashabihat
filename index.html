@@ -56,6 +56,8 @@ try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark')document.do
 #fontbtn{flex:none;height:2.4rem;min-width:2.4rem;padding:0 .55rem;border-radius:1.2rem;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:600 .95rem/1 -apple-system,sans-serif;cursor:pointer}
 :root{--fs:1}.panel>*,.sheet>*,#main>:not(.reader):not(.zview){zoom:var(--fs)}
 #themebtn{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:1.15rem;line-height:1;display:grid;place-items:center;cursor:pointer;margin-inline-start:.5rem}
+
+header>.bar{overflow-x:auto;scrollbar-width:none}header>.bar::-webkit-scrollbar{display:none}header>.bar>*{flex-shrink:0}
 </style>
 <style>
 
@@ -248,7 +250,8 @@ function openZoom(src){
   header{display:flex;align-items:center;gap:.75rem;padding-inline:max(1rem,env(safe-area-inset-left,0px))}
   header>.bar,header>.tools{width:auto;max-width:none;margin:0;padding-inline:0}
   header>.bar{flex:0 0 auto;padding-block:.4rem}
-  header>.tools{flex:1 1 auto;min-width:0;flex-wrap:nowrap;padding-block:.4rem;justify-content:flex-start}
+  header{flex-wrap:wrap;row-gap:0}
+  header>.tools{flex:1 1 auto;min-width:max-content;flex-wrap:nowrap;padding-block:.4rem;justify-content:flex-start}
   header .brand{flex:0 0 auto}
   header .brand small{display:block;white-space:nowrap}
   header .legend{flex-wrap:nowrap}
@@ -602,7 +605,7 @@ table.g sup{position:absolute;top:0.125rem;left:0.25rem;font-size:0.625rem;color
 .fm{border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.25rem 0.625rem;min-width:0}
 .fh{display:flex;gap:0.5rem;align-items:baseline}.fh .ar{font-size:1.3125rem;line-height:1.7}
 .meaning.sm{font-size:0.9375rem;line-height:2}
-.sheet-lem{text-align:center;font-size:1.875rem;line-height:1.6}
+.sheet-lem{text-align:center;font-size:1.875rem;line-height:1.6}.sheet-top{text-align:center;padding-bottom:.4rem}.sheet-mean{font-size:1.05rem;color:var(--accent)}.sheet-from{font-size:.85rem;color:var(--muted);margin-top:.15rem}.sheet-from .ar{font-size:1.15rem}html.en .sheet-mean{text-align:center}
 .badge.term{background:var(--accent)}
 .tterm{font-size:1.0625rem}
 .tdef p{margin:0;line-height:2}
@@ -1627,7 +1630,8 @@ function occBlock(form,wbw,tag,n,ids){
     wbw?el('div',{class:'meaning sm'},wbw):null,
     el('div',{class:'refs'},ids.map(refBtn),n>ids.length?el('small',{class:'meta'},`+${fmt(n-ids.length)}`):null));
 }
-function abCellVerb(V,r,c){sheet(sheetHead('فعل','fil',abHead(r,c)),el('div',{class:'ar sheet-lem'},V.lem),V.cells[r+'|'+c].map(([form,wbw,mood,ids])=>occBlock(form,wbw,mood,ids.length,ids)))}
+function cellTop(F,lem,cnt){const B=[...F].filter(f=>f[0]!=='…').sort((a,b)=>cnt(b)-cnt(a))[0];if(!B)return lem?el('div',{class:'ar sheet-lem'},lem):null;const same=lem&&B[0]===lem;return el('div',{class:'sheet-top'},el('div',{class:'ar sheet-lem'},B[0]),B[1]?el('div',{class:'ur sheet-mean'},String(B[1]).replace(/[,،;]\s*$/,'')):null,lem&&!same?el('div',{class:'sheet-from'},EN?'from ':'اصل: ',el('span',{class:'ar'},lem)):null)}
+function abCellVerb(V,r,c){const F=V.cells[r+'|'+c];sheet(sheetHead('فعل','fil',abHead(r,c)),cellTop(F,V.lem,f=>f[3].length),F.map(([form,wbw,mood,ids])=>occBlock(form,wbw,mood,ids.length,ids)))}
 function abCellBab(b,r,c){
   const B=GR.abwab.abwab[b],k=r+'|'+c;const items=B.verbs.filter(V=>V.cells[k]);
   sheet(sheetHead('فعل','fil',abHead(r,c)),el('p',{class:'meta'},`${items.length} افعال میں یہ صیغہ آیا ہے`),
@@ -1649,7 +1653,7 @@ function nounCellsGrid(cells,model,agg,onCell){
     return tdGen(mv)},{corner:'حالت'});
 }
 function nounHead(k){const A=GR.asma;const [r,c]=k.split('|').map(Number);return `${A.rows[r]} · ${A.cols[c]}`}
-function nounCellSheet(title,lem,F){sheet(sheetHead('اسم','ism',title),lem?el('div',{class:'ar sheet-lem'},lem):null,F.map(([t,wbw,n,ids])=>t==='…'?el('p',{class:'meta'},`اور ${fmt(n)} مقامات دیگر شکلوں میں`):occBlock(t,wbw,'',n,ids)))}
+function nounCellSheet(title,lem,F){sheet(sheetHead('اسم','ism',title),cellTop(F,lem,f=>f[2]||0),F.map(([t,wbw,n,ids])=>t==='…'?el('p',{class:'meta'},`اور ${fmt(n)} مقامات دیگر شکلوں میں`):occBlock(t,wbw,'',n,ids)))}
 function aggSheet(title,items,k){
   sheet(sheetHead('اسم','ism',title),items.filter(x=>x.cells[k]).slice(0,80).map(x=>el('div',{class:'lem'},el('h4',{},el('span',{class:'ar'},x.lem),el('span',{class:'meta'},x.meaning||'')),
     el('div',{class:'refs'},x.cells[k].filter(f=>f[0]!=='…').slice(0,8).map(([t,w,n,ids])=>el('span',{class:'fr'},el('span',{class:'ar'},t),el('small',{class:'meta'},` ${n}× `),ids.slice(0,4).map(refBtn)))))));
