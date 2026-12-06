@@ -1255,9 +1255,9 @@ function pushBack(){const st={view,page,zpage,zentry,sel:selAyah};const t=BACK[B
   if(!t||t.view!==st.view||t.page!==st.page||t.zpage!==st.zpage)BACK.push(st);if(BACK.length>30)BACK.shift();setTimeout(showBack,0)}
 function showBack(){
   let b=$('#backpill');if(!BACK.length){if(b)b.remove();return}
-  const t=BACK[BACK.length-1],lbl=t.view==='zam'?`ضمیمہ صفحہ ${ar((t.zpage||0)-1)}`:t.view==='read'?`صفحہ ${ar(t.page-1)}`:'پچھلی جگہ';
+  const t=BACK[BACK.length-1],lbl=EN?(t.view==='zam'?`Appendix page ${(t.zpage||0)-1}`:t.view==='read'?`Page ${t.page-1}`:'previous place'):t.view==='zam'?`ضمیمہ صفحہ ${ar((t.zpage||0)-1)}`:t.view==='read'?`صفحہ ${ar(t.page-1)}`:'پچھلی جگہ';
   if(!b){b=el('button',{id:'backpill',onclick:goBack});document.body.append(b)}
-  b.textContent='↩ واپس: '+lbl;
+  b.textContent=(EN?'↩ Back to ':'↩ واپس: ')+lbl;
 }
 function goBack(){const t=BACK.pop();if(!t){showBack();return}
   PEEK.length=0;
