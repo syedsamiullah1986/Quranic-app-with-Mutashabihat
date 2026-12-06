@@ -545,7 +545,7 @@ footer{width:100%;max-width:80rem;margin:0 auto;padding-block:1.25rem 1.875rem;c
 .tm.ar{font-family:var(--ar);font-size:1.25rem}
 .tm:hover{color:var(--accent)}
 .hq{flex:none;width:1.375rem;height:1.375rem;border-radius:50%;border:0.0625rem solid var(--line);background:var(--surface2);color:var(--accent);font-size:0.8125rem;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0}
-.ntabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.375rem;margin:0.75rem 0 0.875rem}
+.ntabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0.375rem;margin:0.75rem 0 0.875rem}
 .nt{border:0.0625rem solid var(--line);background:var(--surface);border-radius:0.75rem;padding:0.5rem 0.375rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.5;min-width:0}
 .nt b{font-size:1.0625rem}.nt small{font-size:0.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .nt.fil b{color:var(--fil)}.nt.ism b{color:var(--ism)}.nt.harf b{color:var(--harf)}
@@ -730,6 +730,23 @@ html.en .note .ur{line-height:1.7}html.en .zc{unicode-bidi:isolate;direction:ltr
 html.en .awb small{font-family:var(--ui);line-height:1.4}
 #langbtn{font:600 .85rem/1 var(--ui);border:0.0625rem solid var(--line);background:var(--surface2);color:var(--accent);border-radius:999rem;min-height:2.25rem;padding:0 .9rem;cursor:pointer}
 html:not(.en) #langbtn{font-family:var(--ui)}
+.fx-c{color:var(--muted)}.fx-p,.fx-e{color:#B7791F}.fx-o{color:#2F6FB5}.fx-s{color:var(--ink)}
+.fword{display:inline-block;direction:rtl;font-size:1.6rem;line-height:1.7}.fword.big{display:block;text-align:center;font-size:2.6rem;line-height:1.7}.fword.plain span{color:var(--ink)}
+.fbox{margin-top:.75rem;padding:.75rem .9rem;border:0.0625rem solid var(--line);border-radius:.9rem;background:var(--surface2)}
+.fbox h3{margin:0 0 .2rem}.flines{list-style:none;padding:0;margin:.4rem 0;display:grid;gap:.35rem}.flines li{line-height:1.6}.flines .ar{font-size:1.3rem;margin-inline-end:.15rem}
+.fdot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-inline-end:.45rem;background:currentColor;vertical-align:middle}
+.fres{font-weight:600;margin-top:.3rem;color:var(--accent)}
+.fpick{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}.fpick .chip{border:0.0625rem solid var(--line);background:var(--surface);border-radius:999rem;padding:.25rem .7rem;cursor:pointer;color:var(--ink)}.fpick .chip.on{border-color:#B7791F;background:var(--surface2)}.fpick .ar{font-size:1.2rem}
+.fseg{display:flex;gap:.4rem;margin:.4rem 0 .7rem}.fseg button{flex:1;border:0.0625rem solid var(--line);background:var(--surface);border-radius:999rem;padding:.45rem;cursor:pointer;color:var(--ink)}.fseg button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fcmp{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;padding:.8rem;border:0.0625rem solid var(--line);border-radius:1rem;background:var(--surface);text-align:center;direction:ltr}
+.fbar{width:1px;align-self:stretch;background:#B7791F}.fmean{font-weight:600;font-size:.95rem}
+.frule{margin:.6rem 0 .8rem;line-height:1.8}.frule .ar{font-size:1.25rem}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.fcell{display:flex;justify-content:space-between;align-items:center;gap:.4rem;border:0.0625rem solid var(--line);background:var(--surface);border-radius:.7rem;padding:.2rem .6rem;cursor:pointer;color:var(--ink);text-align:start}.fcell.on{border-color:#B7791F;border-width:.125rem}.fcell small{color:var(--muted)}
+.fqh{margin-top:1.5rem}.fquiz{max-width:36rem}.fqcard{text-align:center;padding:.8rem;border:0.0625rem solid var(--line);border-radius:1rem;background:var(--surface)}.fqw{font-size:2.6rem;line-height:1.7;display:block}.fqq{font-weight:600;margin-top:.3rem}
+.fqopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.6rem 0}.fqopts button{border:0.0625rem solid var(--line);background:var(--surface);border-radius:.7rem;padding:.6rem;cursor:pointer;color:var(--ink)}.fqopts button:disabled{opacity:.45}
+.fqfb{min-height:1.4rem;font-weight:600}.fqfb.ok{color:#2E7D4F}.fqfb.no{color:#B33A3A}.lnk.sm{padding:.1rem .5rem;font-size:.85rem}
+@media (max-width:40em){.ntabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
 <header>
@@ -1371,6 +1388,7 @@ async function openWord(id){
     el('div',{class:'ar',style:'font-size:2.625rem;line-height:1.8;text-align:center'},w[0]),
     el('div',{class:'meaning',style:'text-align:center'},w[6]||''),
     el('div',{},el('h3',{},'اعراب (مختصر)'),el('div',{class:'irabbox'},el('span',{class:'dot',style:`background:var(--${irabState(w[2])})`}),w[2])),
+    q===1?formBlock(w):null,
     rows.length?el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},TERMS&&TERMS[k]?tm(k):k),el('dd',{},q===1&&k==='باب'&&TERMS&&TERMS[w[5]]?tm(w[5],w[5],'ar'):v)])):null,
     q!==2&&(w[3]||w[4])?el('div',{class:'links'},w[3]?el('button',{class:'lnk',onclick(){closeSheet();ixTab=q;ixOpen=w[3];ixQuery='';ixJump=true;if(view==='index')renderIndex();else setView('index')}},'اس مادّے کے تمام کلمات'):null,q===1&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goVerb(w[4])}},'اس فعل کی مکمل گردان'):null,q===0&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goNoun(w[4])}},'اس اسم کی تفصیل'):null):null,
     el('div',{},el('h3',{},'ترجمہ کنز الایمان — آیت '+a),el('div',{class:'ur'},D.kanz[s+':'+a]||'')),
@@ -1555,15 +1573,163 @@ const tdNA=()=>el('td',{class:'na'});
 function tdHit(main,n,onclick,more){return el('td',{class:'hit',onclick,tabindex:'0',onkeydown(e){if(e.key==='Enter')onclick()}},el('span',{class:'ar'},main),more?el('small',{class:'more'},more):null,el('sup',{},fmt(n)))}
 function tdGen(v){return v?el('td',{},el('span',{class:'ar gen'},v)):tdNA()}
 
+/* ----- صیغہ: how a verb's form changes, and how to recognise it ----- */
+const LL=(u,e)=>EN?e:u;
+const FMK=/[ؐ-ًؚ-ٰٟۖ-ۭـ]/;
+const SGK=['واحد مذکر غائب','تثنیہ مذکر غائب','جمع مذکر غائب','واحد مؤنث غائب','تثنیہ مؤنث غائب','جمع مؤنث غائب','واحد مذکر حاضر','تثنیہ مذکر حاضر','جمع مذکر حاضر','واحد مؤنث حاضر','تثنیہ مؤنث حاضر','جمع مؤنث حاضر','واحد متکلم','جمع متکلم'];
+/* per form: perfect endings, present prefix, present endings, command endings, person (en, ur), hint for the four تـ endings */
+const SGD={
+'واحد مذکر غائب':{pf:[''],ip:'ي',is:[''],en:'he',ur:'وہ (ایک مرد)'},
+'تثنیہ مذکر غائب':{pf:['ا'],ip:'ي',is:['ان','ا'],en:'they two (men)',ur:'وہ دو مرد'},
+'جمع مذکر غائب':{pf:['وا','و'],ip:'ي',is:['ون','وا','و'],en:'they (men)',ur:'وہ سب مرد'},
+'واحد مؤنث غائب':{pf:['ت'],ip:'ت',is:[''],en:'she',ur:'وہ (ایک عورت)',h:['سکون','sukun']},
+'تثنیہ مؤنث غائب':{pf:['تا'],ip:'ت',is:['ان','ا'],en:'they two (women)',ur:'وہ دو عورتیں'},
+'جمع مؤنث غائب':{pf:['ن'],ip:'ي',is:['ن'],en:'they (women)',ur:'وہ سب عورتیں'},
+'واحد مذکر حاضر':{pf:['ت'],ip:'ت',is:[''],im:[''],en:'you (a man)',ur:'تم (ایک مرد)',h:['زبر','fatha']},
+'تثنیہ مذکر حاضر':{pf:['تما'],ip:'ت',is:['ان','ا'],im:['ا'],en:'you two',ur:'تم دونوں'},
+'تثنیہ حاضر':{pf:['تما'],ip:'ت',is:['ان','ا'],im:['ا'],en:'you two',ur:'تم دونوں'},
+'جمع مذکر حاضر':{pf:['تم','تمو'],ip:'ت',is:['ون','وا','و'],im:['وا','و'],en:'you all (men)',ur:'تم سب مرد'},
+'واحد مؤنث حاضر':{pf:['ت'],ip:'ت',is:['ين','ي'],im:['ي'],en:'you (a woman)',ur:'تم (ایک عورت)',h:['زیر','kasra']},
+'تثنیہ مؤنث حاضر':{pf:['تما'],ip:'ت',is:['ان','ا'],im:['ا'],en:'you two (women)',ur:'تم دونوں عورتیں'},
+'جمع مؤنث حاضر':{pf:['تن'],ip:'ت',is:['ن'],im:['ن'],en:'you all (women)',ur:'تم سب عورتیں'},
+'واحد متکلم':{pf:['ت'],ip:'ا',is:[''],en:'I',ur:'میں',h:['پیش','damma']},
+'جمع متکلم':{pf:['نا'],ip:'ن',is:[''],en:'we',ur:'ہم'}};
+const PRN={'ه':['اسے / اس کا','him / his'],'ها':['اسے (عورت)','her'],'هم':['انہیں / ان کا','them / their'],'هما':['ان دونوں کو','them two'],'هن':['ان (عورتوں) کو','them (women)'],'ك':['تمہیں / تمہارا','you / your'],'كم':['تم سب کو / تمہارا','you all / your'],'كما':['تم دونوں کو','you two'],'كن':['تم (عورتوں) کو','you (women)'],'ني':['مجھے','me'],'ي':['مجھے / میرا','me / my'],'نا':['ہمیں / ہمارا','us / our']};
+const TNS={p:['ماضی (گزرا ہوا زمانہ)','past'],i:['مضارع (حال / مستقبل)','present / future'],a:['امر (حکم)','command']};
+function fclusters(w){const C=[];for(const ch of w){if(FMK.test(ch)){if(C.length)C[C.length-1]+=ch;else C.push(ch)}else if(ch.trim())C.push(ch)}return C}
+const FNL=c=>{const b=c[0];return 'أإآٱا'.includes(b)?'ا':'ؤئء'.includes(b)?'ء':b==='ى'?'ي':b==='ة'?'ت':b};
+const feq=(a,b)=>a===b||('اء'.includes(a)&&'اء'.includes(b));
+const WEAK='اوي';
+/* split a Quranic verb into: particles before it, person prefix, stem, ending, attached pronoun */
+function formParts(w){
+  const lbl=w[2]||'',segs=lbl.split(' + '),vi=segs.findIndex(s=>/فعل/.test(s));if(vi<0)return null;
+  const vs=segs[vi],t=/ماضی/.test(vs)?'p':/مضارع/.test(vs)?'i':/امر/.test(vs)?'a':null;
+  const sg=(vs.split('—')[1]||'').trim(),S=SGD[sg];if(!t||!S)return null;
+  const info={t,sg,S,pass:/مجہول/.test(vs),parts:null};
+  const C=fclusters(w[0]),LT=[];C.forEach((c,ci)=>{const b=FNL(c);LT.push({ch:b,ci});if(c.includes('\u0651'))LT.push({ch:b,ci});if(c.includes('\u0670')&&b!=='ا')LT.push({ch:'ا',ci})});
+  const L=LT.map(x=>x.ch),cs=(a,b)=>{if(a>=b)return '';const c0=LT[a].ci,c1=LT[b-1].ci;return C.slice(c0,c1+1).join('')};
+  let i=0;const out=[];
+  for(const s of segs.slice(0,vi)){const m=s.match(/«([^»]+)»/);if(!m)continue;let n=0;for(const ch of m[1]){if(!FMK.test(ch)&&ch.trim())n++;if(ch==='\u0651')n++}if(!n)continue;out.push({k:'c',t:cs(i,i+n),type:s.split('«')[0].trim()});i+=n;while(i<LT.length&&i>0&&LT[i].ci===LT[i-1].ci)i++}
+  const root=[...(w[3]||'')].map(FNL);if(root.length<2)return info;
+  if(t==='i'){if(L[i]!==S.ip)return info;out.push({k:'p',t:cs(i,i+1),l:L[i]});i++}
+  else if(t==='a'&&L[i]==='ا'&&root[0]!=='ا'&&L.length-i>2){out.push({k:'h',t:cs(i,i+1)});i++}
+  const R=L.slice(i),Rs=R.join(''),subs=t==='p'?S.pf:t==='i'?S.is:(S.im||['']),hasW=root.some(r=>WEAK.includes(r));
+  let best=null;
+  for(const pr of ['',...Object.keys(PRN)])for(const sx of subs)for(const en of ['','ن','نن']){
+    if(en&&t==='p')continue;
+    const tail=sx+en+pr;if(!Rs.endsWith(tail))continue;const sl=R.length-[...tail].length;if(sl<(hasW?1:2))continue;
+    const st=R.slice(0,sl),last=st[sl-1],rl=root[root.length-1];
+    const endOk=feq(last,rl)||(WEAK.includes(rl)&&('اويء'.includes(last)||root.some(r=>feq(r,last))))||(t==='a'&&WEAK.includes(root[0])&&feq(last,rl));if(!endOk)continue;
+    let j=0;const skip=()=>{while(j<root.length&&(WEAK.includes(root[j])||root[j]==='ء')&&!st.some(y=>feq(y,root[j])))j++};
+    for(const x of st){skip();if(j<root.length&&feq(x,root[j]))j++}
+    skip();while(j<root.length&&root[j]===root[j-1])j++;
+    if(j<root.length)continue;
+    const sc=[...sx].length+[...en].length*3+[...pr].length*2;
+    if(!best||sl<best.sl||(sl===best.sl&&sc<best.sc))best={sl,sx,pr,en,sc}}
+  if(!best)return info;
+  const a1=i+best.sl,a2=a1+[...best.sx].length,a3=a2+[...best.en].length;
+  const kind=x=>x<a1?'s':x<a2?'e':x<a3?'n':'o',own={};
+  for(let x=i;x<LT.length;x++)own[LT[x].ci]=kind(x);
+  const c0=i<LT.length?LT[i].ci:C.length;let cur=null;
+  for(let ci=c0;ci<C.length;ci++){const k=own[ci]||'s';if(cur&&cur.k===k)cur.t+=C[ci];else{cur={k,t:C[ci]};if(k==='e')cur.l=best.sx;if(k==='o')cur.l=best.pr;out.push(cur)}}
+  info.parts=out;return info;
+}
+const FCL={c:'fx-c',p:'fx-p',h:'fx-c',s:'fx-s',e:'fx-e',n:'fx-c',o:'fx-o'};
+function fWord(parts,cls){return el('span',{class:'ar fword '+(cls||'')},parts.map(p=>el('span',{class:FCL[p.k]},p.t)))}
+function whoTxt(S){return EN?S.en:S.ur}
+function preWho(l){return ({'ي':[ 'وہ (غائب)','he / they (3rd person)'],'ت':['تم — یا وہ (عورت)','you — or she'],'ا':['میں','I'],'ن':['ہم','we']})[l]||['','']}
+/* plain-language lines explaining each coloured piece */
+function formLines(f){
+  const L=[],S=f.S,arS=t=>el('span',{class:'ar'},t);
+  for(const p of f.parts||[]){
+    if(p.k==='c')L.push([p.k,arS(p.t),EN?` — ${window.QT(p.type)}, not part of the verb`:` — ${p.type}، فعل کا حصہ نہیں`]);
+    if(p.k==='h')L.push([p.k,arS(p.t),LL(' — امر کا مددگار الف (پڑھنے میں آسانی کے لیے)',' — helper alif of the command form')]);
+    if(p.k==='p'){const w=preWho(p.l);L.push([p.k,arS(p.t),EN?` at the start → ${w[1]}`:` شروع میں → ${w[0]}`])}
+    if(p.k==='s')L.push([p.k,arS(p.t),EN?' — the verb itself (root letters)':' — اصل فعل (مادّے کے حروف)']);
+    if(p.k==='e'){const VW=[['\u0652','سکون','sukun'],['\u064E','زبر','fatha'],['\u0650','زیر','kasra'],['\u064F','پیش','damma']],av=(VW.find(v=>p.t.includes(v[0]))||[]);const odd=S.h&&av[2]&&av[2]!==S.h[1];const h=S.h&&f.t==='p'?(EN?` (${S.h[1]} on تـ${odd?` — here ${av[2]}, to join the next word`:''})`:` (تـ پر ${S.h[0]}${odd?` — یہاں ${av[1]}، اگلے لفظ سے ملانے کے لیے`:''})`):'';L.push([p.k,arS(p.t),EN?` at the end${h} → ${S.en}`:` آخر میں${h} → ${S.ur}`])}
+    if(p.k==='n')L.push([p.k,arS(p.t),LL(' — نونِ تاکید (زور کے لیے)',' — nūn of emphasis (adds force)')]);
+    if(p.k==='o'){const m=PRN[p.l]||['',''];L.push([p.k,arS(p.t),EN?` — attached pronoun: ${m[1]} (not part of the form)`:` — ضمیرِ متصل: ${m[0]} (صیغے کا حصہ نہیں)`])}
+  }
+  if(f.parts&&!f.parts.some(p=>p.k==='e')&&f.t!=='i'&&f.parts.some(p=>p.k==='s'))L.push(['e','',EN?`No ending added → ${S.en}`:`آخر میں کچھ نہیں بڑھا → ${S.ur}`]);
+  return L;
+}
+function formBlock(w){
+  const f=formParts(w);if(!f)return null;
+  const tn=TNS[f.t],res=el('div',{class:'fres'},EN?`So: ${tn[1]}${f.pass?' (passive)':''} · ${window.QT(f.sg)} → “${f.S.en}”`:`یعنی: ${tn[0]}${f.pass?' (مجہول)':''} · ${f.sg} → ${f.S.ur}`);
+  return el('div',{class:'fbox'},el('h3',{},LL('صیغہ کیسے پہچانیں','How to recognise this form')),
+    f.parts?fWord(f.parts,'big'):null,
+    f.parts?el('ul',{class:'flines'},formLines(f).map(([k,a,b])=>el('li',{},el('i',{class:'fdot '+FCL[k]}),a,b))):el('p',{class:'meta'},LL('اس فعل میں حروف بدلتے یا مل جاتے ہیں، اس لیے رنگ نہیں دکھائے گئے۔','Letters change or merge in this verb, so no colours are shown.')),
+    res,el('div',{class:'links'},el('button',{class:'lnk',onclick(){closeSheet();grTab='forms';if(view==='nahw')renderNahw();else setView('nahw')}},LL('صیغوں کی مشق','Practise forms'))));
+}
+/* ----- Forms tab: build every form of a sample verb, and a quiz from real Quranic words ----- */
+const FV=[
+ ['خ','ل','ق','َ','ُ','create','created','creates','پیدا کر','پیدا کیا','پیدا کرو'],
+ ['ن','ص','ر','َ','ُ','help','helped','helps','مدد کر','مدد کی','مدد کرو'],
+ ['ك','ت','ب','َ','ُ','write','wrote','writes','لکھ','لکھا','لکھو'],
+ ['ض','ر','ب','َ','ِ','strike','struck','strikes','مار','مارا','مارو'],
+ ['ع','ل','م','ِ','َ','know','knew','knows','جان','جانا','جانو'],
+ ['س','م','ع','ِ','َ','hear','heard','hears','سن','سنا','سنو'],
+ ['ف','ت','ح','َ','َ','open','opened','opens','کھول','کھولا','کھولو'],
+ ['ج','ع','ل','َ','َ','make','made','makes','بنا','بنایا','بناؤ']];
+const PERF_E=[['َ',''],['َ','ا'],['ُ','وا'],['َ','تْ'],['َ','تَا'],['ْ','نَ'],['ْ','تَ'],['ْ','تُمَا'],['ْ','تُمْ'],['ْ','تِ'],['ْ','تُمَا'],['ْ','تُنَّ'],['ْ','تُ'],['ْ','نَا']];
+const IMPF_E=[['يَ','ُ',''],['يَ','َ','انِ'],['يَ','ُ','ونَ'],['تَ','ُ',''],['تَ','َ','انِ'],['يَ','ْ','نَ'],['تَ','ُ',''],['تَ','َ','انِ'],['تَ','ُ','ونَ'],['تَ','ِ','ينَ'],['تَ','َ','انِ'],['تَ','ْ','نَ'],['أَ','ُ',''],['نَ','ُ','']];
+const IMP_E={6:['ْ',''],7:['َ','ا'],8:['ُ','وا'],9:['ِ','ي'],10:['َ','ا'],11:['ْ','نَ']};
+const UR_ERG=['اس نے','ان دونوں نے','انہوں نے','اس (عورت) نے','ان دونوں (عورتوں) نے','ان سب (عورتوں) نے','تم نے','تم دونوں نے','تم سب نے','تم (عورت) نے','تم دونوں (عورتوں) نے','تم سب (عورتوں) نے','میں نے','ہم نے'];
+const UR_PR=[['وہ','تا ہے'],['وہ دونوں','تے ہیں'],['وہ سب','تے ہیں'],['وہ','تی ہے'],['وہ دونوں','تی ہیں'],['وہ سب','تی ہیں'],['تم','تے ہو'],['تم دونوں','تے ہو'],['تم سب','تے ہو'],['تم','تی ہو'],['تم دونوں','تی ہو'],['تم سب','تی ہو'],['میں','تا ہوں'],['ہم','تے ہیں']];
+const EN_P=['he','they two (m)','they (m)','she','they two (f)','they (f)','you (m)','you two (m)','you all (m)','you (f)','you two (f)','you all (f)','I','we'];
+function genForm(v,t,k){const [a,b,c,pv,iv]=v;
+  if(t==='p'){const [cv,e]=PERF_E[k];return [{k:'s',t:a+'َ'+b+pv+c+cv},e?{k:'e',t:e}:null].filter(Boolean)}
+  if(t==='i'){const [pr,cv,e]=IMPF_E[k];return [{k:'p',t:pr,l:FNL(pr)},{k:'s',t:a+'ْ'+b+iv+c+cv},e?{k:'e',t:e}:null].filter(Boolean)}
+  const x=IMP_E[k];if(!x)return null;return [{k:'h',t:(iv==='ُ'?'اُ':'اِ')},{k:'s',t:a+'ْ'+b+iv+c+x[0]},x[1]?{k:'e',t:x[1]}:null].filter(Boolean)}
+function genMean(v,t,k){
+  if(EN){if(t==='p')return `${EN_P[k]} ${v[6]}`;if(t==='i')return `${EN_P[k]} ${k===0||k===3?v[7]:v[5]}`;return `${v[5][0].toUpperCase()+v[5].slice(1)}! (to ${EN_P[k]})`}
+  if(t==='p')return `${UR_ERG[k]} ${v[9]}`;if(t==='i'){const [p,e]=UR_PR[k];return `${p} ${v[8]}${e}`}
+  return `${v[10]}! (${SGD[SGK[k]].ur})`}
+let fvI=0,fvT='p',fvK=12;
+function drawForms(box){
+  box.append(el('p',{class:'def'},LL('عربی فعل کے شروع یا آخر میں چند حروف بدلنے سے معنی بدل جاتا ہے — کون کام کر رہا ہے (میں، تم، وہ…) اور کب۔ مادّے کے تین حروف ہر صیغے میں وہی رہتے ہیں؛ ','Adding a few letters at the start or end of an Arabic verb changes who is doing the action (I, you, he…) and when. The three root letters stay the same in every form; '),el('b',{class:'fx-e'},LL('سنہری','gold')),LL(' حروف بدلتے ہیں۔',' letters are what changes.')));
+  const pick=el('div',{class:'fpick'}),seg=el('div',{class:'seg fseg'}),card=el('div',{class:'fcmp'}),rule=el('p',{class:'frule'}),grid=el('div',{class:'fgrid'});
+  const draw=()=>{const v=FV[fvI];pick.textContent='';seg.textContent='';card.textContent='';grid.textContent='';
+    FV.forEach((x,i)=>pick.append(el('button',{class:'chip'+(i===fvI?' on':''),onclick(){fvI=i;draw()}},el('span',{class:'ar'},x[0]+'َ'+x[1]+x[3]+x[2]+'َ'),' ',EN?x[5]:x[8].replace(/ کر$/,'')+(x[8].endsWith(' کر')?' کرنا':'نا'))));
+    [['p',TNS.p],['i',TNS.i],['a',TNS.a]].forEach(([t,n])=>seg.append(el('button',{'aria-pressed':String(fvT===t),onclick(){fvT=t;if(t==='a'&&!IMP_E[fvK])fvK=6;draw()}},EN?n[1]:n[0].split(' ')[0])));
+    const base=genForm(v,fvT,fvT==='a'?6:0),cur=genForm(v,fvT,fvK)||base;
+    card.append(el('div',{},fWord(cur,'big'),el('div',{class:'fmean'},genMean(v,fvT,fvK))),el('i',{class:'fbar'}),el('div',{},fWord(base,'big plain'),el('div',{class:'fmean'},genMean(v,fvT,fvT==='a'?6:0))));
+    const f={t:fvT,S:SGD[SGK[fvK]],parts:cur};rule.textContent='';
+    const ln=formLines(f).filter(([k])=>k!=='s');rule.append(el('b',{},EN?window.QT(SGK[fvK])+': ':SGK[fvK]+': '),...ln.flatMap(([k,a,b],i)=>[i?' · ':'',a,b]));
+    SGK.forEach((k,i)=>{const F=genForm(v,fvT,i);if(!F)return;grid.append(el('button',{class:'fcell'+(i===fvK?' on':''),onclick(){fvK=i;draw()}},el('small',{},EN?window.QT(k):k),fWord(F)))})};
+  box.append(pick,seg,card,rule,grid);draw();
+  box.append(el('h2',{class:'fqh'},LL('مشق — قرآن کے الفاظ','Practise — words from the Quran')),el('p',{class:'def'},LL('قرآن سے ایک فعل دیکھیں اور بتائیں کہ کون کام کر رہا ہے۔ جواب کے بعد پہچان کے حروف رنگین ہو جائیں گے۔','See a verb from the Quran and say who is doing the action. After you answer, the clue letters light up.')));
+  const qz=el('div',{class:'fquiz'});box.append(qz);quiz(qz);
+}
+let FQ=[];
+async function quizPool(){
+  if(FQ.length<40){try{const want=[Math.floor(Math.random()*31),Math.floor(Math.random()*31)];await Promise.all(want.map(c=>loadChunk(c)))}catch(e){}
+    FQ=Object.entries(D.words).filter(([id,w])=>w[1]===1).map(([id,w])=>[id,w,formParts(w)]).filter(([,,f])=>f&&f.parts&&f.parts.some(p=>p.k!=='s'))}
+  return FQ}
+async function quiz(qz){
+  qz.textContent='';qz.append(el('div',{class:'empty'},LL('لوڈ ہو رہا ہے…','Loading…')));
+  const pool=await quizPool();qz.textContent='';if(!pool.length){qz.append(el('div',{class:'empty'},LL('ڈیٹا لوڈ نہیں ہو سکا۔','Data could not load.')));return}
+  const [id,w,f]=pool[Math.floor(Math.random()*pool.length)],[s,a]=id.split(':');
+  const right=f.S,opts=[right];const all=[...new Set(Object.values(SGD))];
+  while(opts.length<4){const o=all[Math.floor(Math.random()*all.length)];if(!opts.some(x=>(EN?x.en:x.ur)===(EN?o.en:o.ur)))opts.push(o)}
+  opts.sort(()=>Math.random()-.5);
+  const word=el('div',{class:'ar fqw'},w[0]),fb=el('div',{class:'fqfb'}),ex=el('div');
+  qz.append(el('div',{class:'fqcard'},word,el('div',{class:'meta'},`${TNS[f.t][EN?1:0]} · `,el('button',{class:'lnk sm',onclick(){gotoAyah(+s,+a)}},`${SURAH_UR(+s)} ${s}:${a}`)),el('div',{class:'fqq'},LL('کون کام کر رہا ہے؟','Who is doing it?'))),
+    el('div',{class:'fqopts'},opts.map(o=>el('button',{onclick(e){
+      if(o===right){fb.className='fqfb ok';fb.textContent=LL('درست! ','Right! ')+(EN?`“${right.en}”`:right.ur);word.replaceWith(fWord(f.parts,'big fqw'));ex.textContent='';ex.append(el('ul',{class:'flines'},formLines(f).map(([k,a,b])=>el('li',{},el('i',{class:'fdot '+FCL[k]}),a,b))),el('div',{class:'meta'},w[6]||''))}
+      else{fb.className='fqfb no';fb.textContent=LL('دوبارہ دیکھیں — لفظ کے شروع اور آخر کے حروف پر غور کریں۔','Not quite — look at the letters at the start and the end.');e.target.disabled=true}}},EN?o.en:o.ur))),
+    fb,ex,el('button',{class:'lnk',onclick(){quiz(qz)}},LL('اگلا لفظ ←','Next word →')));
+}
+
 function renderNahw(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent='صرف و نحو';
-  const tabs=[['fil','فعل','ابواب و صیغے'],['ism','اسم','اقسام و حالتیں'],['harf','حرف','اقسام و معانی'],['terms','اصطلاحات','آسان تعریفیں']];
+  const tabs=[['fil','فعل','ابواب و صیغے'],['ism','اسم','اقسام و حالتیں'],['harf','حرف','اقسام و معانی'],['terms','اصطلاحات','آسان تعریفیں'],['forms',LL('صیغے','Forms'),LL('پہچان اور مشق','Recognise & practise')]];
   Mn.append(el('div',{class:'nhead'},el('h1',{},'صرف و نحو — قرآنی کلمات کا مطالعہ'),
     EN?el('p',{class:'def'},'Every ',tm('کلمہ'),' (word) of the Quran is one of three kinds: ',tm('اسم'),', ',tm('فعل'),' or ',tm('حرف'),'. Below, each kind is divided into its sub-types. Tap a heading to open it and tap again to close it. Tap any term with a dotted underline for a simple definition.'):el('p',{class:'def'},'قرآن کا ہر ',tm('کلمہ'),' تین قسموں میں سے ایک ہے: ',tm('اسم'),'، ',tm('فعل'),' یا ',tm('حرف'),'۔ نیچے ہر قسم کو اس کی ذیلی اقسام میں تقسیم کیا گیا ہے۔ کسی عنوان پر ٹیپ کریں تو وہ کھل جائے گا، اور دوبارہ ٹیپ کرنے سے بند ہو جائے گا۔ نقطے دار لکیر والی ہر اصطلاح پر ٹیپ کرنے سے اس کی آسان تعریف ملے گی۔')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(grTab===k),class:'nt '+(k==='fil'?'fil':k==='ism'?'ism':k==='harf'?'harf':''),onclick(){grTab=k;renderNahw()}},el('b',{},a),el('small',{},b)))));
   const box=el('div',{class:'nbody'});Mn.append(box);
-  const need=grTab==='fil'?'abwab':grTab==='ism'?'asma':grTab==='harf'?'huruf':'terms';
-  const go=()=>{box.textContent='';if(grTab==='fil')drawFil(box);else if(grTab==='ism')drawIsm(box);else if(grTab==='harf')drawHarf(box);else drawTerms(box)};
+  const need=grTab==='fil'?'abwab':grTab==='ism'?'asma':grTab==='harf'?'huruf':'terms';const FORMS=grTab==='forms';
+  const go=()=>{box.textContent='';if(grTab==='fil')drawFil(box);else if(grTab==='ism')drawIsm(box);else if(grTab==='harf')drawHarf(box);else if(FORMS)drawForms(box);else drawTerms(box)};
   if(GR[need]&&TERMS)go();else{box.append(el('div',{class:'empty'},'لوڈ ہو رہا ہے…'));Promise.all([loadJ(need),loadJ('terms').then(d=>TERMS=d)]).then(()=>{if(view==='nahw')go()}).catch(()=>{box.textContent='ڈیٹا لوڈ نہیں ہو سکا۔'})}
   if(location.hash!=='#nahw-'+grTab)history.replaceState(null,'','#nahw-'+grTab);
 }
@@ -1775,7 +1941,7 @@ function go(n,clear=true){
 function route(){
   const h=location.hash.slice(1);
   if(h==='index')setView('index',false);
-  else if(h==='abwab'||h.startsWith('nahw')){const t=h.split('-')[1];if(['fil','ism','harf','terms'].includes(t))grTab=t;setView('nahw',false)}
+  else if(h==='abwab'||h.startsWith('nahw')){const t=h.split('-')[1];if(['fil','ism','harf','terms','forms'].includes(t))grTab=t;setView('nahw',false)}
   else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
   else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
 }
