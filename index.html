@@ -382,7 +382,7 @@ function openZoom(src){
   --bg:#e9ece7; --surface:#fbfbf8; --surface2:#f1f3ef; --ink:#1b2320; --muted:#5b6661; --line:#d3d9d3;
   --accent:#0d5c4c; --accent-ink:#ffffff; --gold:#9b6a12; --hl:#fff0b3;
   --ism:#1d5fc4; --fil:#c3242d; --harf:#16884a; --qr:#137a3c;
-  --amil:#b7791f; --raf:#3b4cc0; --nasb:#d06a00; --jarr:#0e8a8a; --jazm:#a2238f; --mabni:#6b6f73;
+  --amil:#d4183c; --raf:#3b4cc0; --nasb:#d06a00; --jarr:#0e8a8a; --jazm:#a2238f; --mabni:#6b6f73;
   --ar:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;
   --ur:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",serif;
   --ui:"Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
@@ -392,13 +392,13 @@ function openZoom(src){
   --bg:#101614; --surface:#18201d; --surface2:#1f2925; --ink:#e4eae7; --muted:#9aa7a1; --line:#2c3833;
   --accent:#4cb59b; --accent-ink:#0b1412; --gold:#d8a54a; --hl:#5a4a12;
   --ism:#7fa9ff; --fil:#ff7b82; --harf:#5fd08f; --qr:#5fd08f;
-  --amil:#f0b54a; --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
+  --amil:#ff6b81; --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
   --page-filter:invert(.9) hue-rotate(180deg); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#101614; --surface:#18201d; --surface2:#1f2925; --ink:#e4eae7; --muted:#9aa7a1; --line:#2c3833;
   --accent:#4cb59b; --accent-ink:#0b1412; --gold:#d8a54a; --hl:#5a4a12;
   --ism:#7fa9ff; --fil:#ff7b82; --harf:#5fd08f; --qr:#5fd08f;
-  --amil:#f0b54a; --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
+  --amil:#ff6b81; --raf:#9aa6ff; --nasb:#ffad5c; --jarr:#5fd6d6; --jazm:#f07fe0; --mabni:#a9adb1;
   --page-filter:invert(.9) hue-rotate(180deg); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -808,7 +808,7 @@ const QN=['اسم','فعل','حرف'], QK=['ism','fil','harf'];
 const qOn=[true,true,true];
 const IR=[['raf','مرفوع'],['nasb','منصوب'],['jarr','مجرور'],['jazm','مجزوم'],['mabni','مبنی']];
 const irOn={raf:true,nasb:true,jarr:true,jazm:true,mabni:true};
-const INK={amil:'#b7791f',ism:'#1d5fc4',fil:'#c3242d',harf:'#16884a',raf:'#3b4cc0',nasb:'#d06a00',jarr:'#0e8a8a',jazm:'#a2238f',mabni:'#7a7f84'};
+const INK={amil:'#d4183c',ism:'#1d5fc4',fil:'#c3242d',harf:'#16884a',raf:'#3b4cc0',nasb:'#d06a00',jarr:'#0e8a8a',jazm:'#a2238f',mabni:'#7a7f84'};
 const JUZ_UR=['الٓمّٓ','سَیَقُوْلُ','تِلْكَ الرُّسُلُ','لَنْ تَنَالُوا','وَالْمُحْصَنٰتُ','لَا یُحِبُّ اللّٰهُ','وَاِذَا سَمِعُوْا','وَلَوْ اَنَّنَا','قَالَ الْمَلَاُ','وَاعْلَمُوْا','یَعْتَذِرُوْنَ','وَمَا مِنْ دَآبَّةٍ','وَمَاۤ اُبَرِّئُ','رُبَمَا','سُبْحٰنَ الَّذِیْۤ','قَالَ اَلَمْ','اِقْتَرَبَ لِلنَّاسِ','قَدْ اَفْلَحَ','وَقَالَ الَّذِیْنَ','اَمَّنْ خَلَقَ','اُتْلُ مَاۤ اُوْحِیَ','وَمَنْ یَّقْنُتْ','وَمَا لِیَ','فَمَنْ اَظْلَمُ','اِلَیْهِ یُرَدُّ','حٰمٓ','قَالَ فَمَا خَطْبُكُمْ','قَدْ سَمِعَ اللّٰهُ','تَبٰرَكَ الَّذِیْ','عَمَّ'];
 const JUZ=['1:1','2:142','2:253','3:93','4:24','4:148','5:82','6:111','7:88','8:41','9:93','11:6','12:53','15:1','17:1','18:75','21:1','23:1','25:21','27:56','29:46','33:31','36:28','39:32','41:47','46:1','51:31','58:1','67:1','78:1'];
 const store={get(k,d){try{const v=localStorage.getItem('q.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('q.'+k,JSON.stringify(v))}catch(e){}}};
