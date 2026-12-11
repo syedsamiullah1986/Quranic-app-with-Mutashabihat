@@ -1,4 +1,4 @@
-const SHELL='quran-shell-v45', DATA='quran-data-v2';
+const SHELL='quran-shell-v46', DATA='quran-data-v2';
 const DATAREV='4';
 const SHELLFILES=['./','index.html','manifest.json'];
 const CORE=["./", "index.html", "fonts.css", "manifest.json", "meta.json", "ix.json", "zlinks.json", "icon-192.png", "apple-touch-icon.png", "fonts/amiri-quran-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-600-normal.woff2", "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-600-normal.woff2"];
