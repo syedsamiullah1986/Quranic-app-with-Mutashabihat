@@ -428,7 +428,7 @@ nav.views{display:flex;gap:0.25rem}
 .chip i{width:0.625rem;height:0.625rem;border-radius:50%;display:inline-block;background:currentColor}
 .chip[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
 .chip.ism{color:var(--ism)} .chip.fil{color:var(--fil)} .chip.harf{color:var(--harf)}
-.chip.amil{color:var(--amil)} .amilbox .amrow{border-inline-start:3px solid var(--amil);padding:.25rem .6rem;margin:.4rem 0} .amk{color:var(--amil)} .chip.raf{color:var(--raf)} .chip.nasb{color:var(--nasb)} .chip.jarr{color:var(--jarr)} .chip.jazm{color:var(--jazm)} .chip.mabni{color:var(--mabni)}
+.chip.amil{color:var(--amil)} .amilbox .amrow{border-inline-start:3px solid var(--amil);padding:.25rem .6rem;margin:.4rem 0} .amk{color:var(--amil)} .amm{margin:.2rem 0} .chip.raf{color:var(--raf)} .chip.nasb{color:var(--nasb)} .chip.jarr{color:var(--jarr)} .chip.jazm{color:var(--jazm)} .chip.mabni{color:var(--mabni)}
 .chip span{color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:0.375rem}
 .spacer{flex:1}
@@ -1419,6 +1419,8 @@ const strip=t=>(t||'').replace(/[ً-ٰٟۖ-ۭ]/g,'').replace(/[ٱإأآ]/g,'ا')
 function segsOf(lbl){return lbl.split(' + ').map(p=>{const m=p.match(/«([^»]*)»/);return {t:p.replace(/«[^»]*»/g,'').split('،')[0].split(' — ')[0].trim(),l:m?m[1]:'',raw:p}})}
 function nextId(id){const [s,a,k]=id.split(':');const n=s+':'+a+':'+(+k+1);return D.words[n]?n:null}
 const isNounish=w=>w&&w[1]===0;
+function khabarAfter(from,want,max=5){let n=from;for(let i=0;i<max;i++){n=nextId(n);if(!n)return null;const x=D.words[n],sx=irabState(x[2]);
+    if(x[1]===0&&!/حرفِ جر/.test(x[2])&&sx===want)return [n,want];if(/حرفِ جر/.test(x[2])||x[1]===1)return [n,'pos'];if(x[1]===2&&!/حرفِ (عطف|استئناف)/.test(x[2]))continue}return null}
 const AMC={};
 /* returns [{k:type, lbl:'«بِ»', tg:[ids]}] for the عوامل inside this word */
 function amilOf(id){
@@ -1430,7 +1432,7 @@ function amilOf(id){
   S.forEach((g,j)=>{
     const L=g.l?'«'+g.l+'»':'';
     if(g.t==='حرفِ جر'){out.push({k:'jar',lbl:L||w[0],tg:after(j)?[id]:[nextId(id)].filter(Boolean)})}
-    else if(g.t==='حرفِ مشبّہ بالفعل'){const tg=after(j)?[id]:[fwd(x=>isNounish(x)&&(st(x)==='nasb'||st(x)==='mabni'),3)].filter(Boolean);out.push({k:'inna',lbl:L||w[0],tg})}
+    else if(g.t==='حرفِ مشبّہ بالفعل'){const is=after(j)?id:fwd(x=>isNounish(x)&&(st(x)==='nasb'||st(x)==='mabni'),3);const tg=[],rl=[],ef=[];if(is){tg.push(is);rl.push('ism');ef.push('nasb');const kh=khabarAfter(is,'raf');if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'raf_pos':'raf')}}out.push({k:'inna',lbl:L||w[0],tg,rl,ef})}
     else if(g.t==='حرفِ ندا'){out.push({k:'nida',lbl:L||w[0],tg:after(j)?[id]:[nextId(id)].filter(Boolean)})}
     else if(g.t==='حرفِ استثنا'){const n=nextId(id);out.push({k:'illa',lbl:L||w[0],tg:n&&st(D.words[n])==='nasb'?[n]:[]})}
     else if(g.t==='لامِ امر'){out.push({k:'jazm',lbl:L||'لِ',tg:[id]})}
@@ -1446,10 +1448,12 @@ function amilOf(id){
   if(w[1]===1){const lm=strip(w[4]).replace(/ا$/,'').replace(/ى$/,'ى');
     const k=NAQ.some(x=>strip(x)===strip(w[4])||strip(x)===lm)?'naq':MUQ.some(x=>strip(x)===strip(w[4]))?'muq':MADH.some(x=>strip(x)===strip(w[4]))?'madh':'fil';
     let tg=[];
-    if(k==='naq')tg=[fwd(x=>x[1]!==2&&st(x)==='nasb',5)].filter(Boolean);
-    else if(k==='muq')tg=[fwd(x=>x[1]===1,3)].filter(Boolean);
+    let rl=[],ef=[];
+    if(k==='naq'||k==='muq'){const self=/ضمیرِ متصل/.test(w[2]);const is=self?null:fwd(x=>isNounish(x)&&!/حرفِ جر/.test(x[2])&&(st(x)==='raf'||st(x)==='mabni'),3);
+      if(self){tg.push(id);rl.push('ism');ef.push('raf_pos')}else if(is){tg.push(is);rl.push('ism');ef.push('raf')}
+      const kh=k==='muq'?(()=>{const n=fwd(x=>x[1]===1,3);return n?[n,'pos']:null})():khabarAfter(is||id,'nasb');if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'nasb_pos':'nasb')}}
     else if(k==='madh')tg=[fwd(x=>isNounish(x)&&st(x)==='raf',2)].filter(Boolean);
-    out.push({k,lbl:w[4],tg});
+    out.push({k,lbl:w[4],tg,rl,ef});
   }
   return AMC[id]=out;
 }
@@ -1463,16 +1467,20 @@ function amilBlock(id){
   const w=D.words[id];const A=amilOf(id);const MM=(mamulMap(pageOfWord(id))[id]||[]).filter(([a])=>a!==id);
   if(!A.length&&!MM.length)return null;
   const tgt=t=>{const x=D.words[t];return el('button',{class:'lnk ar',onclick(){openWord(t)}},x[0])};
-  const stN=(t,k)=>{const s=irabState(D.words[t][2]),nm=x=>(IR.find(r=>r[0]===x)||['',''])[1];return el('span',{class:'chip '+s,style:'padding:0 .35rem'},nm(s),s==='mabni'&&EFF[k]?LL(' — محلاً ',' — by position ')+nm(EFF[k]):'')};
+  const nm=x=>EN?({raf:'nominative',nasb:'accusative',jarr:'genitive',jazm:'jussive',mabni:'indeclinable'})[x]||'':(IR.find(r=>r[0]===x)||['',''])[1];
+  const stN=(t,e)=>{const s=irabState(D.words[t][2]),pos=/_pos$/.test(e||''),ex=(e||'').replace('_pos','');
+    return el('span',{class:'chip '+(pos?ex:s),style:'padding:0 .35rem'},pos&&s!=='mabni'?[nm(s),D.words[t][1]===1?LL(' — مگر یہ جملۂ فعلیہ محلاً ',' — but this verb clause is, by position, '):LL(' — مگر جار مجرور مل کر (شبہ جملہ) محلاً ',' — but the preposition phrase is, by position, '),nm(ex)]:[nm(s),(s==='mabni'||pos)&&ex?LL(' — محلاً ',' — by position ')+nm(ex):''])};
+  const RL={ism:LL('اسم','its ism'),khabar:LL('خبر','its khabar')};
+  const exp=(a,i)=>a.ef&&a.ef[i]?a.ef[i]:EFF[a.k];
   return el('div',{class:'amilbox'},el('h3',{},LL('عامل و معمول','Governor & governed')),
     A.map(a=>{const [nm,act,pg]=AMT_()[a.k];return el('div',{class:'amrow'},
       el('div',{},el('b',{class:'amk'},nm),' ',el('span',{class:'ar'},a.lbl)),
       el('div',{},act),
-      a.k!=='fil'&&a.tg.length?el('div',{},LL('معمول: ','Governed word: '),a.tg.map(t=>t===id?el('span',{},LL('اسی کلمے میں ','within this word '),stN(t,a.k)):[tgt(t),' ',stN(t,a.k),' ']).flat()):null,
+      a.k!=='fil'&&a.tg.length?a.tg.map((t,i)=>el('div',{class:'amm'},LL('معمول','Governed'),a.rl&&a.rl[i]?[' (',RL[a.rl[i]],')']:'',': ',t===id?[/ضمیر/.test(w[2])&&a.k!=='jar'?LL('اسی کلمے میں (ضمیر) ','within this word (pronoun) '):LL('اسی کلمے میں ','within this word '),stN(t,exp(a,i))]:[tgt(t),' ',stN(t,exp(a,i))])):a.k!=='fil'?el('div',{class:'amm'},LL('معمول: اس آیت میں واضح نہیں ہو سکا','Governed word: could not be identified here')):null,
       el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+ZTR(pg)))}),
-    MM.map(([aid,a])=>{const [nm,,pg]=AMT_()[a.k];const s=irabState(w[2]);return el('div',{class:'amrow'},
-      el('div',{},LL('اس کلمے پر عامل: ','Governed by: '),tgt(aid),' — ',el('b',{class:'amk'},nm)),
-      el('div',{},LL('اسی وجہ سے یہ ','That is why this word is '),stN(id,a.k)),
+    MM.map(([aid,a])=>{const [nmA,,pg]=AMT_()[a.k];const i=a.tg.indexOf(id);return el('div',{class:'amrow'},
+      el('div',{},LL('اس کلمے پر عامل: ','Governed by: '),tgt(aid),' — ',el('b',{class:'amk'},nmA),a.rl&&a.rl[i]?[' · ',RL[a.rl[i]]]:''),
+      el('div',{},LL('اسی وجہ سے یہ ','That is why this word is '),stN(id,exp(a,i))),
       el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+ZTR(pg)))}));
 }
 async function openWord(id){
