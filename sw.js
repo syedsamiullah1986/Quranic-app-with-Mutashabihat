@@ -1,5 +1,5 @@
-const SHELL='quran-shell-v53', DATA='quran-data-v2';
-const DATAREV='4';
+const SHELL='quran-shell-v54', DATA='quran-data-v2';
+const DATAREV='5';
 const SHELLFILES=['./','index.html','manifest.json'];
 const CORE=["./", "index.html", "fonts.css", "manifest.json", "meta.json", "ix.json", "zlinks.json", "icon-192.png", "apple-touch-icon.png", "fonts/amiri-quran-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-600-normal.woff2", "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-600-normal.woff2"];
 const EN_ALL=["en/kanz.json", "en/z.json", "en/mean.json", "en/terms.json", "en/c/00.json", "en/c/01.json", "en/c/02.json", "en/c/03.json", "en/c/04.json", "en/c/05.json", "en/c/06.json", "en/c/07.json", "en/c/08.json", "en/c/09.json", "en/c/10.json", "en/c/11.json", "en/c/12.json", "en/c/13.json", "en/c/14.json", "en/c/15.json", "en/c/16.json", "en/c/17.json", "en/c/18.json", "en/c/19.json", "en/c/20.json", "en/c/21.json", "en/c/22.json", "en/c/23.json", "en/c/24.json", "en/c/25.json", "en/c/26.json", "en/c/27.json", "en/c/28.json", "en/c/29.json", "en/c/30.json", "en/n/00.json", "en/n/01.json", "en/n/02.json", "en/n/03.json", "en/n/04.json", "en/n/05.json", "en/n/06.json", "en/n/07.json", "en/n/08.json", "en/n/09.json", "en/n/10.json", "en/n/11.json", "en/n/12.json", "en/n/13.json", "en/n/14.json", "en/n/15.json", "en/n/16.json", "en/n/17.json", "en/n/18.json", "en/n/19.json", "en/n/20.json", "en/n/21.json", "en/n/22.json", "en/n/23.json", "en/n/24.json", "en/n/25.json", "en/n/26.json", "en/n/27.json", "en/n/28.json", "en/n/29.json", "en/n/30.json"];
@@ -15,13 +15,13 @@ self.addEventListener('activate',e=>{e.waitUntil((async()=>{
     await caches.delete(k)}
   // word-position data changed: drop old copies so they are downloaded again
   const mark=await d.match('__datarev');const rev=mark?await mark.text():'';
-  if(rev!==DATAREV){for(const r of await d.keys()){if(r.url.includes('/c/'))await d.delete(r)}await d.put('__datarev',new Response(DATAREV))}
+  if(rev!==DATAREV){for(const r of await d.keys()){if(r.url.includes('/c/')||r.url.endsWith('terms.json'))await d.delete(r)}await d.put('__datarev',new Response(DATAREV))}
   await self.clients.claim()})())});
 function timeout(ms){return new Promise((_,rej)=>setTimeout(()=>rej(new Error('t')),ms))}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url); if(u.origin!==location.origin)return;
-  const p=u.pathname,isShell=p.endsWith('/')||p.endsWith('/index.html')||p.endsWith('/manifest.json')||p.endsWith('/fonts.css')||p.endsWith('/meta.json')||p.endsWith('/ztext.json');
+  const p=u.pathname,isShell=p.endsWith('/')||p.endsWith('/index.html')||p.endsWith('/manifest.json')||p.endsWith('/fonts.css')||p.endsWith('/meta.json')||p.endsWith('/ztext.json')||p.endsWith('/terms.json');
   if(isShell){ // network first: always get the newest app when online
     e.respondWith((async()=>{const c=await caches.open(SHELL);const key=p.endsWith('/')?'./':e.request;
       const net=fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok)c.put(key,r.clone());return r});
