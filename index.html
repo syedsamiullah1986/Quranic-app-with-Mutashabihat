@@ -605,7 +605,7 @@ table.g sup{position:absolute;top:0.125rem;left:0.25rem;font-size:0.625rem;color
 .fm{border:0.0625rem solid var(--line);border-radius:0.625rem;padding:0.25rem 0.625rem;min-width:0}
 .fh{display:flex;gap:0.5rem;align-items:baseline}.fh .ar{font-size:1.3125rem;line-height:1.7}
 .meaning.sm{font-size:0.9375rem;line-height:2}
-.sheet-lem{text-align:center;font-size:1.875rem;line-height:1.6}.sheet-top{text-align:center;padding-bottom:.4rem}.sheet-mean{font-size:1.05rem;color:var(--accent)}.sheet-from{font-size:.85rem;color:var(--muted);margin-top:.15rem}.sheet-from .ar{font-size:1.15rem}html.en .sheet-mean{text-align:center}
+.numinfo .ar{font-size:1.25rem}.sheet-lem{text-align:center;font-size:1.875rem;line-height:1.6}.sheet-top{text-align:center;padding-bottom:.4rem}.sheet-mean{font-size:1.05rem;color:var(--accent)}.sheet-from{font-size:.85rem;color:var(--muted);margin-top:.15rem}.sheet-from .ar{font-size:1.15rem}html.en .sheet-mean{text-align:center}
 .badge.term{background:var(--accent)}
 .tterm{font-size:1.0625rem}
 .tdef p{margin:0;line-height:2}
@@ -833,6 +833,17 @@ function zamImg(p){const k='z'+p;if(!imgP[k]){const [off,len]=M.zoff[p];imgP[k]=
 async function ensurePage(n){await loadChunk(M.chunk[n])}
 function pageOfWord(id){let lo=0,hi=M.pages.length-1,ans=M.pages[0];while(lo<=hi){const m=(lo+hi)>>1,p=M.pages[m],f=M.first[p];if(f&&cmp(f,id)<=0){ans=p;lo=m+1}else hi=m-1}return ans}
 let IXD=null, IXP=null;
+let IDNUM=null;
+async function numInfo(id,w){
+  if(!IDNUM){const d=await loadIx();IDNUM={};for(const g of d.ix)for(const r in g)for(const l in g[r])for(const f of g[r][l][1])if(f[3])for(const x of f[2])IDNUM[x]=[f[3].split(' · ')[0],l,f[0]]}
+  const v=IDNUM[id];if(!v||!v[0])return null;const [ng,lem,form]=v,out=[ng];
+  let lemIsForm=false;
+  if(/^جمع/.test(ng)){const na=t=>t.replace(/[اء]/g,'');const F0=nzW(form),PF=['','و','ف','ب','ل','ك','وب','ول','فل','فب','وك','ال','وال','فال','بال','لل','كال','وبال','ولل','فلل'],SF=['','هما','كما','هم','هن','كم','كن','ها','نا','ه','ك','ي'];
+    const lm=na(nzW(lem).replace(/^ال/,'')).replace(/[هتي]$/,'');let sound=false;
+    for(const p of PF)for(const x of SF){if(!F0.startsWith(p)||!F0.endsWith(x)||F0.length<=p.length+x.length)continue;const raw=F0.slice(p.length,F0.length-x.length||undefined),fm=na(raw);if(raw===nzW(lem).replace(/^ال/,''))lemIsForm=true;if(fm.length>lm.length&&fm.startsWith(lm)&&['ون','ين','ت','وت','و','ي'].includes(fm.slice(lm.length)))sound=true}
+    out.push(' — ',sound?LL('جمعِ سالم','sound plural'):LL('جمعِ مکسر','broken plural'))}
+  if(!/^واحد/.test(ng)&&lem&&!lemIsForm)out.push(' · ',LL('واحد: ','singular: '),el('span',{class:'ar'},lem));
+  return out}
 function loadIx(){if(!IXP)IXP=Promise.all([fetch('ix.json').then(r=>r.json()),EN?Promise.all(Array.from({length:31},(_,i)=>loadWen(i))):null]).then(([d])=>{if(EN)for(const g of d.ix)for(const r in g)for(const l in g[r])for(const f of g[r][l][1]){const id=f[2]&&f[2][0];if(id&&WEN[id]!=null)f[1]=WEN[id]}IXD=d;return d});return IXP}
 
 function irabState(lbl){
@@ -1391,6 +1402,7 @@ async function openWord(id){
   const [s,a,k]=id.split(':');const q=w[1];
   const rows=[];
   if(w[7]&&w[7]!==QN[q])rows.push(['ساخت',w[7]]);
+  if(q===0){const nb=el('span',{class:'numinfo'},'…');rows.push([LL('عدد و جنس','Number & gender'),nb]);numInfo(id,w).then(x=>{nb.textContent='';if(!x){nb.textContent='—';return}nb.append(...x)}).catch(()=>{nb.textContent='—'})}
   if(w[3])rows.push(['مادّہ',el('span',{class:'ar'},w[3].split('').join(' '))]);
   if(w[4])rows.push(['اصل (لُغت)',el('span',{class:'ar'},w[4])]);
   if(q===1&&w[5])rows.push(['باب',el('span',{class:'ar'},w[5])]);
