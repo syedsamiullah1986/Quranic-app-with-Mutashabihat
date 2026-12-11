@@ -1462,7 +1462,13 @@ let MMC={};
 function mamulMap(n){if(MMC[n])return MMC[n];const M2={};const ids=pageIds(n).map(i=>i.split('#')[0]);
   const prev=ids.length?ids[0]:null;
   const scan=[...ids];if(prev){const [s,a]=prev.split(':');for(let k=1;k<+prev.split(':')[2];k++)scan.unshift(s+':'+a+':'+k)}
-  for(const id of new Set(scan))for(const A of amilOf(id))if(A.k!=='fil')for(const t of A.tg)(M2[t]=M2[t]||[]).push([id,A]);
+  const U=[...new Set(scan)].sort(cmp);
+  for(const id of U)for(const A of amilOf(id))if(A.k!=='fil')for(const t of A.tg)(M2[t]=M2[t]||[]).push([id,A]);
+  /* توابع: معطوف and صفت take the اعراب of what they follow */
+  for(const id of U){if(M2[id])continue;const w=D.words[id];if(!w||w[1]===2)continue;const S=segsOf(w[2]),sw=irabState(w[2]);if(sw==='mabni')continue;
+    const pw=D.words[nextId(id)?id.replace(/:(\d+)$/,(m,k)=>':'+(k-1)):'']||D.words[id.replace(/:(\d+)$/,(m,k)=>':'+(k-1))];const atf=S[0].t==='حرفِ عطف'||(pw&&pw[1]===2&&segsOf(pw[2])[0].t==='حرفِ عطف'),sifa=S[S.length-1].t==='صفت';if(!atf&&!sifa)continue;
+    const [su,au,ku]=id.split(':');for(let k=+ku-1,c=0;k>=1&&c<(sifa?1:8);k--,c++){const p=su+':'+au+':'+k,x=D.words[p];if(!x)break;
+      if(x[1]===w[1]&&irabState(x[2])===sw&&M2[p]){const g=M2[p][0],v=!atf&&g[2]&&g[2].kind==='sifa'?g[2].via:p;M2[id]=[[g[0],g[1],{via:v,kind:atf?'atf':'sifa'}]];break}}}
   return MMC[n]=M2}
 function amilBlock(id){
   const w=D.words[id];const A=amilOf(id);const MM=(mamulMap(pageOfWord(id))[id]||[]).filter(([a])=>a!==id);
@@ -1479,7 +1485,12 @@ function amilBlock(id){
       el('div',{},act),
       a.k!=='fil'&&a.tg.length?a.tg.map((t,i)=>el('div',{class:'amm'},LL('معمول','Governed'),a.rl&&a.rl[i]?[' (',RL[a.rl[i]],')']:'',': ',t===id?[/ضمیر/.test(w[2])&&a.k!=='jar'?LL('اسی کلمے میں (ضمیر) ','within this word (pronoun) '):LL('اسی کلمے میں ','within this word '),stN(t,exp(a,i))]:[tgt(t),' ',stN(t,exp(a,i))])):a.k!=='fil'?el('div',{class:'amm'},LL('معمول: اس آیت میں واضح نہیں ہو سکا','Governed word: could not be identified here')):null,
       el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+ZTR(pg)))}),
-    MM.map(([aid,a])=>{const [nmA,,pg]=AMT_()[a.k];const i=a.tg.indexOf(id);return el('div',{class:'amrow'},
+    MM.map(([aid,a,X])=>{const [nmA,,pg]=AMT_()[a.k];if(X){const via=D.words[X.via];return el('div',{class:'amrow'},
+      el('div',{},X.kind==='atf'?LL('یہ معطوف (تابع) ہے؛ معطوف علیہ: ','This is ma‘ṭūf (a follower); it is joined to: '):LL('یہ صفت (تابع) ہے؛ موصوف: ','This is an adjective (a follower); its noun: '),tgt(X.via)),
+      el('div',{},LL('تابع کا اعراب وہی ہوتا ہے جو متبوع کا، اس لیے یہ بھی ','A follower takes the same i‘rab as what it follows, so this is also '),stN(id,null)),
+      el('div',{},LL('عامل (متبوع والا): ','Governor (same as the followed word): '),tgt(aid),' — ',el('b',{class:'amk'},nmA)),
+      el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+LL('نحو میر (مع تعریفاتِ نحویہ)، ص ۱۵۲–۱۵۴','Naḥw-e-Mīr, pp. 152–154')))}
+      const i=a.tg.indexOf(id);return el('div',{class:'amrow'},
       el('div',{},LL('اس کلمے پر عامل: ','Governed by: '),tgt(aid),' — ',el('b',{class:'amk'},nmA),a.rl&&a.rl[i]?[' · ',RL[a.rl[i]]]:''),
       el('div',{},LL('اسی وجہ سے یہ ','That is why this word is '),stN(id,exp(a,i))),
       el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+ZTR(pg)))}));
