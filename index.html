@@ -610,6 +610,7 @@ table.g sup{position:absolute;top:0.125rem;left:0.25rem;font-size:0.625rem;color
 .tterm{font-size:1.0625rem}
 .tdef p{margin:0;line-height:2}
 .tdef h3{margin:0.25rem 0 0}
+.am100l{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0}.am100i{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--line,#ddd);border-radius:.5rem;padding:.1rem .45rem}.am100i i{font-style:normal;font-size:.75em;color:var(--amil)}.am100i .ar{font-size:1.25em}
 .tsub{margin:1rem 0 .25rem;padding:.2rem .6rem;border-radius:.4rem;background:var(--surface2);color:var(--accent,#0f5e4c);font-size:.95em}
 .tsrc{font-size:.78em;color:var(--muted,#888);margin-top:.35rem}.fsrc{display:block;margin-top:.25rem}
 .tex{background:var(--surface2);border-radius:0.5rem;padding:0.125rem 0.625rem;margin-top:0.375rem}
@@ -2158,6 +2159,32 @@ function drawHarf(box){
 }
 
 /* ----- اصطلاحات ----- */
+/* ---------- سو عوامل (نحو میر ص ۱۳۵، ضیاء الترکیب) ---------- */
+const AM100=[
+ ['حروفِ جارّہ','Prepositions',24,'بِ تَ كَ لِ وَ مُنْذُ مُذْ خَلَا رُبَّ حَاشَا مِنْ عَدَا فِيْ عَنْ عَلٰى حَتّٰى اِلٰى'],
+ ['حروفِ مشبہ بالفعل','Inna and sisters',132,'اِنَّ اَنَّ كَاَنَّ لٰكِنَّ لَيْتَ لَعَلَّ'],
+ ['مَا و لَا مشابہ بہ لَیْسَ','Mā and lā like laysa',152,'مَا لَا'],
+ ['اسم کو نصب دینے والے حروف','Particles giving naṣb to a noun',156,'وَ‌بمعنی‌مَعَ اِلَّا يَا اَيَا هَيَا اَيْ اَ'],
+ ['نواصبِ مضارع','Naṣb particles of the present',170,'اَنْ لَنْ كَيْ اِذَنْ'],
+ ['جوازمِ مضارع (حروف)','Jazm particles of the present',184,'لَمْ لَمَّا لامِ‌امر لائے‌نہی اِنْ'],
+ ['جازم اسماء (شرط)','Jazm nouns (conditional)',208,'مَنْ مَا اَيٌّ مَتٰى اَيْنَمَا اَنّٰى مَهْمَا حَيْثُمَا اِذْمَا'],
+ ['کنایاتِ عدد (تمییز کو نصب)','Number words (naṣb to tamyīz)',244,'عَشَرَ كَمْ كَاَيِّنْ كَذَا'],
+ ['اسمائے افعال','Verbal nouns (asmā’ al-af‘āl)',285,'رُوَيْدَ بَلْهَ دُوْنَكَ عَلَيْكَ حَيَّهَلْ هَا هَيْهَاتَ سَرْعَانَ شَتَّانَ'],
+ ['افعالِ ناقصہ','Incomplete verbs',308,'كَانَ صَارَ اَصْبَحَ اَمْسٰى اَضْحٰى ظَلَّ بَاتَ مَا‌زَالَ مَا‌بَرِحَ مَا‌فَتِئَ مَا‌انْفَكَّ مَا‌دَامَ لَيْسَ'],
+ ['افعالِ مقاربہ','Verbs of nearness',369,'عَسٰى كَادَ كَرَبَ اَوْشَكَ'],
+ ['افعالِ مدح و ذم','Verbs of praise and blame',383,'نِعْمَ بِئْسَ سَاءَ حَبَّذَا'],
+ ['افعالِ قلوب','Verbs of the heart',398,'حَسِبْتُ ظَنَنْتُ خِلْتُ عَلِمْتُ رَاَيْتُ وَجَدْتُ زَعَمْتُ'],
+ ['عواملِ قیاسیہ','Rule-based governors',413,'فعل مصدر اسمِ‌فاعل اسمِ‌مفعول صفتِ‌مشبہ مضاف اسمِ‌تام'],
+ ['عواملِ معنویہ','Abstract governors',451,'ابتدا (مبتدا و خبر کے لیے)|مضارع کا ناصب و جازم سے خالی ہونا'],
+];
+function am100Block(){let n=0;const ud=x=>EN?String(x):String(x).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+  const body=el('div',{class:'am100'},el('p',{class:'def'},LL('کل ۱۰۰: لفظی ۹۸ (سماعی ۹۱ — پہلی ۱۳ قسمیں، قیاسی ۷) اور معنوی ۲۔','100 in all: 98 verbal (91 heard — the first 13 groups — and 7 by rule) and 2 abstract.')),
+    AM100.map(([u,e,pg,list],gi)=>{const items=list.includes('|')?list.split('|'):list.split(' ');const from=n+1;n+=items.length;
+      return el('div',{class:'am100g'},el('h4',{class:'tsub'},ud(gi+1)+'. ',LL(u,e),' ',el('small',{},`(${ud(from)}–${ud(n)})`)),
+        el('div',{class:'am100l'},items.map((x,i)=>el('span',{class:'am100i'},el('i',{},ud(from+i)),el('span',{class:/[ً-ْ]/.test(x)?'ar':''},x.replace(/‌/g,' '))))),
+        el('div',{class:'tsrc'},LL('ماخذ: ','Source: ')+ZTR(pg)))}),
+    el('div',{class:'tsrc'},LL('نقشہ: نحو میر، ص ۱۳۵','Chart: Naḥw-e-Mīr, p. 135')));
+  return det('dx g1',sumRow(el('span',{class:'gt'},LL('۱۰۰ عوامل — نمبر وار','The 100 governors — numbered')),'',100),b=>b.append(body),false)}
 function drawTerms(box){
   const topics={};for(const [k,[tp,d,ex,,src,sub]] of Object.entries(TERMS))(topics[tp]=topics[tp]||[]).push([k,d,ex,src,sub]);
   const bySub=L=>{const out=[];let cur=null;for(const x of L){if(x[4]&&x[4]!==cur){cur=x[4];out.push(el('h4',{class:'tsub'},cur))}out.push(entry(x))}return out};
@@ -2166,6 +2193,7 @@ function drawTerms(box){
   function entry([k,d,ex,src]){return el('div',{class:'term-e'},el('b',{class:k.match(/[ً-ْ]/)&&!/[ےہیکٹڈڑںگچپ]/.test(k)?'ar':''},EN&&TERMS[k]&&TERMS[k][3]?TERMS[k][3]:k),el('p',{},d),ex?el('div',{class:'tex'},el('small',{},'مثال: '),mixAr(ex)):null,srcLine(src))}
   function draw(){wrap.textContent='';const q=trQ.trim();
     if(q){const ql=q.toLowerCase();const L=Object.entries(TERMS).filter(([k,[tp,d,ex,ti]])=>k.includes(q)||bare(k).includes(bare(q))||d.toLowerCase().includes(ql)||(ti&&ti.toLowerCase().includes(ql))).map(([k,[tp,d,ex,,src]])=>[k,d,ex,src]);wrap.append(...(L.length?L.map(entry):[el('div',{class:'empty'},'کوئی اصطلاح نہیں ملی۔')]));return}
+    wrap.append(am100Block());
     Object.entries(topics).forEach(([tp,L],i)=>wrap.append(det('dx g1',sumRow(el('span',{class:'gt'},tp),'',L.length),b=>b.append(...bySub(L)),i===0)));
   }
   draw();
