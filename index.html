@@ -1419,8 +1419,9 @@ const strip=t=>(t||'').replace(/[ً-ٰٟۖ-ۭ]/g,'').replace(/[ٱإأآ]/g,'ا')
 function segsOf(lbl){return lbl.split(' + ').map(p=>{const m=p.match(/«([^»]*)»/);return {t:p.replace(/«[^»]*»/g,'').split('،')[0].split(' — ')[0].trim(),l:m?m[1]:'',raw:p}})}
 function nextId(id){const [s,a,k]=id.split(':');const n=s+':'+a+':'+(+k+1);return D.words[n]?n:null}
 const isNounish=w=>w&&w[1]===0;
-function khabarAfter(from,want,max=5){let n=from;for(let i=0;i<max;i++){n=nextId(n);if(!n)return null;const x=D.words[n],sx=irabState(x[2]);
-    if(x[1]===0&&!/حرفِ جر/.test(x[2])&&sx===want)return [n,want];if(/حرفِ جر/.test(x[2])||x[1]===1)return [n,'pos'];if(x[1]===2&&!/حرفِ (عطف|استئناف)/.test(x[2]))continue}return null}
+function khabarAfter(from,want,ism,max=6){const L=[];let n=from;for(let i=0;i<max;i++){n=nextId(n);if(!n)break;L.push(n)}
+  for(const n of L){if(n===ism)continue;const x=D.words[n];if(x[1]===0&&!/حرفِ جر/.test(x[2])&&irabState(x[2])===want)return [n,want];if(x[1]===1&&n!==L[0]&&L.indexOf(n)>L.indexOf(ism)&&!(ism&&/اسمِ موصول/.test(D.words[ism][2])))break}
+  const st=ism?L.indexOf(ism)+1:0;for(const n of L.slice(st)){const x=D.words[n];if(/حرفِ جر/.test(x[2])||x[1]===1)return [n,'pos']}return null}
 const AMC={};
 /* returns [{k:type, lbl:'«بِ»', tg:[ids]}] for the عوامل inside this word */
 function amilOf(id){
@@ -1432,7 +1433,7 @@ function amilOf(id){
   S.forEach((g,j)=>{
     const L=g.l?'«'+g.l+'»':'';
     if(g.t==='حرفِ جر'){out.push({k:'jar',lbl:L||w[0],tg:after(j)?[id]:[nextId(id)].filter(Boolean)})}
-    else if(g.t==='حرفِ مشبّہ بالفعل'){const is=after(j)?id:fwd(x=>isNounish(x)&&(st(x)==='nasb'||st(x)==='mabni'),3);const tg=[],rl=[],ef=[];if(is){tg.push(is);rl.push('ism');ef.push('nasb');const kh=khabarAfter(is,'raf');if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'raf_pos':'raf')}}out.push({k:'inna',lbl:L||w[0],tg,rl,ef})}
+    else if(g.t==='حرفِ مشبّہ بالفعل'){const is=after(j)?id:fwd(x=>isNounish(x)&&(st(x)==='nasb'||st(x)==='mabni'),3);const tg=[],rl=[],ef=[];if(is){tg.push(is);rl.push('ism');ef.push('nasb');const kh=khabarAfter(id,'raf',is);if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'raf_pos':'raf')}}out.push({k:'inna',lbl:L||w[0],tg,rl,ef})}
     else if(g.t==='حرفِ ندا'){out.push({k:'nida',lbl:L||w[0],tg:after(j)?[id]:[nextId(id)].filter(Boolean)})}
     else if(g.t==='حرفِ استثنا'){const n=nextId(id);out.push({k:'illa',lbl:L||w[0],tg:n&&st(D.words[n])==='nasb'?[n]:[]})}
     else if(g.t==='لامِ امر'){out.push({k:'jazm',lbl:L||'لِ',tg:[id]})}
@@ -1451,7 +1452,7 @@ function amilOf(id){
     let rl=[],ef=[];
     if(k==='naq'||k==='muq'){const self=/ضمیرِ متصل/.test(w[2]);const is=self?null:fwd(x=>isNounish(x)&&!/حرفِ جر/.test(x[2])&&(st(x)==='raf'||st(x)==='mabni'),3);
       if(self){tg.push(id);rl.push('ism');ef.push('raf_pos')}else if(is){tg.push(is);rl.push('ism');ef.push('raf')}
-      const kh=k==='muq'?(()=>{const n=fwd(x=>x[1]===1,3);return n?[n,'pos']:null})():khabarAfter(is||id,'nasb');if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'nasb_pos':'nasb')}}
+      const kh=k==='muq'?(()=>{const n=fwd(x=>x[1]===1,3);return n?[n,'pos']:null})():khabarAfter(id,'nasb',is||id);if(kh){tg.push(kh[0]);rl.push('khabar');ef.push(kh[1]==='pos'?'nasb_pos':'nasb')}}
     else if(k==='madh')tg=[fwd(x=>isNounish(x)&&st(x)==='raf',2)].filter(Boolean);
     out.push({k,lbl:w[4],tg,rl,ef});
   }
