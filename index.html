@@ -1926,14 +1926,14 @@ function rcStart(){rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='
     const PRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
     for(let i=0;i<toks.length&&pos<W.length;i++){const k=toks[i],cand=[k.t,...k.alt];if(!rcN(k.t))continue;const ok=x=>cand.some(c=>rcEq(c,x));
       if(ok(W[pos].n)){pos++;continue}
-      if(pos+1<W.length&&ok(W[pos].n+W[pos+1].n)){pos+=2;continue}
-      if(i+1<toks.length&&rcEq(k.t+toks[i+1].t,W[pos].n)){pos++;i++;continue}
+      if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
+      if(i+1<toks.length&&(()=>{const x=rcN(k.t+toks[i+1].t),y=W[pos].n;return x===y||(y.length>=5&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})()){pos++;i++;continue}
       if(pos+1<W.length&&RCSKIP.has(W[pos].n)&&ok(W[pos+1].n)){pos+=2;continue}
       if(pos>RC.start&&ok(W[pos-1].n))continue;
       if(pos===RC.start&&PRE.includes(rcN(k.t)))continue;
       let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...toks[j].alt].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
       if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
-      if(k.fin&&(i+2<toks.length||i===toks.length-1)){bad=k.t;break}else break}
+      if(k.fin&&toks.slice(i+1,i+3).every(x=>x.fin)){bad=k.t;break}else break}
     RC.pos=pos;if(pos>=W.length-3&&RC.loadedTo<M.surah[RC.s][1]&&!RC.loading){RC.loading=true;rcLoad(RC.s,RC.loadedTo+1).then(()=>{RC.loading=false;rcDraw()})}
     if(bad){RC.err=bad;const w=W[pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcStop();rcBeep()}
     else if(pos>=W.length&&RC.loadedTo>=M.surah[RC.s][1]){RC.done=true;rcStop()}
