@@ -1992,7 +1992,7 @@ function rcWeb(){
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
 const ML={w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
-function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=2',{type:'module'});
+function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=3',{type:'module'});
   ML.w.onmessage=e=>{const m=e.data;
     if(m.type==='progress'){ML.prog=m;rcDraw()}
     else if(m.type==='ready'){ML.ready=true;ML.prog=null;store.set('hz.mlOK',true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}

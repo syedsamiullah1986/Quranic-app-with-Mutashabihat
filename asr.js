@@ -25,7 +25,7 @@ self.onmessage = async e => {
     if (m.type === 'load') { await load(); self.postMessage({ type: 'ready' }); }
     else if (m.type === 'run') {
       const a = await load();
-      const out = await a(m.audio, { language: 'arabic', task: 'transcribe', chunk_length_s: 0 });
+      const out = await a(m.audio);
       self.postMessage({ type: 'text', id: m.id, text: (out && out.text) || '' });
     }
   } catch (err) { self.postMessage({ type: 'error', id: m.id, message: String(err && err.message || err) }); }
