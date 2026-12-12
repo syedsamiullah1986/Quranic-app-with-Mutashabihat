@@ -1955,6 +1955,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   opt.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا۔ غلطی پر بیپ اور صحیح لفظ سنایا جائے گا؛ درست کر کے آگے پڑھتے رہیں۔','Recite from memory — correct words appear. A mistake beeps and the correct word is recited; correct it and keep going.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
   if(!IS_WV)opt.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('آف لائن · ایک بار ~۱۰۰ MB','offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
+  if(SRx&&SRx.available&&!window.__NATIVE_SR&&!/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)){const row=el('div',{class:'rcoff'});RC.offRow=row;if(RC.localSt==null&&store.get('hz.localOK',false))RC.localSt='available';rcOffFill();opt.append(row)}
   if(RC.eng==='ml'){const ms=el('select',{class:'rcsel',onchange(e){rcStop();ML.model=e.target.value;store.set('hz.mlModel',ML.model);ML.ready=false;ML.prog=null;ML.err=null;renderHifz()}},el('option',{value:'fast'},LL('تیز ماڈل','Fast model')),el('option',{value:'acc'},LL('زیادہ درست ماڈل (سست)','Accurate model (slower)')));ms.value=ML.model;opt.append(el('div',{class:'rcbar'},ms))}
   rcOptPlace(box,opt,MOB);
   if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ اوپر «قرآن ماڈل» منتخب کریں۔','This browser has no speech recognition. Choose “Quran model” above.')));return}
@@ -2070,8 +2071,20 @@ const RCWB=new Map();
 function rcStart(){rcUnlock();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
+function rcOffFill(){const row=RC.offRow;if(!row)return;const st=RC.localSt;row.textContent='';row.append(el('b',{},LL('براؤزر کی آواز آف لائن','Browser voice offline')));
+  if(st==='available')row.append(el('span',{class:'ok'},LL('✓ ڈاؤن لوڈ ہو چکی — انٹرنیٹ نہ ہو تو خود آف لائن چلے گی','✓ downloaded — used automatically when there is no internet')));
+  else if(st==='downloadable')row.append(el('button',{class:'pri',onclick:rcLocalInstall},LL('عربی آواز ڈاؤن لوڈ کریں','Download Arabic voice')));
+  else if(st==='downloading')row.append(el('span',{},LL('ڈاؤن لوڈ ہو رہی ہے…','downloading…')));
+  else if(st==='fail')row.append(el('span',{class:'bad'},LL('ڈاؤن لوڈ نہیں ہو سکی','download failed')));
+  else if(st==null)row.append(el('button',{class:'pri',onclick(){RC.localSt='checking';rcOffFill();rcLocalCheck(()=>{if(RC.localSt==='downloadable')rcLocalInstall();else rcOffFill()})}},LL('آف لائن کے لیے عربی آواز ڈاؤن لوڈ کریں','Download Arabic voice for offline')));
+  else if(st==='checking')row.append(el('span',{},'…'));
+  else row.append(el('span',{class:'muted'},LL('اس براؤزر میں عربی آف لائن دستیاب نہیں (کمپیوٹر پر نیا Chrome آزمائیں)','Arabic offline not available in this browser (try latest Chrome on a computer)')))}
+function rcLocalCheck(cb){if(!SRx||!SRx.available||window.__NATIVE_SR){RC.localSt='no';cb&&cb();return}
+  SRx.available({langs:['ar-SA'],processLocally:true}).then(v=>{RC.localSt=v;RC.local=v==='available';store.set('hz.localOK',RC.local);cb&&cb()}).catch(()=>{RC.localSt='no';cb&&cb()})}
+function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({langs:['ar-SA'],processLocally:true}).then(ok=>{if(!ok){RC.localSt='fail';rcOffFill()}else rcLocalCheck(rcOffFill)}).catch(()=>{RC.localSt='fail';rcOffFill()})}
 function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
+  if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
   r.onresult=e=>{const toks=[];for(let i=0;i<e.results.length;i++){const R=e.results[i];const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>toks.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))}
     rcApply(toks)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
@@ -2731,6 +2744,10 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 .tframe{--fbw:clamp(13px,2.5vw,21px);padding:calc(.15em + var(--fbw) + 2px) calc(1.6% + var(--fbw) + 2px)!important}
 .tframe::before{--fb:var(--fbw)!important;border-width:var(--fbw)!important}
 .tframe::after{inset:calc(var(--fbw) + 3px)!important}
+
+.rcoff{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:.85rem;margin:.5rem 0;padding:.5rem .7rem;border:1px dashed var(--line);border-radius:.8rem}.rcoff .ok{color:var(--accent)}.rcoff .bad{color:#c0392b}.rcoff .muted{color:var(--muted)}
+
+.rcoff button{border:0;border-radius:.7rem;background:var(--accent);color:var(--accent-ink,#fff);padding:.45rem .8rem;font:inherit;cursor:pointer}
 </style>
 <script>
 (function(){
