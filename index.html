@@ -766,6 +766,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .rcpage .rcw.ok{color:var(--ink);background:none}.rcpage .rcw.hint{color:#c27c0e;background:none}.rcpage .rcw.cur{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}.rcpage .rcw.err{background-color:color-mix(in srgb,#B33A3A 22%,transparent)}.rcpages.faint .rcw.err{color:#B33A3A}
 .rcbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;margin:.4rem 0}.rcsel,.rcay{border:0.0625rem solid var(--line);border-radius:.6rem;padding:.35rem .5rem;background:var(--surface);color:var(--ink);font:inherit}.rcay{width:4.5rem}.rcshow{font-size:.9em;color:var(--muted)}
 .rcstat{min-height:1.6em;margin:.2rem 0 .4rem;font-weight:600}.rcstat.on{color:var(--accent)}.rcstat.bad{color:#B33A3A}
+.rcdiag{font-weight:400;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:.4rem;margin-top:.2rem}.rclvl{display:inline-block;width:5rem;height:.5rem;border-radius:1rem;background:var(--line);overflow:hidden}.rclvl i{display:block;height:100%;background:var(--accent)}
 .rcheard{font-weight:400;font-size:.85rem;color:var(--muted);margin-top:.2rem}.rcheard .ar{font-size:1.1rem}
 .rcarea{border:0.0625rem solid var(--line);border-radius:.9rem;background:var(--surface);padding:.8rem 1rem;max-height:60vh;overflow:auto}
 .rctext{font-family:"IndoPakQ","Noto Naskh Arabic",serif;font-size:1.7rem;line-height:2.3;direction:rtl;text-align:justify}
@@ -1926,6 +1927,8 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔`,`Mistake — you said «${RC.err}».`):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
+  if(RC.eng==='ml'&&RC.run){const lv=Math.min(100,Math.round((ML.lvl||0)*800));stat.append(el('div',{class:'rcdiag'},el('span',{class:'rclvl'},el('i',{style:`width:${lv}%`})),ML.mic?(ML.mic.ctx.state!=='running'?LL(' مائیک رکا ہوا ('+ML.mic.ctx.state+')',' mic paused ('+ML.mic.ctx.state+')'):LL(` مائیک چل رہا ہے · ${ar(ML.n||0)} بار جانچا`,` mic on · checked ${ML.n||0}×`)):LL(' مائیک شروع ہو رہا ہے…',' starting mic…')))}
+  if(RC.eng==='ml'&&ML.err&&ML.ready)stat.append(el('div',{class:'rcstat bad'},ML.err));
   const pv=rcPages();if(pv.parentNode!==area){area.textContent='';area.append(pv)}rcMark();
 }
 
@@ -1997,10 +2000,10 @@ function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=3',{type:'modu
     if(m.type==='progress'){ML.prog=m;rcDraw()}
     else if(m.type==='ready'){ML.ready=true;ML.prog=null;store.set('hz.mlOK',true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}
     else if(m.type==='error'){ML.busy=false;ML.err=m.message;ML.prog=null;rcDraw()}
-    else if(m.type==='text'){ML.busy=false;mlText(m.text,m.id)}};
+    else if(m.type==='text'){ML.busy=false;ML.n=(ML.n||0)+1;mlText(m.text,m.id)}};
   ML.w.onerror=e=>{ML.err=String(e.message||'worker error')+(e.filename?' @'+e.filename+':'+e.lineno:'');ML.prog=null;rcDraw()};return ML.w}
 function mlLoad(then){ML.err=null;ML.after=then||null;ML.prog={loaded:0,total:0};mlWorker().postMessage({type:'load'});rcDraw()}
-async function mlStart(){
+async function mlStart(){ML.err=null;
   if(!ML.ready){RC.run=false;mlLoad(()=>rcStart());return}
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -2008,10 +2011,10 @@ async function mlStart(){
     const ratio=ctx.sampleRate/16000;
     pr.onaudioprocess=e=>{if(!RC.run)return;const d=e.inputBuffer.getChannelData(0);const n=Math.floor(d.length/ratio),o=new Float32Array(n);
       for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(d.length,Math.floor((i+1)*ratio));let s=0;for(let k=a;k<b;k++)s+=d[k];o[i]=s/Math.max(1,b-a)}
-      ML.buf.push(o);ML.len+=n;let r=0;for(let i=0;i<n;i++)r+=o[i]*o[i];r=Math.sqrt(r/Math.max(1,n));if(r<0.012)ML.silent+=n;else ML.silent=0};
-    src.connect(pr);pr.connect(ctx.destination);ML.mic={st,ctx,pr,src};ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
-    ML.timer=setInterval(mlTick,900);
-  }catch(e){RC.run=false;RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔','Microphone permission was denied.'))}
+      ML.buf.push(o);ML.len+=n;let r=0;for(let i=0;i<n;i++)r+=o[i]*o[i];r=Math.sqrt(r/Math.max(1,n));ML.lvl=r;if(r<0.012)ML.silent+=n;else ML.silent=0};
+    src.connect(pr);pr.connect(ctx.destination);try{await ctx.resume()}catch(e){}ML.mic={st,ctx,pr,src};ML.n=0;ML.lvl=0;ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
+    ML.timer=setInterval(()=>{mlTick();if(RC.ui)rcDraw()},900);
+  }catch(e){RC.run=false;ML.err=LL('مائیکروفون نہیں کھل سکا: ','Could not open the microphone: ')+(e&&e.name||e);rcDraw();return}
   rcDraw()}
 window.__mlTest=async url=>{const buf=await (await fetch(url)).arrayBuffer();const oc=new OfflineAudioContext(1,16000*60,16000);const ab=await oc.decodeAudioData(buf);const a=ab.getChannelData(0).slice(0,16000*25);mlWorker();
   if(!ML.ready)await new Promise(r=>{ML.after=r;mlLoad(r)});const t0=performance.now();return await new Promise(res=>{const h=e=>{if(e.data.type==='text'||e.data.type==='error'){ML.w.removeEventListener('message',h);res({...e.data,ms:Math.round(performance.now()-t0)})}};ML.w.addEventListener('message',h);ML.w.postMessage({type:'run',id:-1,audio:a})})};
