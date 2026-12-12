@@ -167,12 +167,12 @@ function inlineZoom(frame,cv0){
 (function(){
   const steps=[.8,2.2];let fs=1;try{fs=parseFloat(localStorage.getItem('q.fs'))||1}catch(e){}
   const set=v=>{fs=Math.max(steps[0],Math.min(steps[1],v));document.documentElement.style.setProperty('--fs',fs.toFixed(3));try{localStorage.setItem('q.fs',fs.toFixed(3))}catch(e){}};
-  const inPanel=el=>el&&el.closest&&el.closest('.panel,.sheet,#main>:not(.reader)');
+  const inPanel=el=>el&&el.closest&&!el.closest('.pageframe,.tpage,.zov,nav.views,.plbar,.rcfloat,.pbar')&&el.closest('.panel,.sheet,#main>:not(.reader)');
   document.addEventListener('wheel',e=>{if((e.ctrlKey||e.metaKey)&&inPanel(e.target)){e.preventDefault();set(fs*Math.exp(-e.deltaY*0.006))}},{passive:false});
   let gs=1;document.addEventListener('gesturestart',e=>{if(inPanel(e.target)){e.preventDefault();gs=fs}});
   document.addEventListener('gesturechange',e=>{if(inPanel(e.target)){e.preventDefault();set(gs*e.scale)}});
   let t=null;
-  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPanel(e.target)){e.preventDefault();const[a,b]=e.touches;t={d:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)||1,f:fs}}},{passive:false});
+  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPanel(e.target)&&inPanel(document.elementFromPoint(e.touches[1].clientX,e.touches[1].clientY))){e.preventDefault();const[a,b]=e.touches;t={d:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)||1,f:fs}}},{passive:false});
   document.addEventListener('touchmove',e=>{if(t&&e.touches.length===2){e.preventDefault();const[a,b]=e.touches;set(t.f*Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)/t.d)}},{passive:false});
   document.addEventListener('touchend',e=>{if(e.touches.length<2)t=null});
   window.__setFs=set;
@@ -412,7 +412,7 @@ function openZoom(src){
   --accent:#0d5c4c; --accent-ink:#ffffff; --gold:#9b6a12; --hl:#fff0b3;
   --ism:#1d5fc4; --fil:#c3242d; --harf:#16884a; --qr:#137a3c;
   --amil:#d4183c; --raf:#3b4cc0; --nasb:#d06a00; --jarr:#0e8a8a; --jazm:#a2238f; --mabni:#6b6f73;
-  --ar:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;
+  --ar:"IndoPakQ","Amiri Quran","Amiri","Noto Naskh Arabic",serif;
   --ur:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",serif;
   --ui:"Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
   --page-filter:none;
@@ -814,6 +814,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
     <div class="brand">
       <div class="t"><b>القرآن الكريم</b><small id="where">مع تشریح المتشابہات</small></div>
     </div>
+    <button id="plbtn" type="button" class="ptoggle" title="تلاوت سنیں" aria-label="Listen" onclick="window.plOpen&&plOpen()"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
     <button id="srchbtn" type="button" class="ptoggle" title="تلاش (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
     <button id="txtbtn" type="button" class="ptoggle" title="اسکین / متن" aria-pressed="false">متن</button>
     <button id="updbtn" type="button" class="ptoggle" title="تازہ ترین ورژن لیں" aria-label="Update"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
@@ -1258,7 +1259,7 @@ function renderPanel(scroll){
       const w=D.words[id];if(!w)continue;const st=irabState(w[2]);
       const lbl=panelTab==='wbw'?el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},w[6]||'—')
         :el('div',{class:'lbl'},el('span',{class:'dot',style:`background:var(--${mode==='irab'?st:QK[w[1]]})`}),w[2]);
-      body.append(el('div',{class:'wrow','data-id':id,onclick(){openWord(id)}},el('span',{class:'ar'},w[0]),lbl));
+      body.append(el('div',{class:'wrow','data-id':id,onclick(){openWord(id)}},el('span',{class:'ar'},w[8]||w[0]),lbl));
     }
   } else if(panelTab==='notes'){
     const notes=D.pages[page].notes||[];
@@ -1431,9 +1432,9 @@ function openAyah(a){
   const ids=Object.keys(D.words).filter(i=>i.startsWith(a+':')).sort((x,y)=>+x.split(':')[2]-+y.split(':')[2]);
   const notes=[];for(const P of [page,page-1,page+1])if(D.pages[P])for(const N of (D.pages[P].notes||[]))if(N.anchor&&ayahOf(N.anchor.first)===a&&!notes.includes(N))notes.push(N);
   sheet('nm',
-    el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'آیت'),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${n}`)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
+    el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'آیت'),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${n}`)),el('button',{class:'plfrom',onclick(){closeSheet();plStart(a)}},'▶ ',LL('یہاں سے سنیں','Listen from here')),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
     el('p',{class:'hint',style:'text-align:start'},'کسی لفظ پر ٹیپ کریں — یا مصحف میں اسی آیت کے لفظ پر دوبارہ ٹیپ کریں — اس کی مکمل تفصیل کے لیے۔'),
-    el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[0]),el('small',{},w[6]||''))})),
+    el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[8]||w[0]),el('small',{},w[6]||''))})),
     el('div',{},el('h3',{},'ترجمہ کنز الایمان'),el('div',{class:'ur'},D.kanz[a]||'')),
     notes.length?notesBlock(notes):null
   );
@@ -1564,7 +1565,7 @@ async function openWord(id){
   const notes=noteFor(page,id);
   sheet(
     el('div',{class:'whead'},el('div',{},el('span',{class:'badge '+QK[q]},QN[q]),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${a} · کلمہ ${k}`)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
-    el('div',{class:'ar',style:'font-size:2.625rem;line-height:1.8;text-align:center'},w[0]),
+    el('div',{class:'ar',style:'font-size:2.625rem;line-height:1.8;text-align:center'},w[8]||w[0]),
     el('div',{class:'meaning',style:'text-align:center'},w[6]||''),
     el('div',{},el('h3',{},'اعراب (مختصر)'),el('div',{class:'irabbox'},el('span',{class:'dot',style:`background:var(--${irabState(w[2])})`}),w[2])),
     amilBlock(id),
@@ -1586,6 +1587,36 @@ async function gotoAyah(s,a){
   setTimeout(()=>renderPanel(true),50);
 }
 
+
+/* ---------- listen: ayah-by-ayah recitation player (everyayah.com) ---------- */
+const PL_REC=[['Abdul_Basit_Murattal_192kbps','عبد الباسط (مرتل)','Abdul Basit (Murattal)'],['Husary_128kbps','الحصری','Al-Husary'],['Minshawy_Murattal_128kbps','المنشاوی','Al-Minshawi'],['Alafasy_128kbps','مشاری العفاسی','Mishary Alafasy'],['Husary_Muallim_128kbps','الحصری (معلم)','Al-Husary (teacher)'],['Abdurrahmaan_As-Sudais_192kbps','السدیس','As-Sudais'],['MaherAlMuaiqly128kbps','ماہر المعیقلی','Maher Al-Muaiqly']];
+const PL={on:false,s:1,a:1,bis:false,rec:store.get('pl.rec',PL_REC[0][0]),rep:store.get('pl.rep',1),k:0,au:new Audio(),bar:null};
+PL.au.preload='auto';
+const p3=n=>String(n).padStart(3,'0');
+function plUrl(s,a){return `https://everyayah.com/data/${PL.rec}/${p3(s)}${p3(a)}.mp3`}
+function plShow(){const s=PL.s,a=PL.a,key=s+':'+a;
+  const n=pageOfWord(`${s}:${a}:1`);ensurePage(n).then(()=>{if(n!==page)go(n,false);selAyah=key;sel=null;draw();if(view==='read')try{renderPanel(true)}catch(e){}});
+  plBar()}
+function plPlay(){const s=PL.s,a=PL.a;const au=PL.au;
+  PL.bis=PL.bis&&a===1&&s!==1&&s!==9;au.src=PL.bis?plUrl(1,1):plUrl(s,a);
+  if(!PL.bis)plShow();au.play().then(()=>{PL.on=true;plBar()}).catch(e=>{PL.on=false;plBar();toast(LL('آواز نہیں چل سکی — انٹرنیٹ چیک کریں','Could not play — check internet'))})}
+PL.au.onended=()=>{if(PL.bis){PL.bis=false;plPlay();return}
+  if(++PL.k<PL.rep){plPlay();return}PL.k=0;plNext(true)};
+PL.au.onerror=()=>{if(PL.on){PL.on=false;plBar();toast(LL('آواز نہیں مل سکی','Audio not available'))}};
+function plNext(auto){let s=PL.s,a=PL.a+1;if(a>M.surah[s][1]){s++;a=1;if(s>114){plStop();return}}PL.s=s;PL.a=a;PL.k=0;PL.bis=(a===1);if(auto||PL.on)plPlay();else plShow()}
+function plPrev(){let s=PL.s,a=PL.a-1;if(a<1){if(s===1)return;s--;a=M.surah[s][1]}PL.s=s;PL.a=a;PL.k=0;PL.bis=false;if(PL.on)plPlay();else plShow()}
+function plStart(from){const f=from||selAyah||(M.first[page]||'1:1:1').split(':').slice(0,2).join(':');const [s,a]=f.split(':').map(Number);PL.s=s;PL.a=a;PL.k=0;PL.bis=(a===1);plPlay()}
+function plToggle(){if(PL.on){PL.au.pause();PL.on=false;plBar()}else if(PL.au.src&&PL.au.currentTime>0&&!PL.au.ended){PL.au.play();PL.on=true;plBar()}else plStart()}
+function plStop(){PL.au.pause();PL.on=false;if(PL.bar){PL.bar.remove();PL.bar=null}}
+function plBar(){let b=PL.bar;if(!b){b=PL.bar=el('div',{class:'plbar',role:'region','aria-label':LL('تلاوت سنیں','Listen')});document.body.append(b)}
+  b.textContent='';
+  const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rec=e.target.value;store.set('pl.rec',PL.rec);if(PL.on)plPlay()}},PL_REC.map(([v,u,en])=>{const o=el('option',{value:v},LL(u,en));return o}));rs.value=PL.rec;
+  const rp=el('button',{class:'plrep',title:LL('ہر آیت کتنی بار','Repeat each ayah'),onclick(){PL.rep=PL.rep>=5?1:PL.rep+1;store.set('pl.rep',PL.rep);plBar()}},'↻ '+(LL(ar(PL.rep),String(PL.rep)))+'×');
+  b.append(el('button',{class:'plx','aria-label':LL('بند کریں','Close'),onclick:plStop},'✕'),
+    el('div',{class:'plinfo'},el('b',{},SURAH_UR(PL.s)),' ',el('span',{},ar(PL.s)+':'+ar(PL.a))),
+    el('div',{class:'plctl'},el('button',{'aria-label':LL('پچھلی آیت','Previous ayah'),onclick:plPrev},'⏮'),el('button',{class:'plpp','aria-label':PL.on?LL('روکیں','Pause'):LL('چلائیں','Play'),onclick:plToggle},PL.on?'⏸':'▶'),el('button',{'aria-label':LL('اگلی آیت','Next ayah'),onclick:()=>plNext(false)},'⏭')),
+    rs,rp)}
+window.plStart=plStart;window.plOpen=()=>{plBar();if(!PL.on)plStart()};
 /* ---------- zameema viewer ---------- */
 let zpage=null, zentry=null;
 function gotoZam(n){pushBack();PEEK.length=0;closeSheet();if(n>230)toast('ضمیمہ ٢٣١ اور اس کے بعد کے اندراجات اس کتاب میں شامل نہیں (الگ اشاعت میں ہیں)');zentry=n>230?null:n;zpage=+M.zam[n]||M.zpages[M.zpages.length-1];setView('zam')}
@@ -1894,7 +1925,7 @@ async function quiz(qz){
   const right=f.S,opts=[right];const all=[...new Set(Object.values(SGD))];
   while(opts.length<4){const o=all[Math.floor(Math.random()*all.length)];if(!opts.some(x=>(EN?x.en:x.ur)===(EN?o.en:o.ur)))opts.push(o)}
   opts.sort(()=>Math.random()-.5);
-  const word=el('div',{class:'ar fqw'},w[0]),fb=el('div',{class:'fqfb'}),ex=el('div');
+  const word=el('div',{class:'ar fqw'},w[8]||w[0]),fb=el('div',{class:'fqfb'}),ex=el('div');
   qz.append(el('div',{class:'fqcard'},word,el('div',{class:'meta'},`${TNS[f.t][EN?1:0]} · `,el('button',{class:'lnk sm',onclick(){gotoAyah(+s,+a)}},`${SURAH_UR(+s)} ${s}:${a}`)),el('div',{class:'fqq'},LL('کون کام کر رہا ہے؟','Who is doing it?'))),
     el('div',{class:'fqopts'},opts.map(o=>el('button',{onclick(e){
       if(o===right){fb.className='fqfb ok';fb.textContent=LL('درست! ','Right! ')+(EN?`“${right.en}”`:right.ur);word.replaceWith(fWord(f.parts,'big fqw'));ex.textContent='';ex.append(el('ul',{class:'flines'},formLines(f).map(([k,a,b])=>el('li',{},el('i',{class:'fdot '+FCL[k]}),a,b))),el('div',{class:'meta'},w[6]||''))}
@@ -1917,7 +1948,7 @@ function poolPages(){return [...new Set(HZ.juz.flatMap(j=>juzPages(j)))].sort((a
 async function ayahWords(s,a){const p=pageOfWord(`${s}:${a}:1`);await loadChunk(M.chunk[p]);const W=[];for(let i=1;;i++){const w=D.words[`${s}:${a}:${i}`];if(!w)break;W.push([`${s}:${a}:${i}`,w])}return W}
 const nzW=t=>t.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const refLbl=(s,a)=>`${SURAH_UR(s)} ${ar(s)}:${ar(a)}`;
-function ayahEl(W,mark,cls){return el('div',{class:'ar hzayah '+(cls||'')},W.map(([id,w],i)=>{const m=mark?mark(id,i):'';return [i?' ':'',el('span',{class:m===true?'hzmark':(m||'')},w[0])]}))}
+function ayahEl(W,mark,cls){return el('div',{class:'ar hzayah '+(cls||'')},W.map(([id,w],i)=>{const m=mark?mark(id,i):'';return [i?' ':'',el('span',{class:m===true?'hzmark':(m||'')},w[8]||w[0])]}))}
 function errAdd(k,d){const E=HZ.err;E[k]=Math.max(0,(E[k]||0)+d);if(!E[k])delete E[k];HZ.err=E}
 /* ---------- تلاوت سنائیں (speech recognition) ---------- */
 /* Android app: native speech recognition bridge (QA) shaped like the Web Speech API */
@@ -2714,7 +2745,7 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 #v-more{display:none}
 @media (max-width:47.99em){
   #v-more{display:flex}
-  header #updbtn,header #ptoggle,header #fontbtn,header #themebtn{display:none}
+  header #updbtn,header #ptoggle,header #fontbtn,header #themebtn,header #plbtn{display:none}
   #tools{position:fixed;left:0;right:0;bottom:calc(4.1rem + env(safe-area-inset-bottom,0px));z-index:34;background:var(--surface);border-top:1px solid var(--line);
     box-shadow:0 -8px 24px #0003;border-radius:1.2rem 1.2rem 0 0;padding:.9rem 1rem 1rem;flex-wrap:wrap;gap:.6rem;max-width:none;transform:translateY(130%);transition:transform .22s;visibility:hidden}
   body.more #tools{transform:none;visibility:visible}
@@ -2796,6 +2827,19 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   .nbody.hz:has(.rcfloat){padding-bottom:9rem}
 }
 @keyframes hzm{from{opacity:0;transform:translate(-50%,.5rem)}}
+
+/* listen player */
+.plbar{position:fixed;z-index:33;left:50%;transform:translateX(-50%);bottom:calc(1rem + env(safe-area-inset-bottom,0px));width:min(34rem,calc(100vw - 1rem));display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;
+  background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(.6rem);-webkit-backdrop-filter:blur(.6rem);border:1px solid var(--line);border-radius:1.2rem;box-shadow:0 8px 26px #0003;padding:.4rem .6rem}
+@media (max-width:47.99em){.plbar{bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}body:has(.rcfloat) .plbar{bottom:calc(9rem + env(safe-area-inset-bottom,0px))}}
+.plbar .plinfo{flex:1 1 auto;min-width:0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plbar .plctl{display:flex;gap:.25rem}
+.plbar button{border:1px solid var(--line);background:var(--surface2,var(--surface));color:var(--ink);border-radius:999px;min-width:2.3rem;height:2.3rem;font-size:1rem;cursor:pointer;padding:0 .5rem}
+.plbar .plpp{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-width:2.8rem;height:2.8rem;font-size:1.15rem}
+.plbar .plx{min-width:2rem;height:2rem;font-size:.85rem}
+.plbar select{border:1px solid var(--line);border-radius:.7rem;background:var(--surface);color:var(--ink);font:inherit;font-size:.82rem;padding:.3rem .4rem;max-width:11rem}
+.plbar .plrep{font-size:.82rem}
+.plfrom{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:.2rem .7rem;font:inherit;font-size:.85rem;cursor:pointer;margin-inline:.4rem}
 </style>
 <script>
 (function(){
@@ -2831,6 +2875,7 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   const row=document.createElement('div');row.className='mbtns';
   const mk=(id,icon,txt)=>{const b=document.createElement('button');b.type='button';b.innerHTML=icon+'<span>'+txt+'</span>';b.addEventListener('click',e=>{e.stopPropagation();const t=document.getElementById(id);if(t)t.click();if(id!=='themebtn'&&id!=='fontbtn')document.body.classList.remove('more')});return b};
   row.append(
+    mk('plbtn','<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>','تلاوت سنیں'),
     mk('srchbtn','<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>','تلاش'),
     mk('txtbtn','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>','متن / اسکین'),
     mk('fontbtn','<svg viewBox="0 0 24 24"><path d="M4 19l5-14 5 14M6 14h6M15 19l3-8 3 8M16 16h4"/></svg>','سائز'),
