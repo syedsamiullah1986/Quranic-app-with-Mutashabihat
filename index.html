@@ -1951,6 +1951,11 @@ function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e)
 async function rcLoad(s,a,count=8){const n=M.surah[s][1];
   if(a===1&&RC.words.length&&s!==1&&s!==9)['بِسْمِ','اللّٰهِ','الرَّحْمٰنِ','الرَّحِیْمِ'].forEach(t=>RC.words.push({id:'b:'+s,s,a:0,t,n:rcN(t),opt:true}));
   for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.ls=s;RC.loadedTo=Math.min(n,a+count-1)}
+let HZT=[];const PHONE=()=>matchMedia('(max-width:47.99em)').matches;
+function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!=null?force:!m;if(m)m.remove();if(!open)return;
+  if(!HZT.length&&typeof renderHifz==='function')renderHifz();
+  m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},HZT.map(([k,a,b])=>el('button',{role:'menuitem',class:hzTab===k?'on':'',onclick(e){e.stopPropagation();hzTab=k;store.set('hz.tab',k);m.remove();renderHifz()}},el('b',{},a),el('small',{},b))));
+  document.body.append(m);setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target.closest('#v-hifz')==null){m.remove()}document.removeEventListener('click',h)},{once:false}),0)}
 function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
   const MOB=matchMedia('(max-width: 760px)').matches,opt=el('div',{class:'rcopt'});
@@ -1970,6 +1975,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
   box.append(btns,stat,area);RC.ui={btns,stat,area};
+  if(PHONE()&&RC.mini&&box.contains(RC.mini)){const f=el('div',{class:'rcfloat'});f.append(RC.mini,btns,stat);box.prepend(f)}
   if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));RC.view=null;rcLoad(RC.s,RC.a).then(()=>{area.textContent='';rcDraw()})}else rcDraw();
 }
 function rcOptPlace(box,opt,MOB){if(!MOB){box.append(opt);return}
@@ -1979,7 +1985,8 @@ function rcOptPlace(box,opt,MOB){if(!MOB){box.append(opt);return}
   const ov=el('div',{class:'rcov',onclick(e){if(e.target===ov)close()}},el('div',{class:'rcsheet',role:'dialog','aria-modal':'true'},
     el('div',{class:'rcsh-h'},el('b',{},LL('تلاوت کی ترتیبات','Recitation settings')),el('button',{class:'rcsh-x','aria-label':LL('بند کریں','Close'),onclick:close},'✕')),opt,
     el('button',{class:'pri rcsh-ok',onclick:close},LL('ٹھیک ہے','Done'))));
-  box.append(el('div',{class:'rcmini'},el('button',{class:'rcgear',onclick(){RC.optOpen=true;document.body.append(ov)}},'⚙ ',LL('ترتیبات','Settings')),el('span',{class:'rceng-n'},engName),sum));
+  const mini=el('div',{class:'rcmini'},el('button',{class:'rcgear',onclick(){RC.optOpen=true;document.body.append(ov)}},'⚙ ',LL('ترتیبات','Settings')),el('span',{class:'rceng-n'},engName),sum);box.append(mini);
+  RC.mini=mini;
   if(RC.optOpen)document.body.append(ov)}
 function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {btns,stat,area}=RC.ui;btns.textContent='';
   if(RC.eng==='ml'&&!ML.ready){
@@ -2156,7 +2163,7 @@ function mlText(text,id){if(!RC.run)return;
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set')hzTab='set';
-  const tabs=[['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
+  const tabs=HZT=[['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
   Mn.append(el('div',{class:'nhead hzhead'},el('h1',{},LL('حفظ — دہرائی اور مشق','Hifz — revision and practice')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(hzTab===k),class:'nt',onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},el('b',{},a),el('small',{},b))))));
   const box=el('div',{class:'nbody hz'});Mn.append(box);
@@ -2512,7 +2519,7 @@ function route(){
   else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
   else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
 }
-$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>setView('hifz');
+$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>{if(!PHONE())return setView('hifz');const was=view==='hifz';if(!was)setView('hifz');hzMenu(was?null:true)};
 window.addEventListener('hashchange',route);
 
 fetch('meta.json').then(r=>r.json()).then(m=>{
@@ -2768,6 +2775,27 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 .rcoff{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:.85rem;margin:.5rem 0;padding:.5rem .7rem;border:1px dashed var(--line);border-radius:.8rem}.rcoff .ok{color:var(--accent)}.rcoff .bad{color:#c0392b}.rcoff .muted{color:var(--muted)}
 
 .rcoff button{border:0;border-radius:.7rem;background:var(--accent);color:var(--accent-ink,#fff);padding:.45rem .8rem;font:inherit;cursor:pointer}
+
+/* phones: Hifz sections live in a small menu on the حفظ button; recite controls float above the bottom bar */
+@media (max-width:47.99em){
+  .hzhead{display:none!important}
+  .hzmenu{position:fixed;z-index:40;bottom:calc(4.5rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(22rem,92vw);
+    background:var(--surface);border:1px solid var(--line);border-radius:1.1rem;box-shadow:0 10px 30px #0003;padding:.4rem;display:grid;grid-template-columns:1fr 1fr;gap:.3rem;animation:hzm .16s ease-out}
+  .hzmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;border:0;background:var(--surface2,transparent);border-radius:.8rem;padding:.55rem .7rem;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+  .hzmenu button b{font-size:.95rem}.hzmenu button small{font-size:.72rem;color:var(--muted)}
+  .hzmenu button.on{background:var(--accent);color:var(--accent-ink,#fff)}.hzmenu button.on small{color:inherit;opacity:.85}
+  .rcfloat{position:fixed;z-index:30;left:.5rem;right:.5rem;bottom:calc(4.6rem + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--surface) 96%,transparent);
+    backdrop-filter:blur(.6rem);-webkit-backdrop-filter:blur(.6rem);border:1px solid var(--line);border-radius:1.1rem;box-shadow:0 6px 22px #0002;padding:.35rem .5rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem}
+  .rcfloat .rcmini{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;min-width:0;margin:0}
+  .rcfloat .rcmini .rceng-n{display:none}
+  .rcfloat .rcgear{padding:.35rem .6rem;font-size:.85rem;min-height:0}
+  .rcfloat .rcsum{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcfloat .rcbtns{margin:0;display:flex;gap:.3rem;flex-wrap:wrap}.rcfloat .rcbtns button{padding:.4rem .8rem;font-size:.9rem;min-height:0}
+  .rcfloat .rcstat{flex:1 0 100%;margin:0;font-size:.8rem}.rcfloat .rcstat:empty{display:none}
+  .rcfloat .rcdiag{font-size:.72rem}
+  .nbody.hz:has(.rcfloat){padding-bottom:9rem}
+}
+@keyframes hzm{from{opacity:0;transform:translate(-50%,.5rem)}}
 </style>
 <script>
 (function(){
