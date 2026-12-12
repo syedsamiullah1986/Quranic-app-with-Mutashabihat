@@ -2028,7 +2028,7 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
   RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run)cur.scrollIntoView({block:'nearest'})}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
 function rcStop(){RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
-  if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
+  if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
 function rcApply(toks){
@@ -2067,7 +2067,7 @@ function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clear
   const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
     .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
 const RCWB=new Map();
-function rcStart(){rcUnlock();rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
+function rcStart(){rcUnlock();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
 function rcWeb(){
@@ -2091,13 +2091,15 @@ function mlLoad(then){ML.err=null;ML.after=then||null;ML.prog={loaded:0,total:0}
 async function mlStart(){ML.err=null;
   if(!ML.ready){RC.run=false;mlLoad(()=>rcStart());return}
   try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(st);const pr=ctx.createScriptProcessor(4096,1,1);
+    const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const st=await navigator.mediaDevices.getUserMedia({audio:IOS?true:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    const shared=rcAC();const ctx=(ML.altCtx)||(IOS&&shared?shared:new (window.AudioContext||window.webkitAudioContext)());ML.ownCtx=ctx!==shared;const src=ctx.createMediaStreamSource(st);const pr=ctx.createScriptProcessor(4096,1,1);
     const ratio=ctx.sampleRate/16000;
     pr.onaudioprocess=e=>{if(!RC.run)return;const d=e.inputBuffer.getChannelData(0);const n=Math.floor(d.length/ratio),o=new Float32Array(n);
       for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(d.length,Math.floor((i+1)*ratio));let s=0;for(let k=a;k<b;k++)s+=d[k];o[i]=s/Math.max(1,b-a)}
       ML.buf.push(o);ML.len+=n;let r=0;for(let i=0;i<n;i++)r+=o[i]*o[i];r=Math.sqrt(r/Math.max(1,n));ML.lvl=r;if(r<0.012)ML.silent+=n;else ML.silent=0};
-    src.connect(pr);pr.connect(ctx.destination);try{await ctx.resume()}catch(e){}ML.mic={st,ctx,pr,src};ML.cutMid=false;ML.n=0;ML.lvl=0;ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
+    ML.mic={st,ctx,pr,src};src.connect(pr);pr.connect(ctx.destination);try{await ctx.resume()}catch(e){}
+    clearTimeout(ML.wd);ML.wd=setTimeout(()=>{if(RC.run&&RC.eng==='ml'&&ML.mic&&ML.len===0&&!ML.retried){ML.retried=true;const t=st.getAudioTracks()[0],sr=t&&t.getSettings&&t.getSettings().sampleRate;rcStop();try{ML.altCtx=new (window.AudioContext||window.webkitAudioContext)(sr?{sampleRate:sr}:undefined)}catch(e){ML.altCtx=new (window.AudioContext||window.webkitAudioContext)()}RC.run=true;mlStart()}},2500);ML.cutMid=false;ML.n=0;ML.lvl=0;ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
     ML.timer=setInterval(()=>{mlTick();if(RC.ui)rcDraw()},900);
   }catch(e){RC.run=false;ML.err=LL('مائیکروفون نہیں کھل سکا: ','Could not open the microphone: ')+(e&&e.name||e);rcDraw();return}
   rcDraw()}
