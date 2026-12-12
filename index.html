@@ -2016,10 +2016,11 @@ function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e)
 async function rcLoad(s,a,count=15){const n=M.surah[s][1];
   if(a===1&&RC.words.length&&s!==1&&s!==9)['بِسْمِ','اللّٰهِ','الرَّحْمٰنِ','الرَّحِیْمِ'].forEach(t=>RC.words.push({id:'b:'+s,s,a:0,t,n:rcN(t),opt:true}));
   for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.ls=s;RC.loadedTo=Math.min(n,a+count-1)}
+const HZTABS=()=>[['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
 let HZT=[];const PHONE=()=>matchMedia('(max-width:47.99em)').matches;
 function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!=null?force:!m;if(m)m.remove();if(!open)return;
-  if(!HZT.length&&typeof renderHifz==='function')renderHifz();
-  m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},el('button',{role:'menuitem',onclick(e){e.stopPropagation();m.remove();window.plOpen&&plOpen()}},el('b',{},LL('▶ تلاوت سنیں','▶ Listen')),el('small',{},LL('قاری کے ساتھ، لفظ بہ لفظ','with a reciter, word by word'))),HZT.map(([k,a,b])=>el('button',{role:'menuitem',class:hzTab===k?'on':'',onclick(e){e.stopPropagation();hzTab=k;store.set('hz.tab',k);m.remove();renderHifz()}},el('b',{},a),el('small',{},b))));
+  if(!HZT.length)HZT=HZTABS();
+  m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},el('button',{role:'menuitem',onclick(e){e.stopPropagation();m.remove();window.plOpen&&plOpen()}},el('b',{},LL('▶ تلاوت سنیں','▶ Listen')),el('small',{},LL('قاری کے ساتھ، لفظ بہ لفظ','with a reciter, word by word'))),HZT.map(([k,a,b])=>el('button',{role:'menuitem',class:hzTab===k?'on':'',onclick(e){e.stopPropagation();hzTab=k;store.set('hz.tab',k);m.remove();if(typeof plStop==='function')plStop();if(view!=='hifz')setView('hifz');else renderHifz()}},el('b',{},a),el('small',{},b))));
   document.body.append(m);setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target.closest('#v-hifz')==null){m.remove()}document.removeEventListener('click',h)},{once:false}),0)}
 function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
@@ -2282,7 +2283,7 @@ function mlText(text,id){if(!RC.run)return;
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set')hzTab='set';
-  const tabs=HZT=[['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
+  const tabs=HZT=HZTABS();
   Mn.append(el('div',{class:'nhead hzhead'},el('h1',{},LL('حفظ — دہرائی اور مشق','Hifz — revision and practice')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(hzTab===k),class:'nt',onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},el('b',{},a),el('small',{},b))))));
   const box=el('div',{class:'nbody hz'});Mn.append(box);
@@ -2638,7 +2639,7 @@ function route(){
   else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
   else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
 }
-$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>{if(!PHONE())return setView('hifz');const was=view==='hifz';if(!was)setView('hifz');hzMenu(was?null:true)};
+$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>{if(!PHONE())return setView('hifz');hzMenu()}; /* phones: only the menu — the section opens when chosen */
 window.addEventListener('hashchange',route);
 
 fetch('meta.json').then(r=>r.json()).then(m=>{
