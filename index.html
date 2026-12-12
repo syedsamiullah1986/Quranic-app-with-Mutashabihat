@@ -1,4 +1,18 @@
-<!doctype html><html data-v="5"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><!--i18n--><script>(()=>{
+<!doctype html><html data-v="5"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* hifz: compact controls for phones */
+.hzhead h1{font-size:1.15rem;margin:.2rem 0}
+.hzhead .ntabs{display:flex;overflow-x:auto;gap:.35rem;margin:.4rem 0 .5rem;scrollbar-width:none;grid-template-columns:none}
+.hzhead .ntabs::-webkit-scrollbar{display:none}
+.hzhead .nt{flex:0 0 auto;min-height:0;flex-direction:row;padding:.3rem .8rem;border-radius:999rem;gap:.3rem}
+.hzhead .nt b{font-size:.9rem;font-weight:600}.hzhead .nt small{display:none}
+.hzhead .nt[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.hz .def{font-size:.85rem;margin:.2rem 0 .4rem}
+.rcengs{display:flex;gap:0;border:0.0625rem solid var(--line);border-radius:999rem;padding:.15rem;margin:.3rem 0;width:max-content;max-width:100%}
+.rceng{flex-direction:row;border:0;border-radius:999rem;padding:.25rem .8rem;gap:.35rem;background:none}
+.rceng.on{border:0;background:var(--accent);color:#fff}.rceng small{display:none}
+.rcbar{gap:.3rem .4rem;font-size:.9rem}.rcsel{max-width:9.5rem}.rcay{width:3.6rem}
+.rcbtns{margin:.3rem 0}.rcbtns button{padding:.3rem .8rem}
+</style></head><body><!--i18n--><script>(()=>{
 let L='ur';try{L=localStorage.getItem('q.uilang')||'ur'}catch(e){}
 window.QLANG=L;window.SURAH_EN=["Al-Fatihah", "Al-Baqarah", "Aal-e-Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf", "Maryam", "Ta-Ha", "Al-Anbiya", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadilah", "Al-Hashr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl", "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
 if(L!=='en'){window.QT=s=>s;return}
@@ -1894,14 +1908,15 @@ const rcN=t=>(t||'').replace(/[-]/g,'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const L=Math.max(a.length,b.length);if(L<=2)return a===b||(a.length===b.length&&rcLev(a,b)<=1&&L===2&&a[0]===b[0]);return rcLev(a,b)<=Math.max(1,Math.floor(L*0.34))}
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
-let RC={eng:store.get('hz.recEng',SRx?'web':'ml'),s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
+const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent);
+let RC={eng:IS_WV?'ml':store.get('hz.recEng',SRx?'web':'ml'),s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
 function rcBeep(){try{const C=new (window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=520;g.gain.value=.15;o.connect(g);g.connect(C.destination);o.start();setTimeout(()=>{o.frequency.value=380},140);setTimeout(()=>{o.stop();C.close()},320)}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
 async function rcLoad(s,a,count=8){const n=M.surah[s][1];for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.loadedTo=Math.min(n,a+count-1)}
 function hzRec(box){
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
-  box.append(el('p',{class:'def'},LL('سورت اور آیت چنیں، «شروع» دبائیں اور زبانی تلاوت کریں۔ صحیح پڑھا ہوا لفظ ظاہر ہوتا جائے گا؛ غلطی پر بیپ ہو گی اور تلاوت رک جائے گی۔','Choose a surah and ayah, press Start and recite from memory. Each correct word appears; on a mistake it beeps and stops.')));
+  box.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا، غلطی پر بیپ۔','Recite from memory — correct words appear, a mistake beeps.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
-  box.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('زیادہ درست · آف لائن · ایک بار ~۱۰۰ MB','more accurate · offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
+  if(!IS_WV)box.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('زیادہ درست · آف لائن · ایک بار ~۱۰۰ MB','more accurate · offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
   if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ اوپر «قرآن ماڈل» منتخب کریں۔','This browser has no speech recognition. Choose “Quran model” above.')));return}
   if(RC.eng==='ml'&&!ML.ready&&store.get('hz.mlOK',false)&&!ML.prog)mlLoad();
   const sel=el('select',{class:'rcsel',onchange(e){rcStop();RC.s=+e.target.value;RC.a=1;renderHifz()}});
