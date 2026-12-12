@@ -2056,7 +2056,9 @@ function rcApply(toks){
     let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
-  RC.pos=pos;const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;rcDraw()})}
+  /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
+  if(RC.run&&pos<RC.pos&&RC.pos>RC.start){pos=RC.pos;bad=null;pend=null}
+  RC.pos=pos;const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},700)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
@@ -2097,10 +2099,16 @@ function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({lang
 function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
-  r.onresult=e=>{const toks=[];for(let i=0;i<e.results.length;i++){const R=e.results[i];const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>toks.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))}
-    rcApply(toks)};
+  RC.finN=0;
+  const tk=(R,arr)=>{const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
+  r.onresult=e=>{if(e.results.length<RC.finN)RC.finN=0;
+    /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
+    let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
+    if(n>RC.finN){rcApply(fin);if(!RC.run||RC.err)return;if(RC.pos<RC.words.length){RC.finN=n;RC.start=RC.pos}else{RC.refeed=e;return}}
+    const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
+    if(live.length)rcApply(live)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
-  r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
+  r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
