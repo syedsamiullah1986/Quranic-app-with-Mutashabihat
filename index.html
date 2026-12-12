@@ -1938,7 +1938,7 @@ function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
-let RC={eng:IS_WV?'ml':store.get('hz.recEng',SRx?'web':'ml'),s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
+let RC={eng:'web',s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
 let RCAC=null;function rcAC(){try{if(!RCAC||RCAC.state==='closed')RCAC=new (window.AudioContext||window.webkitAudioContext)();if(RCAC.state!=='running')RCAC.resume();return RCAC}catch(e){return null}}
 function rcUnlock(){const C=rcAC();if(!C)return;try{const b=C.createBuffer(1,1,22050),s=C.createBufferSource();s.buffer=b;s.connect(C.destination);s.start(0)}catch(e){}}
 function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e){}
@@ -1954,11 +1954,11 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   const MOB=matchMedia('(max-width: 760px)').matches,opt=el('div',{class:'rcopt'});
   opt.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا۔ غلطی پر بیپ اور صحیح لفظ سنایا جائے گا؛ درست کر کے آگے پڑھتے رہیں۔','Recite from memory — correct words appear. A mistake beeps and the correct word is recited; correct it and keep going.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
-  if(!IS_WV)opt.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('آف لائن · ایک بار ~۱۰۰ MB','offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
-  if(SRx&&SRx.available&&!window.__NATIVE_SR&&!/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)){const row=el('div',{class:'rcoff'});RC.offRow=row;if(RC.localSt==null&&store.get('hz.localOK',false))RC.localSt='available';rcOffFill();opt.append(row)}
+  if(false)opt.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('آف لائن · ایک بار ~۱۰۰ MB','offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
+  if(false){const row=el('div',{class:'rcoff'});RC.offRow=row;if(RC.localSt==null&&store.get('hz.localOK',false))RC.localSt='available';rcOffFill();opt.append(row)}
   if(RC.eng==='ml'){const ms=el('select',{class:'rcsel',onchange(e){rcStop();ML.model=e.target.value;store.set('hz.mlModel',ML.model);ML.ready=false;ML.prog=null;ML.err=null;renderHifz()}},el('option',{value:'fast'},LL('تیز ماڈل','Fast model')),el('option',{value:'acc'},LL('زیادہ درست ماڈل (سست)','Accurate model (slower)')));ms.value=ML.model;opt.append(el('div',{class:'rcbar'},ms))}
   rcOptPlace(box,opt,MOB);
-  if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ اوپر «قرآن ماڈل» منتخب کریں۔','This browser has no speech recognition. Choose “Quran model” above.')));return}
+  if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ کمپیوٹر پر Chrome، آئی فون پر Safari، یا اینڈرائیڈ کی نئی ایپ استعمال کریں۔','This browser has no speech recognition. Use Chrome on a computer, Safari on iPhone, or the new Android app.')));return}
   if(RC.eng==='ml'&&!ML.ready&&store.get('hz.mlOK.'+ML.model,false)&&!ML.prog)mlLoad();
   const sel=el('select',{class:'rcsel',onchange(e){rcStop();RC.s=+e.target.value;RC.a=1;renderHifz()}});
   for(let s=1;s<=114;s++)sel.append(el('option',{value:s},`${ar(s)}. ${SURAH_UR(s)}`));sel.value=String(RC.s);
@@ -1971,7 +1971,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));RC.view=null;rcLoad(RC.s,RC.a).then(()=>{area.textContent='';rcDraw()})}else rcDraw();
 }
 function rcOptPlace(box,opt,MOB){if(!MOB){box.append(opt);return}
-  const engName=RC.eng==='ml'?LL('قرآن ماڈل','Quran model'):LL('براؤزر کی آواز','Browser voice');
+  const engName=LL('آواز سے تلاوت','Voice recitation');
   const sum=el('span',{class:'rcsum'},'');RC.sumEl=sum;
   const close=()=>{RC.optOpen=false;ov.remove()};
   const ov=el('div',{class:'rcov',onclick(e){if(e.target===ov)close()}},el('div',{class:'rcsheet',role:'dialog','aria-modal':'true'},
@@ -2068,7 +2068,7 @@ function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clear
   const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
     .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
 const RCWB=new Map();
-function rcStart(){rcUnlock();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
+function rcStart(){rcUnlock();rcAutoLocal();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
 function rcOffFill(){const row=RC.offRow;if(!row)return;const st=RC.localSt;row.textContent='';row.append(el('b',{},LL('براؤزر کی آواز آف لائن','Browser voice offline')));
@@ -2079,6 +2079,9 @@ function rcOffFill(){const row=RC.offRow;if(!row)return;const st=RC.localSt;row.
   else if(st==null)row.append(el('button',{class:'pri',onclick(){RC.localSt='checking';rcOffFill();rcLocalCheck(()=>{if(RC.localSt==='downloadable')rcLocalInstall();else rcOffFill()})}},LL('آف لائن کے لیے عربی آواز ڈاؤن لوڈ کریں','Download Arabic voice for offline')));
   else if(st==='checking')row.append(el('span',{},'…'));
   else row.append(el('span',{class:'muted'},LL('اس براؤزر میں عربی آف لائن دستیاب نہیں (کمپیوٹر پر نیا Chrome آزمائیں)','Arabic offline not available in this browser (try latest Chrome on a computer)')))}
+function rcAutoLocal(){try{if(!SRx||!SRx.available||!SRx.install||window.__NATIVE_SR||/Android|iPhone|iPad|Mobile/.test(navigator.userAgent))return;
+  if(store.get('hz.localOK',false)||store.get('hz.localTry',0)>Date.now()-864e5)return;store.set('hz.localTry',Date.now());
+  rcLocalCheck(()=>{if(RC.localSt==='downloadable')SRx.install({langs:['ar-SA'],processLocally:true}).then(ok=>{if(ok)rcLocalCheck()}).catch(()=>{})})}catch(e){}}
 function rcLocalCheck(cb){if(!SRx||!SRx.available||window.__NATIVE_SR){RC.localSt='no';cb&&cb();return}
   SRx.available({langs:['ar-SA'],processLocally:true}).then(v=>{RC.localSt=v;RC.local=v==='available';store.set('hz.localOK',RC.local);cb&&cb()}).catch(()=>{RC.localSt='no';cb&&cb()})}
 function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({langs:['ar-SA'],processLocally:true}).then(ok=>{if(!ok){RC.localSt='fail';rcOffFill()}else rcLocalCheck(rcOffFill)}).catch(()=>{RC.localSt='fail';rcOffFill()})}
