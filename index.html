@@ -1962,13 +1962,13 @@ function rcWeb(){
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
 const ML={w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
-function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr-worker.js',{type:'module'});
+function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=2',{type:'module'});
   ML.w.onmessage=e=>{const m=e.data;
     if(m.type==='progress'){ML.prog=m;rcDraw()}
     else if(m.type==='ready'){ML.ready=true;ML.prog=null;store.set('hz.mlOK',true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}
     else if(m.type==='error'){ML.busy=false;ML.err=m.message;ML.prog=null;rcDraw()}
     else if(m.type==='text'){ML.busy=false;mlText(m.text,m.id)}};
-  ML.w.onerror=e=>{ML.err=String(e.message||'worker error');rcDraw()};return ML.w}
+  ML.w.onerror=e=>{ML.err=String(e.message||'worker error')+(e.filename?' @'+e.filename+':'+e.lineno:'');ML.prog=null;rcDraw()};return ML.w}
 function mlLoad(then){ML.err=null;ML.after=then||null;ML.prog={loaded:0,total:0};mlWorker().postMessage({type:'load'});rcDraw()}
 async function mlStart(){
   if(!ML.ready){RC.run=false;mlLoad(()=>rcStart());return}

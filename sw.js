@@ -1,4 +1,4 @@
-const SHELL='quran-shell-v63', DATA='quran-data-v2';
+const SHELL='quran-shell-v64', DATA='quran-data-v2';
 const DATAREV='5';
 const SHELLFILES=['./','index.html','manifest.json'];
 const CORE=["./", "index.html", "fonts.css", "manifest.json", "meta.json", "ix.json", "zlinks.json", "icon-192.png", "apple-touch-icon.png", "fonts/amiri-quran-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-600-normal.woff2", "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-600-normal.woff2"];
@@ -21,7 +21,7 @@ function timeout(ms){return new Promise((_,rej)=>setTimeout(()=>rej(new Error('t
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url); if(u.origin!==location.origin)return;
-  const p=u.pathname,isShell=p.endsWith('/')||p.endsWith('/index.html')||p.endsWith('/manifest.json')||p.endsWith('/fonts.css')||p.endsWith('/meta.json')||p.endsWith('/ztext.json')||p.endsWith('/terms.json');
+  const p=u.pathname,isShell=p.endsWith('/')||p.endsWith('/index.html')||p.endsWith('/manifest.json')||p.endsWith('/fonts.css')||p.endsWith('/meta.json')||p.endsWith('/ztext.json')||p.endsWith('/terms.json')||p.endsWith('/asr.js');
   if(isShell){ // network first: always get the newest app when online
     e.respondWith((async()=>{const c=await caches.open(SHELL);const key=p.endsWith('/')?'./':e.request;
       const net=fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok)c.put(key,r.clone());return r});

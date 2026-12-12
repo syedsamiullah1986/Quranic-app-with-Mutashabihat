@@ -1,6 +1,6 @@
 // On-device Quran speech recognition: tarteel-ai/whisper-base-ar-quran (ONNX export "iqbalaesthetic/Basira", Apache-2.0)
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
-env.allowLocalModels = false;
+let pipeline=null;
+async function lib(){ if(pipeline) return; const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'); T.env.allowLocalModels=false; pipeline=T.pipeline; }
 let asr = null, loading = null;
 const MODEL = 'iqbalaesthetic/Basira';
 async function load() {
@@ -13,7 +13,7 @@ async function load() {
       self.postMessage({ type: 'progress', loaded: l, total: t }); }
   };
   loading = (async () => {
-    try { asr = await pipeline('automatic-speech-recognition', MODEL, { device: 'wasm', dtype: 'q8', progress_callback: cb }); }
+    try { await lib(); asr = await pipeline('automatic-speech-recognition', MODEL, { device: 'wasm', dtype: 'q8', progress_callback: cb }); }
     catch (e) { loading = null; throw e; }
     return asr;
   })();
