@@ -35,7 +35,7 @@ self.onmessage = async e => {
     if (m.type === 'load') { await load(m.model); self.postMessage({ type: 'ready', threads: (T && T.env.backends.onnx.wasm.numThreads) || 1, coi: !!self.crossOriginIsolated }); }
     else if (m.type === 'run') {
       const a = await load(m.model);
-      const out = await a(m.audio, { max_new_tokens: 40 });
+      const out = await a(m.audio, { max_new_tokens: 128 });
       self.postMessage({ type: 'text', id: m.id, text: (out && out.text) || '' });
     }
   } catch (err) { self.postMessage({ type: 'error', id: m.id, message: String(err && err.message || err) }); }

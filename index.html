@@ -2023,6 +2023,7 @@ function rcApply(toks){
     if(pos>0&&ok(W[pos-1].n))continue;
     if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
+    if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
     let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
@@ -2060,7 +2061,7 @@ function rcWeb(){
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
 const ML={model:store.get('hz.mlModel','fast'),w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
-function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=4',{type:'module'});
+function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=5',{type:'module'});
   ML.w.onmessage=e=>{const m=e.data;
     if(m.type==='progress'){ML.prog=m;rcDraw()}
     else if(m.type==='ready'){ML.ready=true;ML.thr=m.threads;ML.prog=null;store.set('hz.mlOK.'+ML.model,true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}
@@ -2077,7 +2078,7 @@ async function mlStart(){ML.err=null;
     pr.onaudioprocess=e=>{if(!RC.run)return;const d=e.inputBuffer.getChannelData(0);const n=Math.floor(d.length/ratio),o=new Float32Array(n);
       for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(d.length,Math.floor((i+1)*ratio));let s=0;for(let k=a;k<b;k++)s+=d[k];o[i]=s/Math.max(1,b-a)}
       ML.buf.push(o);ML.len+=n;let r=0;for(let i=0;i<n;i++)r+=o[i]*o[i];r=Math.sqrt(r/Math.max(1,n));ML.lvl=r;if(r<0.012)ML.silent+=n;else ML.silent=0};
-    src.connect(pr);pr.connect(ctx.destination);try{await ctx.resume()}catch(e){}ML.mic={st,ctx,pr,src};ML.n=0;ML.lvl=0;ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
+    src.connect(pr);pr.connect(ctx.destination);try{await ctx.resume()}catch(e){}ML.mic={st,ctx,pr,src};ML.cutMid=false;ML.n=0;ML.lvl=0;ML.buf=[];ML.len=0;ML.silent=0;ML.voiced=false;
     ML.timer=setInterval(()=>{mlTick();if(RC.ui)rcDraw()},900);
   }catch(e){RC.run=false;ML.err=LL('مائیکروفون نہیں کھل سکا: ','Could not open the microphone: ')+(e&&e.name||e);rcDraw();return}
   rcDraw()}
@@ -2091,11 +2092,13 @@ function mlTick(){if(!RC.run||ML.busy||ML.len<16000*0.8)return;if(ML.lastLen&&ML
   ML.busy=true;ML.endSil=ML.silent>16000*0.7;ML.id++;ML.w.postMessage({type:'run',id:ML.id,audio:a,model:ML.model},[a.buffer])}
 function mlText(text,id){if(!RC.run)return;
   const words=(text||'').trim().split(/\s+/).filter(w=>rcN(w));
-  const toks=words.map((t,i)=>({t,fin:ML.endSil||i<words.length-1}));
+  const toks=words.map((t,i)=>({t,fin:ML.endSil||i<words.length-2}));
   rcApply(toks);
   if(!RC.run)return;
   /* keep the window short: after ~7 s, keep only the last 1.5 s and continue from the matched word */
-  if(ML.len>16000*6||(ML.endSil&&ML.len>16000*2)){const keep=ML.endSil?0:16000*1.5;const a=mlAudio();const t=a.slice(Math.max(0,a.length-keep));ML.buf=t.length?[t]:[];ML.len=t.length;ML.lastLen=0;RC.start=RC.pos}}
+  if(ML.len>16000*25||(ML.endSil&&ML.len>16000*2)){const a=mlAudio();let keep=0;ML.cutMid=false;
+    if(!ML.endSil){let best=1e9,bi=a.length-24000;for(let s=a.length-48000;s<a.length-4000;s+=800){let e=0;for(let k=0;k<4000;k+=4){const v=a[s+k];e+=v*v}if(e<best){best=e;bi=s+2000}}keep=a.length-bi;ML.cutMid=true}
+    const t=a.slice(a.length-keep);ML.buf=t.length?[t]:[];ML.len=t.length;ML.lastLen=0;RC.start=RC.pos}}
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set')hzTab='set';
