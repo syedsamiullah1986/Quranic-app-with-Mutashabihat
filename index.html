@@ -2640,6 +2640,14 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 /* text mushaf: spread the 15 lines over the whole frame height */
 .tframe{display:flex;flex-direction:column;justify-content:space-between}
 .tframe>.tl{flex:0 0 auto}
+
+/* fold phones (split + bottom bar): fit reader exactly between top and bottom bar, so nothing scrolls the top bar away */
+@media (min-width:40.0625em) and (max-width:47.99em){
+  .reader.split{height:calc(100dvh - 4.25rem - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px) - .25rem)!important;margin-top:.25rem!important}
+  .reader.split .pbar{top:0;margin-inline:0;border-radius:1rem;border:1px solid var(--line)}
+  body:has(.reader.split){overflow:hidden}
+  footer{display:none}
+}
 </style>
 <script>
 (function(){
