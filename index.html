@@ -1010,7 +1010,8 @@ function buildText(tp){
   }
   const f0=ids[0]||M.first[page]||'1:1:1',su=+f0.split(':')[0],jz=juzOf(f0);
   const thead=el('div',{class:'thead'},el('span',{class:'ths'},M.surah[su][0],' ',el('b',{},ar(su))),el('span',{class:'thp'},ar(page-1)),el('span',{class:'thj'},JUZ_UR[jz-1]||'',' ',el('b',{},ar(jz))));
-  tp.append(side('top'),el('div',{class:'tmid'},side('right'),el('div',{class:'tcol'},thead,body),side('left')),side('bottom'));
+  const allN=[...notes].sort((x,y)=>x.n-y.n);
+  tp.append(el('div',{class:'tmid'},el('div',{class:'tcol'},thead,body)),allN.length?el('div',{class:'tn tn-all'},allN.map(N=>el('div',{class:'tni','data-n':String(N.n)},N.text))):'');
   fitText(tp);
 }
 function fitText(tp){
@@ -2487,31 +2488,31 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 })();
 </script>
 <style>
-@media (min-width:40.0625em){
-  .sheet .grip,.sheet .whead{cursor:move}
-  .sheet.moved{animation:none}
-  body.sheetdrag{-webkit-user-select:none;user-select:none;cursor:move}
-}
+.sheet .grip,.sheet .whead{cursor:move;touch-action:none}
+.sheet .grip{position:relative}.sheet .grip::after{content:"";position:absolute;inset:-.8rem -3rem}
+.sheet.moved{animation:none}
+body.sheetdrag{-webkit-user-select:none;user-select:none;cursor:move}
 </style>
 <script>
 (function(){
   const wide=()=>matchMedia('(min-width:40.0625em)').matches;
   let pos=null;try{pos=JSON.parse(localStorage.getItem('q.sheetpos')||'null')}catch(e){}
   function place(s,x,y){const w=s.offsetWidth,h=s.offsetHeight;
+    if(!wide()){y=Math.max(8,Math.min(innerHeight-120,y));s.style.top=y+'px';s.style.bottom='auto';s.style.maxHeight=(innerHeight-y)+'px';s.classList.add('moved');return [0,y]}
     x=Math.max(8,Math.min(innerWidth-w-8,x));y=Math.max(8,Math.min(innerHeight-Math.min(h,120)-8,y));
     s.style.left=x+'px';s.style.top=y+'px';s.style.bottom='auto';s.style.right='auto';s.classList.add('moved');return [x,y]}
   function attach(s){
     if(s._drag)return;s._drag=1;
     if(wide()&&pos)requestAnimationFrame(()=>place(s,pos[0],pos[1]));
     s.addEventListener('pointerdown',e=>{
-      if(!wide()||e.button!==0)return;
+      if(e.button>0)return;
       const h=e.target.closest('.grip,.whead');if(!h||e.target.closest('button,a,input,select'))return;
       e.preventDefault();const r=s.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
       document.body.classList.add('sheetdrag');
       const mv=ev=>{pos=place(s,ev.clientX-dx,ev.clientY-dy)};
       const up=()=>{document.body.classList.remove('sheetdrag');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
-        try{localStorage.setItem('q.sheetpos',JSON.stringify(pos))}catch(x){}};
-      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+        removeEventListener('pointercancel',up);if(wide())try{localStorage.setItem('q.sheetpos',JSON.stringify(pos))}catch(x){}};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
     });
     s.addEventListener('dblclick',e=>{if(!e.target.closest('.grip'))return;pos=null;try{localStorage.removeItem('q.sheetpos')}catch(x){}
       s.style.left=s.style.top=s.style.bottom=s.style.right='';s.classList.remove('moved')});
@@ -2648,6 +2649,9 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   body:has(.reader.split){overflow:hidden}
   footer{display:none}
 }
+
+/* ayah references: one list under the page */
+.tn-all{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;padding:.6rem .4rem .2rem;border-top:1px dashed var(--line);margin-top:.4rem}
 </style>
 <script>
 (function(){
