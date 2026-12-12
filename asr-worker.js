@@ -1,5 +1,5 @@
 // On-device Quran speech recognition: tarteel-ai/whisper-base-ar-quran (ONNX export "iqbalaesthetic/Basira", Apache-2.0)
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.js';
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 env.allowLocalModels = false;
 let asr = null, loading = null;
 const MODEL = 'iqbalaesthetic/Basira';
