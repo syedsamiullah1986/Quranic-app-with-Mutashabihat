@@ -12,6 +12,8 @@
 .rceng.on{border:0;background:var(--accent);color:#fff}.rceng small{display:none}
 .rcbar{gap:.3rem .4rem;font-size:.9rem}.rcsel{max-width:9.5rem}.rcay{width:3.6rem}
 .rcbtns{margin:.3rem 0}.rcbtns button{padding:.3rem .8rem}
+
+.zreset.zfit{left:auto;right:.5rem;font-size:1.1rem}
 </style></head><body><!--i18n--><script>(()=>{
 let L='ur';try{L=localStorage.getItem('q.uilang')||'ur'}catch(e){}
 window.QLANG=L;window.SURAH_EN=["Al-Fatihah", "Al-Baqarah", "Aal-e-Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf", "Maryam", "Ta-Ha", "Al-Anbiya", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadilah", "Al-Hashr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl", "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
@@ -100,14 +102,19 @@ function inlineZoom(frame,cv0){
   const T=()=>frame.querySelector('.tpage')||cv0;
   let s=1,x=0,y=0,raf=0,dragged=0;const MAX=5;
   const reset=document.createElement('button');reset.type='button';reset.className='zreset';reset.textContent='1×';reset.hidden=true;frame.appendChild(reset);
-  T().style.transformOrigin='0 0';
-  const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>T().offsetWidth,OFF=()=>T().offsetLeft,OFY=()=>T().offsetTop;
-  function clamp(){const o=OFF(),oy=OFY(),w=W(),hh=H();x=Math.min(o*(s-1),Math.max((w-o)*(1-s),x));y=Math.min(oy*(s-1),Math.max((hh-oy)*(1-s),y))}
+  const fitB=document.createElement('button');fitB.type='button';fitB.className='zreset zfit';fitB.textContent='⤢';fitB.title='پورا صفحہ';frame.appendChild(fitB);
+  fitB.addEventListener('click',e=>{e.stopPropagation();const m=MINS();s=s<0.99?1:m;if(s>=0.99){s=1;x=0;y=0}clamp();T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
+  T().style.transformOrigin='0 0';setTimeout(()=>req(),600);
+  const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>T().offsetWidth,CH=()=>T().offsetHeight,OFF=()=>T().offsetLeft,OFY=()=>T().offsetTop;
+  /* smallest zoom: the whole page fits in the visible screen height */
+  const MINS=()=>{const top=Math.max(0,frame.getBoundingClientRect().top),bar=(()=>{const v=document.querySelector('nav.views');return v&&getComputedStyle(v).position==='fixed'?v.offsetHeight:0})();const avail=innerHeight-Math.min(top,innerHeight*0.35)-bar-8;return Math.max(0.3,Math.min(1,avail/Math.max(1,CH())))};
+  function clamp(){if(s<1){x=(W()-CW()*s)/2-OFF();y=0;return}const o=OFF(),oy=OFY(),w=W(),hh=H();x=Math.min(o*(s-1),Math.max((w-o)*(1-s),x));y=Math.min(oy*(s-1),Math.max((hh-oy)*(1-s),y))}
   function paint(){raf=0;T().style.transform=s===1?'':`translate3d(${x}px,${y}px,0) scale(${s})`;
-    const z=s>1.01;frame.dataset.z=z?'1':'0';reset.hidden=!z;frame.style.touchAction=z?'none':'pan-y';frame.style.cursor=z?'grab':''}
+    frame.style.height=s<1?(OFY()+CH()*s+4)+'px':'';frame.style.overflow=s<1?'hidden':'';
+    const z=s>1.01,zo=s<0.99;reset.hidden=!(z||zo);fitB.hidden=z||MINS()>0.97;fitB.textContent=zo?'⤡':'⤢';frame.dataset.z=z?'1':'0';frame.style.touchAction=z?'none':'pan-y';frame.style.cursor=z?'grab':''}
   function req(){if(!raf)raf=requestAnimationFrame(paint)}
   function zoomAt(ns,cx,cy){const r=frame.getBoundingClientRect();const px=cx-r.left,py=cy-r.top;
-    ns=Math.max(1,Math.min(MAX,ns));const o=OFF(),oy=OFY();const ux=(px-o-x)/s,uy=(py-oy-y)/s;s=ns;x=px-o-ux*s;y=py-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();req()}
+    ns=Math.max(MINS(),Math.min(MAX,ns));if(ns<1){s=Math.abs(ns-1)<0.02?1:ns;if(s===1){x=0;y=0}clamp();req();return}const o=OFF(),oy=OFY();const ux=(px-o-x)/Math.max(1,s),uy=(py-oy-y)/Math.max(1,s);if(s<1){x=0;y=0}s=ns;x=px-o-ux*s;y=py-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();req()}
   reset.addEventListener('click',e=>{e.stopPropagation();s=1;x=0;y=0;T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
   // trackpad pinch (ctrl+wheel) and ctrl+mouse wheel
   frame.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY)}
@@ -126,7 +133,7 @@ function inlineZoom(frame,cv0){
   let t=null;
   frame.addEventListener('touchstart',e=>{
     if(e.touches.length===2){e.preventDefault();const[a,b]=e.touches;t={two:true,d:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)||1,s,mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2,x,y}}
-    else if(e.touches.length===1&&s>1){t={two:false,px:e.touches[0].clientX,py:e.touches[0].clientY,x,y,m:0}}
+    else if(e.touches.length===1&&s>1.01){t={two:false,px:e.touches[0].clientX,py:e.touches[0].clientY,x,y,m:0}}
     else t=null},{passive:false});
   let hs=null;
   frame.addEventListener('touchstart',e=>{hs=(e.touches.length===1&&s<=1)?{x:e.touches[0].clientX,y:e.touches[0].clientY,lock:0}:null},{passive:true});
@@ -136,7 +143,7 @@ function inlineZoom(frame,cv0){
   frame.addEventListener('touchend',()=>{if(hs&&hs.lock===1&&s<=1){T().style.transition='transform .15s';T().style.transform='';setTimeout(()=>T().style.transition='',160)}hs=null});
   frame.addEventListener('touchmove',e=>{if(!t)return;e.preventDefault();
     if(t.two&&e.touches.length>=2){const[a,b]=e.touches;const d=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
-      const r=frame.getBoundingClientRect();const ns=Math.max(1,Math.min(MAX,t.s*d/t.d));const o=OFF(),oy=OFY();const ux=(t.mx-r.left-o-t.x)/t.s,uy=(t.my-r.top-oy-t.y)/t.s;
+      const r=frame.getBoundingClientRect();const ns=Math.max(MINS(),Math.min(MAX,t.s*d/t.d));if(ns<1||t.s<1){s=ns>0.98&&ns<1.02?1:ns;if(s<=1){x=0;y=0;clamp();dragged=Date.now();req();return}}const o=OFF(),oy=OFY();const ux=(t.mx-r.left-o-t.x)/t.s,uy=(t.my-r.top-oy-t.y)/t.s;
       s=ns;x=mx-r.left-o-ux*s;y=my-r.top-oy-uy*s;if(s<=1.01){s=1;x=0;y=0}clamp();dragged=Date.now();req()}
     else if(!t.two&&e.touches.length===1){const dx=e.touches[0].clientX-t.px,dy=e.touches[0].clientY-t.py;if(Math.abs(dx)+Math.abs(dy)>6)dragged=Date.now();x=t.x+dx;y=t.y+dy;clamp();req()}},{passive:false});
   frame.addEventListener('touchend',e=>{if(e.touches.length===0)t=null;else if(e.touches.length===1&&s>1)t={two:false,px:e.touches[0].clientX,py:e.touches[0].clientY,x,y}});
