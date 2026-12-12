@@ -67,7 +67,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <script>try{var f=parseFloat(localStorage.getItem('q.fs'));if(f>0)document.documentElement.style.setProperty('--fs',f)}catch(e){}
-try{var t=localStorage.getItem('q.theme')||'green';if(t==='light'||t==='dark'||t==='green')document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','green')}</script>
+try{var t=localStorage.getItem('q.theme');if(t==='light'||t==='dark'||t==='green')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 #fontbtn{flex:none;height:2.4rem;min-width:2.4rem;padding:0 .55rem;border-radius:1.2rem;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:600 .95rem/1 -apple-system,sans-serif;cursor:pointer}
 :root{--fs:1}.panel>*,.sheet>*,#main>:not(.reader):not(.zview){zoom:var(--fs)}
@@ -103,7 +103,8 @@ function inlineZoom(frame,cv0){
   let s=1,x=0,y=0,raf=0,dragged=0;const MAX=5;
   const reset=document.createElement('button');reset.type='button';reset.className='zreset';reset.textContent='1×';reset.hidden=true;frame.appendChild(reset);
   const fitB=document.createElement('button');fitB.type='button';fitB.className='zreset zfit';fitB.textContent='⤢';fitB.title='پورا صفحہ';frame.appendChild(fitB);
-  fitB.addEventListener('click',e=>{e.stopPropagation();const m=MINS();s=s<0.99?1:m;if(s>=0.99){s=1;x=0;y=0}clamp();T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
+  fitB.addEventListener('click',e=>{e.stopPropagation();const m=MINS();s=s<0.99?1:m;if(s>=0.99){s=1;x=0;y=0}try{if(e.isTrusted)localStorage.setItem('q.fit',s<0.99?'1':'0')}catch(_){}clamp();T().style.transition='transform .2s';req();setTimeout(()=>T().style.transition='',220)});
+  try{if(matchMedia('(max-width:47.99em)').matches&&localStorage.getItem('q.fit')!=='0')setTimeout(()=>{if(s>=0.99&&MINS()<0.97)fitB.click()},350)}catch(_){}
   T().style.transformOrigin='0 0';setTimeout(()=>req(),600);
   const W=()=>frame.clientWidth,H=()=>frame.clientHeight,CW=()=>T().offsetWidth,CH=()=>T().offsetHeight,OFF=()=>T().offsetLeft,OFY=()=>T().offsetTop;
   /* smallest zoom: the whole page fits in the visible screen height */
@@ -2458,9 +2459,9 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 <script>
 (function(){
   const b=document.getElementById('themebtn'),root=document.documentElement,
-        order=['green','light','dark','auto'],icon={green:'🌿',auto:'◐',light:'☀️',dark:'🌙'},
+        order=['auto','light','dark','green'],icon={green:'🌿',auto:'◐',light:'☀️',dark:'🌙'},
         label={green:'سبز (مصحف)',auto:'خودکار (فون کے مطابق)',light:'روشن',dark:'رات'};
-  let cur='green';try{cur=localStorage.getItem('q.theme')||'green'}catch(e){}
+  let cur='auto';try{cur=localStorage.getItem('q.theme')||'auto'}catch(e){}
   function apply(){
     if(cur==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',cur);
     b.textContent=icon[cur];b.title=label[cur];
@@ -2620,6 +2621,21 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 }
 #tools .mbtns{display:none}
 @media (max-width:47.99em){#tools .mbtns{display:flex}}
+
+/* ===== phones: no header; compact fixed page bar on top ===== */
+@media (max-width:47.99em){
+  header .bar>*:not(nav.views){display:none!important}header .bar{padding:0!important;min-height:0;height:0;overflow:visible}
+  header{background:transparent;border:0;box-shadow:none;position:static}
+  .pbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;border-radius:0;margin-inline:-1rem;border-inline:0;border-top:0;padding:.25rem .5rem;gap:.35rem;
+    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(.6rem);-webkit-backdrop-filter:blur(.6rem)}
+  .psel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto!important;gap:.3rem}
+  .psel .pin{grid-column:auto!important;min-height:0}
+  .psel .pin-l{display:none}
+  .pbar select,.pbar .pin{min-height:2rem;font-size:.85rem;padding-block:0}
+  .pbar .rnd{width:2rem;height:2rem}
+  .pagecol .hint{display:none}
+  main#main{padding-top:0}
+}
 </style>
 <script>
 (function(){
@@ -2655,6 +2671,8 @@ document.getElementById('updbtn').addEventListener('click',async function(){
   const row=document.createElement('div');row.className='mbtns';
   const mk=(id,icon,txt)=>{const b=document.createElement('button');b.type='button';b.innerHTML=icon+'<span>'+txt+'</span>';b.addEventListener('click',e=>{e.stopPropagation();const t=document.getElementById(id);if(t)t.click();if(id!=='themebtn'&&id!=='fontbtn')document.body.classList.remove('more')});return b};
   row.append(
+    mk('srchbtn','<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>','تلاش'),
+    mk('txtbtn','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>','متن / اسکین'),
     mk('fontbtn','<svg viewBox="0 0 24 24"><path d="M4 19l5-14 5 14M6 14h6M15 19l3-8 3 8M16 16h4"/></svg>','سائز'),
     mk('themebtn','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /></svg>','تھیم'),
     mk('ptoggle','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>','پینل'),
