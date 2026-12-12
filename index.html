@@ -1973,7 +1973,7 @@ function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return fals
 function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
   if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;if(S===RCS.easy&&x.length>=3&&y.length>=3&&rcLev(x,y)<=1)return true}
-  if(L<=2)return a===b||(a.length===b.length&&rcLev(a,b)<=1&&a[0]===b[0]);return rcLev(a,b)<=Math.max(1,Math.floor(L*S.f))}
+  if(L<=2)return a===b;return rcLev(a,b)<=Math.max(1,Math.floor(L*S.f))}
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
@@ -2087,6 +2087,8 @@ const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','ب�
 function rcApply(toks){RC.hold=false;
   RC.heard=toks.slice(-12).map(x=>x.t).join(' ');
   let pos=RC.start,bad=null,noise=0,pend=null;const W=RC.words;
+  /* بسم اللہ / اعوذ باللہ said before starting: skip it (unless the ayah itself starts with it) */
+  if(pos===RC.start){let i0=0;while(i0<toks.length){const n=rcN(toks[i0].t);if(!RCPRE.includes(n)||n===W[pos].n)break;i0++}if(i0)toks=toks.slice(i0)}
   let rp=-1;const okT=(t,x)=>t&&[t.t,...(t.alt||[])].some(c=>rcEq(c,x));
   for(let i=0;i<toks.length&&pos<W.length;i++){const k=toks[i],cand=[k.t,...(k.alt||[])];if(!rcN(k.t))continue;const ok=x=>cand.some(c=>rcEq(c,x));
     /* reciter went back (repeated earlier words) — follow along silently until he reaches where he was */
