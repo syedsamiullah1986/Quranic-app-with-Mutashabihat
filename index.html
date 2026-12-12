@@ -2015,6 +2015,7 @@ async function mlStart(){
   rcDraw()}
 window.__mlTest=async url=>{const buf=await (await fetch(url)).arrayBuffer();const oc=new OfflineAudioContext(1,16000*60,16000);const ab=await oc.decodeAudioData(buf);const a=ab.getChannelData(0).slice(0,16000*25);mlWorker();
   if(!ML.ready)await new Promise(r=>{ML.after=r;mlLoad(r)});const t0=performance.now();return await new Promise(res=>{const h=e=>{if(e.data.type==='text'||e.data.type==='error'){ML.w.removeEventListener('message',h);res({...e.data,ms:Math.round(performance.now()-t0)})}};ML.w.addEventListener('message',h);ML.w.postMessage({type:'run',id:-1,audio:a})})};
+if(/[?&]mltest=/.test(location.search))setTimeout(async()=>{const u=decodeURIComponent(location.search.split('mltest=')[1]);const d=el('pre',{id:'mltest',style:'position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#000;white-space:pre-wrap;padding:8px;direction:rtl;font-size:18px'},'testing…');document.body.append(d);try{const r=await window.__mlTest(u);d.textContent=JSON.stringify(r)}catch(e){d.textContent='ERR '+e}},2500);
 function mlAudio(){const a=new Float32Array(ML.len);let o=0;for(const b of ML.buf){a.set(b,o);o+=b.length}return a}
 function mlTick(){if(!RC.run||ML.busy||ML.len<16000*0.8)return;
   const a=mlAudio();let e=0;for(let i=0;i<a.length;i+=4)e+=a[i]*a[i];e=Math.sqrt(e/(a.length/4));
