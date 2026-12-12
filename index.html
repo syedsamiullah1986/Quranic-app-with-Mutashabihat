@@ -2154,7 +2154,7 @@ function rcApply(toks){RC.hold=false;
 function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
   const fm=store.get('hz.failMode','beep');
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
-    if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE)RC.finN=RC.lastE.results.length;RC.flash=Date.now();rcDraw();return}
+    if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
   setTimeout(()=>{if(RC.auto!==tk)return;w?rcSay(w,()=>setTimeout(go,250)):go()},450)}
@@ -2186,19 +2186,22 @@ function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({lang
 function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
-  RC.finN=0;
+  RC.finN=0;RC.skipK=0;
   const tk=(R,arr)=>{const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
-  r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN)RC.finN=0;
+  r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
     const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
-    if(n>RC.finN){rcApply(fin);if(!RC.run||RC.err)return;
+    /* after a mistake, words already heard (up to the wrong one) are skipped — the very next word counts as the correction */
+    let k=RC.skipK||0;const dF=Math.min(k,fin.length),fin2=fin.slice(dF);k-=dF;const live2=live.slice(Math.min(k,live.length));
+    if(n>RC.finN){if(fin2.length)rcApply(fin2);if(!RC.run)return;
+      if(RC.err){if(live2.length)rcApply(fin2.concat(live2));return}
       if(RC.pos>=RC.words.length){RC.refeed=e;return}
-      if(RC.pend||RC.hold){if(live.length)rcApply(fin.concat(live));return} /* unsure word at the end — keep it open until the next words arrive */
-      RC.finN=n;RC.start=RC.pos}
-    if(live.length)rcApply(live)};
+      if(RC.pend||RC.hold){if(live2.length)rcApply(fin2.concat(live2));return} /* unsure word at the end — keep it open until the next words arrive */
+      RC.finN=n;RC.skipK=k;RC.start=RC.pos}
+    if(live2.length)rcApply(live2)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
-  r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
+  r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;RC.skipK=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
