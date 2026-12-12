@@ -1619,15 +1619,29 @@ function plNext(){let s=PL.s||1,a=PL.a+1;if(a>M.surah[s][1]){s++;a=1;if(s>114)re
 function plPrev(){let s=PL.s||1,a=PL.a-1;if(a<1){if(s===1)return;s--;a=M.surah[s][1]}plGo(s,a)}
 function plToggle(){if(PL.on){PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);plBar()}else if(PL.ts&&PL.au.currentTime>0&&!PL.au.ended){PL.au.play().then(()=>{PL.on=true;plTick();plBar()}).catch(plFail)}else plStart()}
 function plStop(){PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);if(PL.bar){PL.bar.remove();PL.bar=null}}
+const plFmt=t=>{t=Math.max(0,t|0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function plBar(){let b=PL.bar;if(!b){b=PL.bar=el('div',{class:'plbar',role:'region','aria-label':LL('تلاوت سنیں','Listen')});document.body.append(b)}
-  b.textContent='';
-  const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rid=+e.target.value;store.set('pl.rid',PL.rid);if(PL.s){const a=PL.a,s=PL.s;PL.ts=null;plGo(s,a)}}},PL_REC.map(([v,u,en])=>el('option',{value:String(v)},LL(u,en))));rs.value=String(PL.rid);
-  const sp=el('button',{class:'plsp',title:LL('رفتار','Speed'),onclick(){const i=(PL_SP.indexOf(PL.sp)+1)%PL_SP.length;PL.sp=PL_SP[i];store.set('pl.sp',PL.sp);PL.au.playbackRate=PL.sp;plBar()}},(EN?String(PL.sp):ar(String(PL.sp)))+'×');
-  const rp=el('button',{class:'plrep',title:LL('ہر آیت کتنی بار','Repeat each ayah'),onclick(){PL.rep=PL.rep>=5?1:PL.rep+1;store.set('pl.rep',PL.rep);plBar()}},'↻ '+(EN?String(PL.rep):ar(PL.rep)));
-  b.append(el('button',{class:'plx','aria-label':LL('بند کریں','Close'),onclick:plStop},'✕'),
-    el('div',{class:'plinfo'},PL.s?[el('b',{},SURAH_UR(PL.s)),' ',el('span',{},ar(PL.s)+':'+ar(PL.a))]:LL('تلاوت سنیں','Listen'),PL.loading?' …':''),
-    el('div',{class:'plctl'},el('button',{'aria-label':LL('پچھلی آیت','Previous ayah'),onclick:plPrev},'⏮'),el('button',{class:'plpp','aria-label':PL.on?LL('روکیں','Pause'):LL('چلائیں','Play'),onclick:plToggle},PL.on?'⏸':'▶'),el('button',{'aria-label':LL('اگلی آیت','Next ayah'),onclick:plNext},'⏭')),
-    rs,sp,rp)}
+  b.textContent='';const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
+  const menu=el('div',{class:'plmenu',hidden:true});
+  const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rid=+e.target.value;store.set('pl.rid',PL.rid);if(PL.s){const a=PL.a,s=PL.s;PL.ts=null;plGo(s,a)}else plBar()}},PL_REC.map(([v,u,en])=>el('option',{value:String(v)},LL(u,en))));rs.value=String(PL.rid);
+  menu.append(el('label',{},LL('قاری','Reciter'),rs));
+  const tot=PL.s?M.surah[PL.s][1]:0;
+  const title=el('div',{class:'pltitle'},el('b',{},LL(rec[1],rec[2])),' ',PL.s?el('span',{},`${SURAH_UR(PL.s)} (${ar(PL.a)}/${ar(tot)})`):'',PL.loading?' …':'');
+  const cur=el('span',{class:'pltime'},'0:00'),rem=el('span',{class:'pltime'},'-0:00');
+  const sl=el('input',{type:'range',class:'plseek',min:'0',max:'1000',value:'0','aria-label':LL('آگے پیچھے','Seek'),oninput(e){const d=PL.au.duration;if(d)PL.au.currentTime=d*e.target.value/1000;PL.cur=''}});
+  PL.ui={cur,rem,sl};
+  const sp=el('button',{class:'plsp',title:LL('رفتار','Speed'),onclick(){const i=(PL_SP.indexOf(PL.sp)+1)%PL_SP.length;PL.sp=PL_SP[i];store.set('pl.sp',PL.sp);PL.au.playbackRate=PL.sp;plBar()}},String(PL.sp)+'x');
+  const rp=el('button',{class:'plrep'+(PL.rep>1?' on':''),title:LL('ہر آیت کتنی بار','Repeat each ayah'),onclick(){PL.rep=PL.rep>=5?1:PL.rep+1;store.set('pl.rep',PL.rep);plBar()}},'🔁',PL.rep>1?el('small',{},String(PL.rep)):'');
+  b.append(
+    el('div',{class:'plrow'},el('button',{class:'plgear','aria-label':LL('ترتیبات','Settings'),onclick(){menu.hidden=!menu.hidden}},'⚙'),title,el('button',{class:'plx','aria-label':LL('بند کریں','Close'),onclick:plStop},'✕')),
+    menu,
+    el('div',{class:'plrow plprog'},cur,sl,rem),
+    el('div',{class:'plrow plctl'},rp,el('button',{'aria-label':LL('پچھلی آیت','Previous ayah'),onclick:plPrev},'⏮'),
+      el('button',{class:'plpp','aria-label':PL.on?LL('روکیں','Pause'):LL('چلائیں','Play'),onclick:plToggle},PL.on?'❚❚':'▶'),
+      el('button',{'aria-label':LL('اگلی آیت','Next ayah'),onclick:plNext},'⏭'),sp));
+  plProg()}
+function plProg(){const u=PL.ui;if(!u)return;const d=PL.au.duration||0,t=PL.au.currentTime||0;u.cur.textContent=plFmt(t);u.rem.textContent="-"+plFmt(d-t);if(d&&document.activeElement!==u.sl)u.sl.value=String(Math.round(t/d*1000))}
+PL.au.addEventListener('timeupdate',plProg);
 window.plStart=plStart;window.plOpen=()=>{if(view!=='read')setView('read');plBar();if(!PL.on)plStart()};
 /* ---------- zameema viewer ---------- */
 let zpage=null, zentry=null;
@@ -2909,6 +2923,39 @@ body:has(.plbar) #offbar,body:has(.rcfloat) #offbar{bottom:calc(10rem + env(safe
 .rcpage .rcw{cursor:pointer}
 
 .rcmore{display:block;margin:.6rem auto 1rem;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:.5rem 1.2rem;font:inherit;cursor:pointer}
+
+/* listen player — docked bottom panel */
+.plbar{position:fixed!important;z-index:36;left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:0!important;display:block!important;
+  background:#151817!important;color:#f3f3ef;border:0!important;border-radius:1.1rem 1.1rem 0 0!important;box-shadow:0 -8px 28px #0006!important;padding:.55rem .9rem calc(.6rem + env(safe-area-inset-bottom,0px))!important;backdrop-filter:none!important}
+@media (max-width:47.99em){.plbar{bottom:calc(4.1rem + env(safe-area-inset-bottom,0px))!important;padding-bottom:.6rem!important}}
+.plbar .plrow{display:flex;align-items:center;gap:.6rem}
+.plbar .pltitle{flex:1;min-width:0;text-align:center;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plbar .pltitle span{opacity:.75;font-size:.85em}
+.plbar button{background:transparent!important;border:0!important;color:#f3f3ef!important;min-width:2.4rem;height:2.4rem;font-size:1.15rem;cursor:pointer;border-radius:999px;padding:0 .4rem}
+.plbar .plgear,.plbar .plx{font-size:1.3rem}
+.plbar .plprog{margin:.35rem 0 .2rem}
+.plbar .pltime{font-variant-numeric:tabular-nums;font-size:.8rem;min-width:2.8rem;text-align:center;opacity:.85;direction:ltr}
+.plbar .plseek{flex:1;accent-color:#c0392b;height:1.4rem;direction:ltr}
+.plbar .plctl{justify-content:space-between;padding:0 .3rem}
+.plbar .plpp{width:3.6rem!important;height:3.6rem!important;background:#eeeeea!important;color:#1f8f3a!important;font-size:1.5rem!important;box-shadow:0 2px 10px #0006}
+.plbar .plsp{font-weight:700;font-size:1rem!important;direction:ltr}
+.plbar .plrep{opacity:.55;position:relative}.plbar .plrep.on{opacity:1}.plbar .plrep small{position:absolute;bottom:.1rem;right:.1rem;font-size:.65rem;background:#c0392b;border-radius:999px;padding:0 .3rem}
+.plbar .plmenu{background:#232726;border-radius:.8rem;padding:.5rem .7rem;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.6rem;font-size:.85rem}
+.plbar .plmenu[hidden]{display:none}
+.plbar .plmenu label{display:flex;align-items:center;gap:.5rem}
+.plbar .plmenu select{background:#151817;color:#f3f3ef;border:1px solid #3a403e;border-radius:.6rem;padding:.3rem .5rem;font:inherit}
+body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
+/* recite bar — same docked dark style */
+@media (max-width:47.99em){
+  .rcfloat{left:0!important;right:0!important;bottom:calc(4.1rem + env(safe-area-inset-bottom,0px))!important;background:#151817!important;color:#f3f3ef;border:0!important;border-radius:1.1rem 1.1rem 0 0!important;box-shadow:0 -8px 28px #0006!important;padding:.55rem .9rem .7rem!important;backdrop-filter:none!important}
+  .rcfloat .rcgear{background:transparent!important;color:#f3f3ef!important;border:1px solid #3a403e!important}
+  .rcfloat .rcsum{color:#cfd3cf!important}
+  .rcfloat .rcbtns{width:100%;justify-content:center;align-items:center}
+  .rcfloat .rcbtns button{background:#232726!important;color:#f3f3ef!important;border:0!important}
+  .rcfloat .rcbtns button.pri,.rcfloat .rcbtns button:first-child{background:#eeeeea!important;color:#1f8f3a!important;font-weight:700;min-height:3rem!important;padding:0 1.4rem!important;border-radius:999px!important;box-shadow:0 2px 10px #0006}
+  .rcfloat .rcstat{color:#e8e8e2!important;text-align:center}.rcfloat .rcstat.bad,.rcfloat .rcright b{color:#ff7a6b!important}
+  .rcfloat .rcdiag{color:#cfd3cf}
+}
 </style>
 <script>
 (function(){
