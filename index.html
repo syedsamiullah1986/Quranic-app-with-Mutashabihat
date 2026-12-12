@@ -1595,7 +1595,7 @@ PL.au.preload='auto';
 const p3=n=>String(n).padStart(3,'0');
 function plUrl(s,a){return `https://everyayah.com/data/${PL.rec}/${p3(s)}${p3(a)}.mp3`}
 function plShow(){const s=PL.s,a=PL.a,key=s+':'+a;
-  const n=pageOfWord(`${s}:${a}:1`);ensurePage(n).then(()=>{if(n!==page)go(n,false);selAyah=key;sel=null;draw();if(view==='read')try{renderPanel(true)}catch(e){}});
+  const n=pageOfWord(`${s}:${a}:1`);ensurePage(n).then(()=>{if(n!==page)go(n,false);selAyah=key;sel=null;const y=scrollY;draw();try{renderPanel()}catch(e){}requestAnimationFrame(()=>scrollTo(0,y))});
   plBar()}
 function plPlay(){const s=PL.s,a=PL.a;const au=PL.au;
   PL.bis=PL.bis&&a===1&&s!==1&&s!==9;au.src=PL.bis?plUrl(1,1):plUrl(s,a);
