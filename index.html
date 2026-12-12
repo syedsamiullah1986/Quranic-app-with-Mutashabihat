@@ -1944,7 +1944,7 @@ function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e)
 async function rcLoad(s,a,count=8){const n=M.surah[s][1];for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.loadedTo=Math.min(n,a+count-1)}
 function hzRec(box){
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
-  box.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا، غلطی پر بیپ۔','Recite from memory — correct words appear, a mistake beeps.')));
+  box.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا۔ غلطی پر بیپ اور صحیح لفظ سنایا جائے گا؛ درست کر کے آگے پڑھتے رہیں۔','Recite from memory — correct words appear. A mistake beeps and the correct word is recited; correct it and keep going.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
   if(!IS_WV)box.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('زیادہ درست · آف لائن · ایک بار ~۱۰۰ MB','more accurate · offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
   if(RC.eng==='ml'){const ms=el('select',{class:'rcsel',onchange(e){rcStop();ML.model=e.target.value;store.set('hz.mlModel',ML.model);ML.ready=false;ML.prog=null;ML.err=null;renderHifz()}},el('option',{value:'fast'},LL('تیز ماڈل','Fast model')),el('option',{value:'acc'},LL('زیادہ درست ماڈل (سست)','Accurate model (slower)')));ms.value=ML.model;box.append(el('div',{class:'rcbar'},ms))}
@@ -1965,12 +1965,13 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
     else btns.append(el('button',{class:'pri',onclick(){mlLoad()}},LL('⬇ قرآن ماڈل ڈاؤن لوڈ کریں (~۱۰۰ MB، صرف ایک بار)','⬇ Download Quran model (~100 MB, once)')));
     if(ML.err)btns.append(el('div',{class:'rcstat bad'},LL('ماڈل لوڈ نہیں ہو سکا: ','Could not load the model: ')+ML.err));
   }else
-  if(RC.run)btns.append(el('button',{class:'bad',onclick(){rcStop();rcDraw()}},LL('■ روکیں','■ Stop')));
+  if(RC.run||RC.wait){btns.append(el('button',{class:'bad',onclick(){rcStop();rcDraw()}},LL('■ روکیں','■ Stop')));
+    if(RC.err)btns.append(el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
   else if(RC.err){btns.append(el('button',{class:'pri',onclick(){RC.err=null;const w=RC.words[RC.pos];if(w)w.bad=false;rcStart()}},LL('↻ اسی لفظ سے دوبارہ','↻ Retry this word')),el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
   else btns.append(el('button',{class:'pri',onclick(){rcStart()}},RC.pos?LL('▶ جاری رکھیں','▶ Continue'):LL('▶ شروع','▶ Start')));
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint).length;
-  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔`,`Mistake — you said «${RC.err}».`):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
+  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
   if(RC.eng==='ml'&&RC.run){const lv=Math.min(100,Math.round((ML.lvl||0)*800));stat.append(el('div',{class:'rcdiag'},el('span',{class:'rclvl'},el('i',{style:`width:${lv}%`})),ML.mic?(ML.mic.ctx.state!=='running'?LL(' مائیک رکا ہوا ('+ML.mic.ctx.state+')',' mic paused ('+ML.mic.ctx.state+')'):LL(` مائیک چل رہا ہے · ${ar(ML.n||0)} بار جانچا`,` mic on · checked ${ML.n||0}×`)):LL(' مائیک شروع ہو رہا ہے…',' starting mic…')))}
@@ -2007,7 +2008,7 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
   RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run)cur.scrollIntoView({block:'nearest'})}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
-function rcStop(){RC.run=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
+function rcStop(){RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
@@ -2029,10 +2030,23 @@ function rcApply(toks){
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},700)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
-  if(bad){RC.err=bad;const w=W[pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcBeep();rcStop()}
+  if(RC.err&&pos>RC.start)RC.err=null; /* corrected — clear the red mark and carry on */
+  if(bad){rcFail(bad);return}
   else if(pos>=W.length&&RC.loadedTo>=M.surah[RC.s][1]){RC.done=true;rcStop()}
   rcDraw()}
-function rcFail(t){RC.err=t;const w=RC.words[RC.pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcBeep();rcStop();rcDraw()}
+/* mistake: beep, recite the correct word aloud, then listen again automatically from that word (no button needed) */
+function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
+  rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
+  const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
+  setTimeout(()=>{if(RC.auto!==tk)return;w?rcSay(w,()=>setTimeout(go,250)):go()},450)}
+function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
+  const p=n=>String(n).padStart(3,'0'),[s,a,k]=w.id.split(':'),url=`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(k)}.mp3`;
+  const tts=()=>{try{const u=new SpeechSynthesisUtterance(w.t);u.lang='ar-SA';u.rate=.75;u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){end()}};
+  const tag=()=>{try{const A=new Audio(url);A.onended=end;A.onerror=tts;A.play().catch(tts)}catch(e){tts()}};
+  const C=rcAC();if(!C)return tag();
+  const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
+    .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
+const RCWB=new Map();
 function rcStart(){rcUnlock();rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
