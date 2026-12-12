@@ -1932,7 +1932,15 @@ const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
 let RC={eng:IS_WV?'ml':store.get('hz.recEng',SRx?'web':'ml'),s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
-function rcBeep(){try{const C=new (window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=520;g.gain.value=.15;o.connect(g);g.connect(C.destination);o.start();setTimeout(()=>{o.frequency.value=380},140);setTimeout(()=>{o.stop();C.close()},320)}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+let RCAC=null;function rcAC(){try{if(!RCAC||RCAC.state==='closed')RCAC=new (window.AudioContext||window.webkitAudioContext)();if(RCAC.state!=='running')RCAC.resume();return RCAC}catch(e){return null}}
+function rcUnlock(){const C=rcAC();if(!C)return;try{const b=C.createBuffer(1,1,22050),s=C.createBufferSource();s.buffer=b;s.connect(C.destination);s.start(0)}catch(e){}}
+function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e){}
+  const C=rcAC();if(!C)return;try{const t0=C.currentTime+.01,out=C.createGain();out.gain.value=.9;out.connect(C.destination);
+  /* soft two-note "uh-oh" chime: sine + a little octave shimmer, smooth attack and decay (no harsh square wave) */
+  [[784,0,.22],[523.25,.17,.42]].forEach(([f,d,len])=>{const t=t0+d;
+    [[f,'sine',.32],[f*2,'sine',.06],[f*3,'triangle',.025]].forEach(([fr,ty,v])=>{const o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.setValueAtTime(fr,t);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+      o.connect(g);g.connect(out);o.start(t);o.stop(t+len+.03)})})}catch(e){}}
 async function rcLoad(s,a,count=8){const n=M.surah[s][1];for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.loadedTo=Math.min(n,a+count-1)}
 function hzRec(box){
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
@@ -1999,13 +2007,13 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
   RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run)cur.scrollIntoView({block:'nearest'})}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
-function rcStop(){RC.run=false;if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
+function rcStop(){RC.run=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
 function rcApply(toks){
   RC.heard=toks.slice(-12).map(x=>x.t).join(' ');
-  let pos=RC.start,bad=null,noise=0;const W=RC.words;
+  let pos=RC.start,bad=null,noise=0,pend=null;const W=RC.words;
   for(let i=0;i<toks.length&&pos<W.length;i++){const k=toks[i],cand=[k.t,...(k.alt||[])];if(!rcN(k.t))continue;const ok=x=>cand.some(c=>rcEq(c,x));
     if(ok(W[pos].n)){pos++;continue}
     if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
@@ -2016,12 +2024,16 @@ function rcApply(toks){
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
     let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
-    if(k.fin&&toks.slice(i+1,i+3).every(x=>x.fin)){bad=k.t;break}else break}
+    const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   RC.pos=pos;if(pos>=W.length-3&&RC.loadedTo<M.surah[RC.s][1]&&!RC.loading){RC.loading=true;rcLoad(RC.s,RC.loadedTo+1).then(()=>{RC.loading=false;rcDraw()})}
-  if(bad){RC.err=bad;const w=W[pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcStop();rcBeep()}
+  /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
+  if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},700)}}}
+  else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
+  if(bad){RC.err=bad;const w=W[pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcBeep();rcStop()}
   else if(pos>=W.length&&RC.loadedTo>=M.surah[RC.s][1]){RC.done=true;rcStop()}
   rcDraw()}
-function rcStart(){rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
+function rcFail(t){RC.err=t;const w=RC.words[RC.pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcBeep();rcStop();rcDraw()}
+function rcStart(){rcUnlock();rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
 function rcWeb(){
