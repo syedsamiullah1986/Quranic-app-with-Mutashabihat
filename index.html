@@ -2086,8 +2086,13 @@ function rcPages(){
     const f0=ids[0]||M.first[n]||'1:1:1',su=+f0.split(':')[0],jz=juzOf(f0);
     const tp=el('div',{class:'tpage rcpage',dir:'rtl'},el('div',{class:'thead'},el('span',{class:'ths'},M.surah[su][0],' ',el('b',{},ar(su))),el('span',{class:'thp'},ar(n-1)),el('span',{class:'thj'},JUZ_UR[jz-1]||'',' ',el('b',{},ar(jz)))),el('div',{class:'tmid'},el('div',{class:'tcol'},body)));
     wrap.append(tp)}
+  wrap.append(el('button',{class:'rcmore',onclick:async e=>{e.stopPropagation();const b=e.currentTarget;b.disabled=true;b.textContent='…';await rcMorePage();rcDraw()}},LL('⬇ اگلا صفحہ','⬇ Next page')));
   requestAnimationFrame(()=>wrap.querySelectorAll('.rcpage').forEach(fitText));
   return wrap}
+/* load ayat until one more mushaf page is on screen */
+async function rcMorePage(){if(RC.loading)return;RC.loading=true;const lastP=()=>{const l=RC.words.filter(w=>!w.opt).slice(-1)[0];return l?pageOfWord(l.id):0};
+  try{const lp=lastP();for(let n=0;n<40&&lastP()<lp+2;n++){const LS=RC.ls||RC.s;if(RC.loadedTo<M.surah[LS][1])await rcLoad(LS,RC.loadedTo+1,4);else if(LS<114)await rcLoad(LS+1,1,4);else break}}
+  finally{RC.loading=false}}
 /* tap a word on the recite page: start reciting from the beginning of that ayah */
 function rcFrom(id){const [s,a]=id.split(':').map(Number);const i=RC.words.findIndex(w=>w.s===s&&w.a===a&&!w.opt);
   if(i<0){rcStop();RC.s=s;RC.a=a;RC.words=[];RC.pos=0;RC.err=null;renderHifz();toast(LL(`${SURAH_UR(s)} ${ar(a)} سے — ▶ شروع دبائیں`,`From ${s}:${a} — press ▶ Start`));return}
@@ -2899,6 +2904,8 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 body:has(.plbar) #offbar,body:has(.rcfloat) #offbar{bottom:calc(10rem + env(safe-area-inset-bottom,0px))!important}
 
 .rcpage .rcw{cursor:pointer}
+
+.rcmore{display:block;margin:.6rem auto 1rem;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:.5rem 1.2rem;font:inherit;cursor:pointer}
 </style>
 <script>
 (function(){
