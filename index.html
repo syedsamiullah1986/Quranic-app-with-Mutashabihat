@@ -1916,7 +1916,7 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
     if(ML.err)btns.append(el('div',{class:'rcstat bad'},LL('ماڈل لوڈ نہیں ہو سکا: ','Could not load the model: ')+ML.err));
   }else
   if(RC.run)btns.append(el('button',{class:'bad',onclick(){rcStop();rcDraw()}},LL('■ روکیں','■ Stop')));
-  else if(RC.err){btns.append(el('button',{class:'pri',onclick(){RC.err=null;rcStart()}},LL('↻ اسی لفظ سے دوبارہ','↻ Retry this word')),el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
+  else if(RC.err){btns.append(el('button',{class:'pri',onclick(){RC.err=null;const w=RC.words[RC.pos];if(w)w.bad=false;rcStart()}},LL('↻ اسی لفظ سے دوبارہ','↻ Retry this word')),el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
   else btns.append(el('button',{class:'pri',onclick(){rcStart()}},RC.pos?LL('▶ جاری رکھیں','▶ Continue'):LL('▶ شروع','▶ Start')));
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint).length;
@@ -1940,7 +1940,7 @@ function rcApply(toks){
     if(i+1<toks.length&&(()=>{const x=rcN(k.t+toks[i+1].t),y=W[pos].n;return x===y||(y.length>=5&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})()){pos++;i++;continue}
     if(pos+1<W.length&&RCSKIP.has(W[pos].n)&&ok(W[pos+1].n)){pos+=2;continue}
     if(pos>0&&ok(W[pos-1].n))continue;
-    if(pos===RC.start&&i<4&&RC.start>=2&&[2,3].some(b=>RC.start-b>=0&&ok(W[RC.start-b].n)))continue;
+    if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
     let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
@@ -1951,12 +1951,14 @@ function rcApply(toks){
   rcDraw()}
 function rcStart(){rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
+  rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
+function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   r.onresult=e=>{const toks=[];for(let i=0;i<e.results.length;i++){const R=e.results[i];const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>toks.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))}
     rcApply(toks)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
   r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
-  try{r.start()}catch(e){RC.run=false}
+  try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
 const ML={w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
