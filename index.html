@@ -1609,7 +1609,7 @@ function plMark(a,w,ayChanged){const s=PL.s,id=`${s}:${a}:${w||1}`,n=pageOfWord(
   const apply=()=>{const y=scrollY;selAyah=s+':'+a;sel=w?id:null;if(n!==page)go(n,false);else draw();if(ayChanged)try{renderPanel()}catch(e){}
     requestAnimationFrame(()=>{scrollTo(0,y);const ws=document.querySelector(`.tframe .w[data-id="${id}"]`);if(ws){const r=ws.getBoundingClientRect(),H=innerHeight;if(r.top<H*.12||r.bottom>H*.7)scrollBy({top:r.top-H*.35,behavior:'smooth'})}})};
   if(view!=='read')return;ensurePage(n).then(apply)}
-PL.au.onended=async()=>{const s=PL.s+1;if(s>114){plStop();return}try{await plLoad(s);PL.a=1;PL.k=0;await PL.au.play()}catch(e){plFail()}};
+PL.au.onended=async()=>{const s=PL.s+1;if(s>114){plStop();return}try{await plLoad(s);PL.a=1;PL.k=0;PL.cur='';await PL.au.play();plBar()}catch(e){plFail()}};
 PL.au.onerror=()=>{if(PL.on)plFail()};
 function plFail(){PL.on=false;PL.loading=false;cancelAnimationFrame(PL.raf);plBar();toast(LL('آواز نہیں چل سکی — انٹرنیٹ چیک کریں','Could not play — check internet'))}
 async function plGo(s,a){try{PL.on=true;if(PL.key!==PL.rid+':'+s||!PL.ts)await plLoad(s);const v=PL.ts.find(x=>x.a===a)||PL.ts[0];PL.a=v.a;PL.k=0;PL.cur='';
