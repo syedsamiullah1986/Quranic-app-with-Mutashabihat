@@ -761,6 +761,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .hzrate .bad,.hzbtns .bad{border-color:#B33A3A;color:#B33A3A}.hzrate .ok,.hzbtns .ok{border-color:#2E7D4F;color:#2E7D4F}.hzbtns .pri{background:var(--accent);color:#fff;border-color:var(--accent)}
 .rcbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;margin:.4rem 0}.rcsel,.rcay{border:0.0625rem solid var(--line);border-radius:.6rem;padding:.35rem .5rem;background:var(--surface);color:var(--ink);font:inherit}.rcay{width:4.5rem}.rcshow{font-size:.9em;color:var(--muted)}
 .rcstat{min-height:1.6em;margin:.2rem 0 .4rem;font-weight:600}.rcstat.on{color:var(--accent)}.rcstat.bad{color:#B33A3A}
+.rcheard{font-weight:400;font-size:.85rem;color:var(--muted);margin-top:.2rem}.rcheard .ar{font-size:1.1rem}
 .rcarea{border:0.0625rem solid var(--line);border-radius:.9rem;background:var(--surface);padding:.8rem 1rem;max-height:60vh;overflow:auto}
 .rctext{font-family:"IndoPakQ","Noto Naskh Arabic",serif;font-size:1.7rem;line-height:2.3;direction:rtl;text-align:justify}
 .rcw{display:inline-block;margin:0 .12em;padding:0 .1em;border-radius:.3em;color:transparent;background:repeating-linear-gradient(90deg,var(--line) 0 .35em,transparent .35em .55em) bottom/100% 2px no-repeat;transition:color .2s}
@@ -1911,22 +1912,28 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint).length;
   stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔`,`Mistake — you said «${RC.err}».`):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
+  if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
   const p=el('div',{class:'rctext'+(RC.show?' faint':'')});
   RC.words.forEach((w,i)=>{p.append(el('span',{class:'rcw'+(i<RC.pos?(w.hint?' hint':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':'')},w.t));if(w.end)p.append(el('span',{class:'rcend'},'('+ar(w.a)+')'))});
   area.append(p);const c=p.querySelector('.cur,.err');if(c)c.scrollIntoView({block:'nearest'});
 }
 function rcStop(){RC.run=false;if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}}
-function rcStart(){rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;
+function rcStart(){rcStop();RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   r.onresult=e=>{const toks=[];for(let i=0;i<e.results.length;i++){const R=e.results[i];const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>toks.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))}
-    let pos=RC.start,bad=null;const W=RC.words;
+    RC.heard=toks.slice(-12).map(x=>x.t).join(' ');
+    let pos=RC.start,bad=null,noise=0;const W=RC.words;
+    const PRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
     for(let i=0;i<toks.length&&pos<W.length;i++){const k=toks[i],cand=[k.t,...k.alt];if(!rcN(k.t))continue;const ok=x=>cand.some(c=>rcEq(c,x));
       if(ok(W[pos].n)){pos++;continue}
       if(pos+1<W.length&&ok(W[pos].n+W[pos+1].n)){pos+=2;continue}
       if(i+1<toks.length&&rcEq(k.t+toks[i+1].t,W[pos].n)){pos++;i++;continue}
       if(pos+1<W.length&&RCSKIP.has(W[pos].n)&&ok(W[pos+1].n)){pos+=2;continue}
       if(pos>RC.start&&ok(W[pos-1].n))continue;
-      if(k.fin){bad=k.t;break}else break}
+      if(pos===RC.start&&PRE.includes(rcN(k.t)))continue;
+      let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...toks[j].alt].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
+      if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
+      if(k.fin&&(i+2<toks.length||i===toks.length-1)){bad=k.t;break}else break}
     RC.pos=pos;if(pos>=W.length-3&&RC.loadedTo<M.surah[RC.s][1]&&!RC.loading){RC.loading=true;rcLoad(RC.s,RC.loadedTo+1).then(()=>{RC.loading=false;rcDraw()})}
     if(bad){RC.err=bad;const w=W[pos];if(w){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}rcStop();rcBeep()}
     else if(pos>=W.length&&RC.loadedTo>=M.surah[RC.s][1]){RC.done=true;rcStop()}
