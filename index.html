@@ -2005,9 +2005,12 @@ const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
 let RC={eng:'web',s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
 let RCAC=null;function rcAC(){try{if(!RCAC||RCAC.state==='closed')RCAC=new (window.AudioContext||window.webkitAudioContext)();if(RCAC.state!=='running')RCAC.resume();return RCAC}catch(e){return null}}
-function rcUnlock(){const C=rcAC();if(!C)return;try{const b=C.createBuffer(1,1,22050),s=C.createBufferSource();s.buffer=b;s.connect(C.destination);s.start(0)}catch(e){}}
+const RC_SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+/* iPhone: audio may only start from a tap — unlock one <audio> element (used later for the spoken correction) and the beep context during the tap */
+function rcUnlockMedia(){try{if(!RC.sayAu){RC.sayAu=new Audio();RC.sayAu.playsInline=true;RC.sayAu.setAttribute('playsinline','')}const A=RC.sayAu;if(!A.src||A.src.startsWith('data:')){A.src=RC_SIL;const p=A.play();p&&p.then(()=>A.pause()).catch(()=>{})}}catch(e){}}
+function rcUnlock(){rcUnlockMedia();const C=rcAC();if(!C)return;try{C.resume&&C.resume()}catch(e){}try{const b=C.createBuffer(1,1,22050),s=C.createBufferSource();s.buffer=b;s.connect(C.destination);s.start(0)}catch(e){}}
 function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e){}
-  const C=rcAC();if(!C)return;try{const t0=C.currentTime+.01,out=C.createGain();out.gain.value=.9;out.connect(C.destination);
+  const C=rcAC();if(!C)return;try{if(C.state!=='running')C.resume()}catch(e){}try{const t0=C.currentTime+.01,out=C.createGain();out.gain.value=.9;out.connect(C.destination);
   /* soft two-note "uh-oh" chime: sine + a little octave shimmer, smooth attack and decay (no harsh square wave) */
   [[784,0,.22],[523.25,.17,.42]].forEach(([f,d,len])=>{const t=t0+d;
     [[f,'sine',.32],[f*2,'sine',.06],[f*3,'triangle',.025]].forEach(([fr,ty,v])=>{const o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.setValueAtTime(fr,t);
@@ -2195,7 +2198,7 @@ function rcSayJoined(ws,done,fallback){const s=ws[0].s;if(ws.some(w=>w.s!==s))ws
 function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
   const p=n=>String(n).padStart(3,'0'),[s,a,k]=w.id.split(':'),url=`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(k)}.mp3`;
   const tts=()=>{try{const u=new SpeechSynthesisUtterance(w.t);u.lang='ar-SA';u.rate=.75;u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){end()}};
-  const tag=()=>{try{const A=new Audio(url);A.onended=end;A.onerror=tts;A.play().catch(tts)}catch(e){tts()}};
+  const tag=()=>{try{const A=RC.sayAu||new Audio();A.onended=end;A.onerror=tts;A.src=url;A.play().catch(tts)}catch(e){tts()}};
   const C=rcAC();if(!C)return tag();
   const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
     .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
