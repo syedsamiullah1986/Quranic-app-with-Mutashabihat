@@ -761,6 +761,9 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .hzrate .bad,.hzbtns .bad{border-color:#B33A3A;color:#B33A3A}.hzrate .ok,.hzbtns .ok{border-color:#2E7D4F;color:#2E7D4F}.hzbtns .pri{background:var(--accent);color:#fff;border-color:var(--accent)}
 .rcengs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0}.rceng{border:0.0625rem solid var(--line);background:var(--surface);border-radius:.8rem;padding:.5rem;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;font:inherit}.rceng small{color:var(--muted);font-size:.75rem}.rceng.on{border:2px solid var(--accent)}
 .rcprog{position:relative;flex:1 1 100%;height:2.2rem;border-radius:999rem;background:var(--surface2);overflow:hidden;border:0.0625rem solid var(--line)}.rcprog>div{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 30%,transparent);transition:width .3s}.rcprog>span{position:relative;display:block;text-align:center;line-height:2.2rem;font-size:.85rem}
+.rcarea{padding:.4rem}.rcpages{display:grid;gap:.6rem}.rcpage .rcw{color:transparent;background:repeating-linear-gradient(90deg,var(--line) 0 .3em,transparent .3em .5em) bottom/100% 1px no-repeat;border-radius:.2em;padding:0;margin:0}
+.rcpages.faint .rcw{color:color-mix(in srgb,var(--ink) 20%,transparent)}.rcpage .rcw.pre{color:color-mix(in srgb,var(--ink) 45%,transparent);background:none}
+.rcpage .rcw.ok{color:var(--ink);background:none}.rcpage .rcw.hint{color:#c27c0e;background:none}.rcpage .rcw.cur{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}.rcpage .rcw.err{background-color:color-mix(in srgb,#B33A3A 22%,transparent)}.rcpages.faint .rcw.err{color:#B33A3A}
 .rcbar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;margin:.4rem 0}.rcsel,.rcay{border:0.0625rem solid var(--line);border-radius:.6rem;padding:.35rem .5rem;background:var(--surface);color:var(--ink);font:inherit}.rcay{width:4.5rem}.rcshow{font-size:.9em;color:var(--muted)}
 .rcstat{min-height:1.6em;margin:.2rem 0 .4rem;font-weight:600}.rcstat.on{color:var(--accent)}.rcstat.bad{color:#B33A3A}
 .rcheard{font-weight:400;font-size:.85rem;color:var(--muted);margin-top:.2rem}.rcheard .ar{font-size:1.1rem}
@@ -1907,9 +1910,9 @@ function hzRec(box){
   box.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
   box.append(btns,stat,area);RC.ui={btns,stat,area};
-  if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));rcLoad(RC.s,RC.a).then(rcDraw)}else rcDraw();
+  if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));RC.view=null;rcLoad(RC.s,RC.a).then(()=>{area.textContent='';rcDraw()})}else rcDraw();
 }
-function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {btns,stat,area}=RC.ui;btns.textContent='';area.textContent='';
+function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {btns,stat,area}=RC.ui;btns.textContent='';
   if(RC.eng==='ml'&&!ML.ready){
     if(ML.prog){const {loaded,total}=ML.prog,pc=total?Math.round(loaded*100/total):0;btns.append(el('div',{class:'rcprog'},el('div',{style:`width:${pc}%`}),el('span',{},total?LL(`قرآن ماڈل ڈاؤن لوڈ ہو رہا ہے… ${ar(pc)}٪ (${ar(Math.round(loaded/1048576))} / ${ar(Math.round(total/1048576))} MB)`,`Downloading Quran model… ${pc}% (${Math.round(loaded/1048576)} / ${Math.round(total/1048576)} MB)`):LL('ماڈل تیار ہو رہا ہے…','Preparing the model…'))))}
     else btns.append(el('button',{class:'pri',onclick(){mlLoad()}},LL('⬇ قرآن ماڈل ڈاؤن لوڈ کریں (~۱۰۰ MB، صرف ایک بار)','⬇ Download Quran model (~100 MB, once)')));
@@ -1923,10 +1926,37 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔`,`Mistake — you said «${RC.err}».`):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
-  const p=el('div',{class:'rctext'+(RC.show?' faint':'')});
-  RC.words.forEach((w,i)=>{p.append(el('span',{class:'rcw'+(i<RC.pos?(w.hint?' hint':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':'')},w.t));if(w.end)p.append(el('span',{class:'rcend'},'('+ar(w.a)+')'))});
-  area.append(p);const c=p.querySelector('.cur,.err');if(c)c.scrollIntoView({block:'nearest'});
+  const pv=rcPages();if(pv.parentNode!==area){area.textContent='';area.append(pv)}rcMark();
 }
+
+/* 15-line mushaf pages for the recite view; words are hidden until recited */
+function rcPages(){
+  const pgs=[...new Set(RC.words.map(w=>pageOfWord(w.id)))];const key=pgs.join(',')+'|'+RC.words[0]?.id;
+  if(RC.view&&RC.viewKey===key&&RC.view.isConnected)return RC.view;
+  const wrap=el('div',{class:'rcpages'});RC.viewKey=key;RC.view=wrap;RC.idx=new Map(RC.words.map((w,i)=>[w.id,i]));RC.spans=new Map();
+  for(const n of pgs){const P=D.pages[n];if(!P)continue;const ids=pageIds(n),idx=new Map(ids.map((x,i)=>[x,i]));
+    const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));const body=el('div',{class:'tframe'});const done=new Set();
+    for(const L of P.lines||[]){
+      if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''))));continue}
+      if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
+      const line=el('div',{class:'tl'});body.append(line);if(L.kind!=='text'||!L.first)continue;
+      const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
+      for(let i=a;i<=b;i++){const id=ids[i];if(done.has(id))continue;done.add(id);
+        const w=D.words[id];let t=(w&&(w[8]||w[0]))||'';let num=null;if(endA.has(id)){const mm=/[-]$/.exec(t);if(mm){num=mm[0];t=t.slice(0,-1).trimEnd()}}
+        const sp=el('span',{class:'w rcw'},t);line.append(sp);RC.spans.set(id,sp);
+        if(endA.has(id))line.append(num?el('span',{class:'am glyph'},num):el('span',{class:'am'},el('b',{},urDigits(id.split(':')[1]))))}
+      if(line.childElementCount<3)line.classList.add('short')}
+    const tp=el('div',{class:'tpage rcpage',dir:'rtl'},el('div',{class:'thead'},el('span',{},M.surah[(ids[0]||'1').split(':')[0]][0]),el('span',{class:'thp'},ar(n-1)),el('span',{})),body);
+    wrap.append(tp)}
+  requestAnimationFrame(()=>wrap.querySelectorAll('.rcpage').forEach(fitText));
+  return wrap}
+function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.words[0].id):0;let cur=null;
+  for(const [id,sp] of RC.spans){const i=RC.idx.get(id);let c='w rcw';
+    if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':''}
+    else{const w=RC.words[i];c+=i<RC.pos?(w.hint?' hint':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':''}
+    if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
+  RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run)cur.scrollIntoView({block:'nearest'})}
+function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
 function rcStop(){RC.run=false;if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
