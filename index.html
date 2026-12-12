@@ -2178,7 +2178,19 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
-  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};ws.length?nx(0):go()},450)}
+  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,250)},()=>nx(0))},450)}
+/* say 2–3 words joined, as recited: cut the span out of the surah recitation (quran.com word timings) */
+const RCT={};
+async function rcTimings(s){const rid=(typeof PL!=='undefined'&&PL.rid)||2,key=rid+':'+s;if(RCT[key])return RCT[key];
+  const r=await fetch(`https://api.quran.com/api/v4/chapter_recitations/${rid}/${s}?segments=true`);if(!r.ok)throw 0;const f=(await r.json()).audio_file;
+  const m={};for(const t of f.timestamps){const a=+t.verse_key.split(':')[1];for(const g of (t.segments||[]))if(g.length>=3)m[a+':'+g[0]]=[g[1]/1000,g[2]/1000]}
+  return RCT[key]={url:f.audio_url,m}}
+function rcSayJoined(ws,done,fallback){const s=ws[0].s;if(ws.some(w=>w.s!==s))ws=ws.filter(w=>w.s===s);
+  rcTimings(s).then(T=>{const k=w=>{const p=w.id.split(':');return T.m[p[1]+':'+p[2]]};const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
+    const au=RC.sayAu||(RC.sayAu=new Audio());au.src=T.url;let fin=false;const end=()=>{if(fin)return;fin=true;au.pause();clearInterval(iv);clearTimeout(to);done&&done()};
+    const iv=setInterval(()=>{if(au.currentTime>=b[1]+.08)end()},40);const to=setTimeout(end,(b[1]-a[0])*1000+6000);
+    au.onerror=end;const go=()=>{au.currentTime=Math.max(0,a[0]-.05);au.play().catch(end)};if(au.readyState>=1)go();else au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()}})
+   .catch(()=>fallback&&fallback())}
 function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
   const p=n=>String(n).padStart(3,'0'),[s,a,k]=w.id.split(':'),url=`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(k)}.mp3`;
   const tts=()=>{try{const u=new SpeechSynthesisUtterance(w.t);u.lang='ar-SA';u.rate=.75;u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){end()}};
