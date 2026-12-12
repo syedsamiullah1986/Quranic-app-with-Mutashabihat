@@ -2039,7 +2039,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   opt.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
    {const fm=store.get('hz.failMode','beep');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
-    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح لفظ سنائیں','Say the right word'))))}
+    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
@@ -2070,7 +2070,7 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint&&!w.opt).length;
   stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
-  if(RC.err&&RC.words[RC.pos])stat.append(el('div',{class:'rcright'},LL('صحیح لفظ: ','Correct word: '),el('b',{class:'ar'},RC.words[RC.pos].t)));
+  if(RC.err&&RC.words[RC.pos])stat.append(el('div',{class:'rcright'},LL('صحیح: ','Correct: '),el('b',{class:'ar'},RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt).map(x=>x.t).join(' '))));
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
   if(RC.eng==='ml'&&RC.run){const lv=Math.min(100,Math.round((ML.lvl||0)*800));stat.append(el('div',{class:'rcdiag'},el('span',{class:'rclvl'},el('i',{style:`width:${lv}%`})),ML.mic?(ML.mic.ctx.state!=='running'?LL(' مائیک رکا ہوا ('+ML.mic.ctx.state+')',' mic paused ('+ML.mic.ctx.state+')'):LL(` مائیک چل رہا ہے · ${ar(ML.n||0)} بار جانچا`,` mic on · checked ${ML.n||0}×`)):LL(' مائیک شروع ہو رہا ہے…',' starting mic…')))}
@@ -2136,10 +2136,12 @@ function rcApply(toks){RC.hold=false;
     if(W[pos].opt){if(ok(W[pos].n)){pos++;continue}let q=pos;while(q<W.length&&W[q].opt)q++;pos=q;if(pos>=W.length)break}
     if(ok(W[pos].n)){pos++;continue}
     /* wasl / joined words: «مِنْهُ اثْنَتَا» heard as «من حسن» — compare 1–3 heard words against 1–3 expected words joined together */
-    if(rcSens()!==RCS.strict){let jm=null;for(let wc=3;wc>=1&&!jm;wc--)for(let tc=1;tc<=3&&!jm;tc++){if(wc===1&&tc===1)continue;if(pos+wc>W.length||i+tc>toks.length)continue;
-        if(W.slice(pos,pos+wc).some(w=>w.opt))continue;const A=rcSk(toks.slice(i,i+tc).map(x=>rcN(x.t)).join('')),B=rcSk(W.slice(pos,pos+wc).map(w=>w.n).join(''));
-        if(A.length>=4&&B.length>=4&&rcLev(A,B)<=Math.max(1,Math.floor(Math.max(A.length,B.length)*(rcSens()===RCS.easy?.22:.15))))jm=[wc,tc]}
-      if(jm){pos+=jm[0];i+=jm[1]-1;continue}}
+    /* (at a restart / correction the reciter often goes back 1–3 words — allow the joined span to begin a little before the current word) */
+    if(rcSens()!==RCS.strict){let jm=null;const maxB=(pos===RC.start&&pos>0)?Math.min(3,pos):0;
+      for(let bk=0;bk<=maxB&&!jm;bk++)for(let wc=3+bk;wc>=1+bk&&!jm;wc--)for(let tc=1;tc<=4&&!jm;tc++){const p0=pos-bk;if(wc===1&&tc===1)continue;if(p0+wc>W.length||i+tc>toks.length)continue;
+        if(W.slice(p0,p0+wc).some(w=>w.opt))continue;const A=rcSk(toks.slice(i,i+tc).map(x=>rcN(x.t)).join('')),B=rcSk(W.slice(p0,p0+wc).map(w=>w.n).join(''));
+        if(A.length>=4&&B.length>=4&&A.slice(0,2)===B.slice(0,2)&&rcLev(A,B)<=Math.max(1,Math.floor(Math.max(A.length,B.length)*(rcSens()===RCS.easy?.22:.15))))jm=[p0+wc,tc]}
+      if(jm){pos=jm[0];i+=jm[1]-1;continue}}
     {let back=-1;const lim=Math.max(0,pos-60);for(let q=pos-1;q>=lim;q--){if(W[q].opt||!ok(W[q].n))continue;const nx=toks[i+1];if(!nx||(W[q+1]&&okT(nx,W[q+1].n))){back=q;break}}
       if(back>=0){const nx=toks[i+1];if(!nx){RC.hold=true;break}if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
     if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
@@ -2176,7 +2178,7 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
-  setTimeout(()=>{if(RC.auto!==tk)return;w?rcSay(w,()=>setTimeout(go,250)):go()},450)}
+  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};ws.length?nx(0):go()},450)}
 function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
   const p=n=>String(n).padStart(3,'0'),[s,a,k]=w.id.split(':'),url=`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(k)}.mp3`;
   const tts=()=>{try{const u=new SpeechSynthesisUtterance(w.t);u.lang='ar-SA';u.rate=.75;u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){end()}};
