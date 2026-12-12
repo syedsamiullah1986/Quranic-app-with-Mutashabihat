@@ -9,7 +9,9 @@ android {
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
         versionName "1." + (System.getenv("VERSION_CODE") ?: "1")
     }
-    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    def ks = file('release.keystore')
+    signingConfigs { if (ks.exists()) { stable { storeFile ks; storePassword System.getenv('KS_PASS'); keyAlias System.getenv('KS_ALIAS') ?: 'quran'; keyPassword System.getenv('KS_PASS') } } }
+    buildTypes { release { minifyEnabled false; signingConfig ks.exists() ? signingConfigs.stable : signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
