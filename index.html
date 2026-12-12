@@ -2068,7 +2068,9 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
 function rcPages(){
   const pgs=[...new Set(RC.words.filter(w=>!w.opt).map(w=>pageOfWord(w.id)))];const key=pgs.join(',')+'|'+RC.words[0]?.id+'|'+RC.words.length;
   if(RC.view&&RC.viewKey===key&&RC.view.isConnected)return RC.view;
-  const wrap=el('div',{class:'rcpages'});RC.viewKey=key;RC.view=wrap;RC.idx=new Map(RC.words.map((w,i)=>[w.id,i]));RC.spans=new Map();
+  const wrap=el('div',{class:'rcpages',title:LL('جس آیت سے سنانا ہو اس پر ٹیپ کریں','Tap the ayah to start reciting from')});
+  wrap.addEventListener('click',e=>{const sp=e.target.closest('.rcw');if(!sp)return;rcFrom(sp.dataset.id)});
+  RC.viewKey=key;RC.view=wrap;RC.idx=new Map(RC.words.map((w,i)=>[w.id,i]));RC.spans=new Map();
   for(const n of pgs){const P=D.pages[n];if(!P)continue;const ids=pageIds(n),idx=new Map(ids.map((x,i)=>[x,i]));
     const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));const body=el('div',{class:'tframe'});const done=new Set();
     for(const L of P.lines||[]){
@@ -2078,7 +2080,7 @@ function rcPages(){
       const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
       for(let i=a;i<=b;i++){const id=ids[i];if(done.has(id))continue;done.add(id);
         const w=D.words[id];let t=(w&&(w[8]||w[0]))||'';let num=null;if(endA.has(id)){const mm=/[-]$/.exec(t);if(mm){num=mm[0];t=t.slice(0,-1).trimEnd()}}
-        const sp=el('span',{class:'w rcw'},t);line.append(sp);RC.spans.set(id,sp);
+        const sp=el('span',{class:'w rcw','data-id':id},t);line.append(sp);RC.spans.set(id,sp);
         if(endA.has(id))line.append(num?el('span',{class:'am glyph'},num):el('span',{class:'am'},el('b',{},urDigits(id.split(':')[1]))))}
       if(line.childElementCount<3)line.classList.add('short')}
     const f0=ids[0]||M.first[n]||'1:1:1',su=+f0.split(':')[0],jz=juzOf(f0);
@@ -2086,6 +2088,11 @@ function rcPages(){
     wrap.append(tp)}
   requestAnimationFrame(()=>wrap.querySelectorAll('.rcpage').forEach(fitText));
   return wrap}
+/* tap a word on the recite page: start reciting from the beginning of that ayah */
+function rcFrom(id){const [s,a]=id.split(':').map(Number);const i=RC.words.findIndex(w=>w.s===s&&w.a===a&&!w.opt);
+  if(i<0){rcStop();RC.s=s;RC.a=a;RC.words=[];RC.pos=0;RC.err=null;renderHifz();toast(LL(`${SURAH_UR(s)} ${ar(a)} سے — ▶ شروع دبائیں`,`From ${s}:${a} — press ▶ Start`));return}
+  RC.words.forEach((w,k)=>{if(k>=i){w.bad=false;w.hint=false}});RC.pos=i;RC.err=null;RC.done=false;rcStart();
+  toast(LL(`${SURAH_UR(s)} آیت ${ar(a)} سے سنائیں`,`Recite from ${s}:${a}`))}
 function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.words[0].id):0;let cur=null;
   for(const [id,sp] of RC.spans){const i=RC.idx.get(id);let c='w rcw';
     if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':''}
@@ -2890,6 +2897,8 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 .plbar .plsp{font-size:.82rem;min-width:2.8rem}
 
 body:has(.plbar) #offbar,body:has(.rcfloat) #offbar{bottom:calc(10rem + env(safe-area-inset-bottom,0px))!important}
+
+.rcpage .rcw{cursor:pointer}
 </style>
 <script>
 (function(){
