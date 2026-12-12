@@ -2012,6 +2012,8 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   const showB=el('label',{class:'rcshow'},(()=>{const c=el('input',{type:'checkbox',onchange(e){RC.show=e.target.checked;store.set('hz.recShow',RC.show);rcDraw()}});c.checked=RC.show;return c})(),LL(' متن ہلکا دکھائیں',' show text faintly'));
   opt.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
+   {const fm=store.get('hz.failMode','beep');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
+    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح لفظ سنائیں','Say the right word'))))}
    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
@@ -2119,6 +2121,9 @@ function rcApply(toks){RC.hold=false;
   rcDraw()}
 /* mistake: beep, recite the correct word aloud, then listen again automatically from that word (no button needed) */
 function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
+  const fm=store.get('hz.failMode','beep');
+  if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
+    if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE)RC.finN=RC.lastE.results.length;RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
   setTimeout(()=>{if(RC.auto!==tk)return;w?rcSay(w,()=>setTimeout(go,250)):go()},450)}
@@ -2152,7 +2157,7 @@ function rcWeb(){
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
   RC.finN=0;
   const tk=(R,arr)=>{const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
-  r.onresult=e=>{if(e.results.length<RC.finN)RC.finN=0;
+  r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN)RC.finN=0;
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
     const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
