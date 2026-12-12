@@ -1963,9 +1963,15 @@ if(window.QA&&!window.SpeechRecognition&&!window.webkitSpeechRecognition){try{if
     else if(m.type==='end'){NSR.cur=null;r.onend&&r.onend()}};
   window.webkitSpeechRecognition=NSR;window.__NATIVE_SR=1}}catch(e){}}
 const SRx=window.SpeechRecognition||window.webkitSpeechRecognition;
-const rcN=t=>(t||'').replace(/[-]/g,'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآاٰ]/g,'').replace(/[ىیي]/g,'ي').replace(/ة/g,'ه').replace(/[ؤئء]/g,'').replace(/[^ء-ي]/g,'');
+const rcN=t=>(t||'').replace(/[-]/g,'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآاٰ]/g,'').replace(/[ىیي]/g,'ي').replace(/ة/g,'ه').replace(/[ؤئء]/g,'').replace(/[^ء-ي]/g,'').replace(/(.)\1+/g,'$1');
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
-function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const L=Math.max(a.length,b.length);if(L<=2)return a===b||(a.length===b.length&&rcLev(a,b)<=1&&L===2&&a[0]===b[0]);return rcLev(a,b)<=Math.max(1,Math.floor(L*0.34))}
+const RCS={easy:{f:.45,pend:1600,noise:3},normal:{f:.34,pend:900,noise:2},strict:{f:.25,pend:700,noise:1}};
+const rcSens=()=>RCS[store.get('hz.sens','easy')]||RCS.easy;
+const rcSk=x=>x.replace(/(?!^)[وي]/g,'').replace(/ه$/,'').replace(/^ال/,'');
+function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
+  if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
+  if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;if(S===RCS.easy&&x.length>=3&&y.length>=3&&rcLev(x,y)<=1)return true}
+  if(L<=2)return a===b||(a.length===b.length&&rcLev(a,b)<=1&&a[0]===b[0]);return rcLev(a,b)<=Math.max(1,Math.floor(L*S.f))}
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
@@ -2003,6 +2009,8 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   const ay=el('input',{class:'rcay',type:'number',min:1,max:M.surah[RC.s][1],value:RC.a,onchange(e){rcStop();RC.a=Math.max(1,Math.min(M.surah[RC.s][1],+e.target.value||1));renderHifz()}});
   const showB=el('label',{class:'rcshow'},(()=>{const c=el('input',{type:'checkbox',onchange(e){RC.show=e.target.checked;store.set('hz.recShow',RC.show);rcDraw()}});c.checked=RC.show;return c})(),LL(' متن ہلکا دکھائیں',' show text faintly'));
   opt.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
+  {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
+   opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
   box.append(btns,stat,area);RC.ui={btns,stat,area};
@@ -2091,14 +2099,14 @@ function rcApply(toks){
     if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
     if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
-    let ahead=-1;for(let j=i+1;j<=i+2&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
-    if(ahead>0&&noise<2){noise++;i=ahead-1;continue}
+    let ahead=-1;for(let j=i+1;j<=i+rcSens().noise&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
+    if(ahead>0&&noise<rcSens().noise){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
   if(RC.run&&pos<RC.pos&&RC.pos>RC.start){pos=RC.pos;bad=null;pend=null}
   RC.pos=pos;const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
-  if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},700)}}}
+  if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
   if(RC.err&&pos>RC.start)RC.err=null; /* corrected — clear the red mark and carry on */
   if(bad){rcFail(bad);return}
@@ -2842,6 +2850,8 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 .plfrom{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:.2rem .7rem;font:inherit;font-size:.85rem;cursor:pointer;margin-inline:.4rem}
 
 @media (max-width:47.99em){#offbar{bottom:calc(4.7rem + env(safe-area-inset-bottom,0px))!important;pointer-events:none;font-size:12px!important;padding:5px 10px!important;left:20%!important;right:20%!important}}
+
+.rcsens{display:flex;flex-direction:column;gap:.3rem;margin:.5rem 0;font-size:.85rem}.rcsens .rcengs{display:flex;gap:.3rem;flex-wrap:wrap}.rcsens .rceng{flex:1 1 auto;padding:.45rem .6rem}
 </style>
 <script>
 (function(){
