@@ -1917,8 +1917,9 @@ function hzRec(box){
   box.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا، غلطی پر بیپ۔','Recite from memory — correct words appear, a mistake beeps.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
   if(!IS_WV)box.append(el('div',{class:'rcengs'},engB('ml','قرآن ماڈل','Quran model',LL('زیادہ درست · آف لائن · ایک بار ~۱۰۰ MB','more accurate · offline · ~100 MB once')),engB('web','براؤزر کی آواز','Browser voice',LL('انٹرنیٹ ضروری · فوری','needs internet · instant'))));
+  if(RC.eng==='ml'){const ms=el('select',{class:'rcsel',onchange(e){rcStop();ML.model=e.target.value;store.set('hz.mlModel',ML.model);ML.ready=false;ML.prog=null;ML.err=null;renderHifz()}},el('option',{value:'fast'},LL('تیز ماڈل','Fast model')),el('option',{value:'acc'},LL('زیادہ درست ماڈل (سست)','Accurate model (slower)')));ms.value=ML.model;box.append(el('div',{class:'rcbar'},ms))}
   if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ اوپر «قرآن ماڈل» منتخب کریں۔','This browser has no speech recognition. Choose “Quran model” above.')));return}
-  if(RC.eng==='ml'&&!ML.ready&&store.get('hz.mlOK',false)&&!ML.prog)mlLoad();
+  if(RC.eng==='ml'&&!ML.ready&&store.get('hz.mlOK.'+ML.model,false)&&!ML.prog)mlLoad();
   const sel=el('select',{class:'rcsel',onchange(e){rcStop();RC.s=+e.target.value;RC.a=1;renderHifz()}});
   for(let s=1;s<=114;s++)sel.append(el('option',{value:s},`${ar(s)}. ${SURAH_UR(s)}`));sel.value=String(RC.s);
   const ay=el('input',{class:'rcay',type:'number',min:1,max:M.surah[RC.s][1],value:RC.a,onchange(e){rcStop();RC.a=Math.max(1,Math.min(M.surah[RC.s][1],+e.target.value||1));renderHifz()}});
@@ -2009,15 +2010,15 @@ function rcWeb(){
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
-const ML={w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
-function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=3',{type:'module'});
+const ML={model:store.get('hz.mlModel','fast'),w:null,ready:false,busy:false,prog:null,err:null,mic:null,buf:[],len:0,timer:null,id:0,silent:0};
+function mlWorker(){if(ML.w)return ML.w;ML.w=new Worker('asr.js?v=4',{type:'module'});
   ML.w.onmessage=e=>{const m=e.data;
     if(m.type==='progress'){ML.prog=m;rcDraw()}
-    else if(m.type==='ready'){ML.ready=true;ML.prog=null;store.set('hz.mlOK',true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}
+    else if(m.type==='ready'){ML.ready=true;ML.thr=m.threads;ML.prog=null;store.set('hz.mlOK.'+ML.model,true);rcDraw();if(ML.after){const f=ML.after;ML.after=null;f()}}
     else if(m.type==='error'){ML.busy=false;ML.err=m.message;ML.prog=null;rcDraw()}
     else if(m.type==='text'){ML.busy=false;ML.n=(ML.n||0)+1;mlText(m.text,m.id)}};
   ML.w.onerror=e=>{ML.err=String(e.message||'worker error')+(e.filename?' @'+e.filename+':'+e.lineno:'');ML.prog=null;rcDraw()};return ML.w}
-function mlLoad(then){ML.err=null;ML.after=then||null;ML.prog={loaded:0,total:0};mlWorker().postMessage({type:'load'});rcDraw()}
+function mlLoad(then){ML.err=null;ML.after=then||null;ML.prog={loaded:0,total:0};mlWorker().postMessage({type:'load',model:ML.model});rcDraw()}
 async function mlStart(){ML.err=null;
   if(!ML.ready){RC.run=false;mlLoad(()=>rcStart());return}
   try{
@@ -2031,21 +2032,21 @@ async function mlStart(){ML.err=null;
     ML.timer=setInterval(()=>{mlTick();if(RC.ui)rcDraw()},900);
   }catch(e){RC.run=false;ML.err=LL('مائیکروفون نہیں کھل سکا: ','Could not open the microphone: ')+(e&&e.name||e);rcDraw();return}
   rcDraw()}
-window.__mlTest=async url=>{const buf=await (await fetch(url)).arrayBuffer();const oc=new OfflineAudioContext(1,16000*60,16000);const ab=await oc.decodeAudioData(buf);const a=ab.getChannelData(0).slice(0,16000*25);mlWorker();
-  if(!ML.ready)await new Promise(r=>{ML.after=r;mlLoad(r)});const t0=performance.now();return await new Promise(res=>{const h=e=>{if(e.data.type==='text'||e.data.type==='error'){ML.w.removeEventListener('message',h);res({...e.data,ms:Math.round(performance.now()-t0)})}};ML.w.addEventListener('message',h);ML.w.postMessage({type:'run',id:-1,audio:a})})};
+window.__mlTest=async url=>{console.log('coi',self.crossOriginIsolated);const buf=await (await fetch(url)).arrayBuffer();const oc=new OfflineAudioContext(1,16000*60,16000);const ab=await oc.decodeAudioData(buf);const a=ab.getChannelData(0).slice(0,16000*25);mlWorker();
+  if(!ML.ready)await new Promise(r=>{ML.after=r;mlLoad(r)});const t0=performance.now();return await new Promise(res=>{const h=e=>{if(e.data.type==='text'||e.data.type==='error'){ML.w.removeEventListener('message',h);res({...e.data,ms:Math.round(performance.now()-t0)})}};ML.w.addEventListener('message',h);ML.w.postMessage({type:'run',id:-1,audio:a,model:ML.model})})};
 if(/[?&]mltest=/.test(location.search))setTimeout(async()=>{const u=decodeURIComponent(location.search.split('mltest=')[1]);const d=el('pre',{id:'mltest',style:'position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#000;white-space:pre-wrap;padding:8px;direction:rtl;font-size:18px'},'testing…');document.body.append(d);try{const r=await window.__mlTest(u);d.textContent=JSON.stringify(r)}catch(e){d.textContent='ERR '+e}},2500);
 function mlAudio(){const a=new Float32Array(ML.len);let o=0;for(const b of ML.buf){a.set(b,o);o+=b.length}return a}
-function mlTick(){if(!RC.run||ML.busy||ML.len<16000*0.8)return;
+function mlTick(){if(!RC.run||ML.busy||ML.len<16000*0.8)return;if(ML.lastLen&&ML.len-ML.lastLen<16000*0.5&&!(ML.silent>16000*0.7&&!ML.sentSil))return;ML.lastLen=ML.len;ML.sentSil=ML.silent>16000*0.7;
   const a=mlAudio();let e=0;for(let i=0;i<a.length;i+=4)e+=a[i]*a[i];e=Math.sqrt(e/(a.length/4));
   if(e<0.008&&ML.len>16000*2){ML.buf=[];ML.len=0;return}
-  ML.busy=true;ML.endSil=ML.silent>16000*0.7;ML.id++;ML.w.postMessage({type:'run',id:ML.id,audio:a},[a.buffer])}
+  ML.busy=true;ML.endSil=ML.silent>16000*0.7;ML.id++;ML.w.postMessage({type:'run',id:ML.id,audio:a,model:ML.model},[a.buffer])}
 function mlText(text,id){if(!RC.run)return;
   const words=(text||'').trim().split(/\s+/).filter(w=>rcN(w));
   const toks=words.map((t,i)=>({t,fin:ML.endSil||i<words.length-1}));
   rcApply(toks);
   if(!RC.run)return;
   /* keep the window short: after ~7 s, keep only the last 1.5 s and continue from the matched word */
-  if(ML.len>16000*7||(ML.endSil&&ML.len>16000*2)){const keep=ML.endSil?0:16000*1.5;const a=mlAudio();const t=a.slice(Math.max(0,a.length-keep));ML.buf=t.length?[t]:[];ML.len=t.length;RC.start=RC.pos}}
+  if(ML.len>16000*6||(ML.endSil&&ML.len>16000*2)){const keep=ML.endSil?0:16000*1.5;const a=mlAudio();const t=a.slice(Math.max(0,a.length-keep));ML.buf=t.length?[t]:[];ML.len=t.length;ML.lastLen=0;RC.start=RC.pos}}
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set')hzTab='set';
