@@ -1965,9 +1965,11 @@ if(window.QA&&!window.SpeechRecognition&&!window.webkitSpeechRecognition){try{if
 const SRx=window.SpeechRecognition||window.webkitSpeechRecognition;
 const rcN=t=>(t||'').replace(/[-]/g,'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآاٰ]/g,'').replace(/[ىیي]/g,'ي').replace(/ة/g,'ه').replace(/[ؤئء]/g,'').replace(/[^ء-ي]/g,'').replace(/(.)\1+/g,'$1');
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
-const RCS={easy:{f:.45,pend:1600,noise:3},normal:{f:.34,pend:900,noise:2},strict:{f:.25,pend:700,noise:1}};
+const RCS={easy:{f:.45,pend:1600,noise:3,sub:1},normal:{f:.34,pend:900,noise:2,sub:2},strict:{f:.25,pend:700,noise:1,sub:0}};
 const rcSens=()=>RCS[store.get('hz.sens','easy')]||RCS.easy;
-const rcSk=x=>x.replace(/(?!^)[وي]/g,'').replace(/ه$/,'').replace(/^ال/,'');
+const rcSk=x=>x.replace(/^ال/,'').replace(/(?!^)[وي]/g,'').replace(/[ذزظ]/g,'ز').replace(/[ثسص]/g,'س').replace(/[تط]/g,'ت').replace(/[دض]/g,'د').replace(/[هحخ]/g,'ه').replace(/[قك]/g,'ك').replace(/ع/g,'').replace(/(?!^)[هن]$/,'');
+function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return false;const vs=[r];if(nx&&r.length>2&&r.endsWith(nx[0]))vs.push(r.slice(0,-1)); /* idgham: next word's first letter heard at the end */
+  return vs.some(v=>{const a=rcSk(v);if(!a)return false;const d=rcLev(a,b),L=Math.max(a.length,b.length);return d<=(L<=4?1:Math.ceil(L*.3))})}
 function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
   if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;if(S===RCS.easy&&x.length>=3&&y.length>=3&&rcLev(x,y)<=1)return true}
@@ -2074,13 +2076,13 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
     if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':''}
     else{const w=RC.words[i];c+=i<RC.pos?(w.hint?' hint':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':''}
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
-  RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run)cur.scrollIntoView({block:'nearest'})}
+  RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run){const r=cur.getBoundingClientRect(),H=innerHeight;if(r.top<H*.18||r.bottom>H*.55)scrollBy({top:r.top-H*.35,behavior:'smooth'})}}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
 function rcStop(){RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
-function rcApply(toks){
+function rcApply(toks){RC.hold=false;
   RC.heard=toks.slice(-12).map(x=>x.t).join(' ');
   let pos=RC.start,bad=null,noise=0,pend=null;const W=RC.words;
   let rp=-1;const okT=(t,x)=>t&&[t.t,...(t.alt||[])].some(c=>rcEq(c,x));
@@ -2091,7 +2093,7 @@ function rcApply(toks){
     if(W[pos].opt){if(ok(W[pos].n)){pos++;continue}let q=pos;while(q<W.length&&W[q].opt)q++;pos=q;if(pos>=W.length)break}
     if(ok(W[pos].n)){pos++;continue}
     {let back=-1;const lim=Math.max(0,pos-60);for(let q=pos-1;q>=lim;q--){if(W[q].opt||!ok(W[q].n))continue;const nx=toks[i+1];if(!nx||(W[q+1]&&okT(nx,W[q+1].n))){back=q;break}}
-      if(back>=0){const nx=toks[i+1];if(!nx){if(!k.fin)break;continue}if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
+      if(back>=0){const nx=toks[i+1];if(!nx){RC.hold=true;break}if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
     if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
     if(i+1<toks.length&&(()=>{const x=rcN(k.t+toks[i+1].t),y=W[pos].n;return x===y||(y.length>=5&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})()){pos++;i++;continue}
     if(pos+1<W.length&&RCSKIP.has(W[pos].n)&&ok(W[pos+1].n)){pos+=2;continue}
@@ -2099,6 +2101,9 @@ function rcApply(toks){
     if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
     if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
+    /* tajweed (idgham, ikhfa, madd) often makes the recogniser mishear one word: if the next word(s) line up, accept it */
+    {const sb=rcSens().sub;if(sb){let c=0;for(let j=1;j<=sb;j++){const t2=toks[i+j],w2=W[pos+j];if(t2&&w2&&okT(t2,w2.n))c++;else break}if(c===sb&&cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))){pos++;continue}
+      if(!toks[i+1]){pend=cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))?null:{pos,t:rcN(k.t)};RC.hold=!pend;break}}}
     let ahead=-1;for(let j=i+1;j<=i+rcSens().noise&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<rcSens().noise){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
@@ -2150,8 +2155,11 @@ function rcWeb(){
   r.onresult=e=>{if(e.results.length<RC.finN)RC.finN=0;
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
-    if(n>RC.finN){rcApply(fin);if(!RC.run||RC.err)return;if(RC.pos<RC.words.length){RC.finN=n;RC.start=RC.pos}else{RC.refeed=e;return}}
     const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
+    if(n>RC.finN){rcApply(fin);if(!RC.run||RC.err)return;
+      if(RC.pos>=RC.words.length){RC.refeed=e;return}
+      if(RC.pend||RC.hold){if(live.length)rcApply(fin.concat(live));return} /* unsure word at the end — keep it open until the next words arrive */
+      RC.finN=n;RC.start=RC.pos}
     if(live.length)rcApply(live)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
   r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
