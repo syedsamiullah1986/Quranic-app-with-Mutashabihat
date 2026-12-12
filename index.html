@@ -2028,7 +2028,7 @@ function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   r.onresult=e=>{const toks=[];for(let i=0;i<e.results.length;i++){const R=e.results[i];const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>toks.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))}
     rcApply(toks)};
-  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
   r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
