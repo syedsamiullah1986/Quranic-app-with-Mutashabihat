@@ -1002,7 +1002,7 @@ function buildText(tp){
   const side=pos=>{const L=notes.filter(N=>N.pos===pos);return el('div',{class:'tn tn-'+pos},L.map(N=>el('div',{class:'tni','data-n':String(N.n)},N.text)))};
   const body=el('div',{class:'tframe'});const done=new Set();
   for(const L of P.lines||[]){
-    if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''))));continue}
+    if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
     if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
     const line=el('div',{class:'tl'});body.append(line);
     if(L.kind!=='text'||!L.first)continue;
@@ -1467,6 +1467,9 @@ const AMK={jar:'حروفِ جارّہ',inna:'حروفِ مشبّہ بالفعل 
 const EFF={jar:'jarr',idafa:'jarr',inna:'nasb',nida:'nasb',illa:'nasb',nasb:'nasb',jazm:'jazm',naq:'nasb',muq:'nasb',madh:'raf'};
 const NAQ=['كان','صار','أصبح','أمسى','أضحى','ظل','بات','زال','برح','فتئ','انفك','دام','ليس'],MUQ=['عسى','كاد','كرب','أوشك'],MADH=['نعم','بئس','ساء','حبذا'];
 const strip=t=>(t||'').replace(/[ً-ٰٟۖ-ۭ]/g,'').replace(/[ٱإأآ]/g,'ا');
+const SRUKU=[1, 40, 20, 24, 16, 20, 24, 10, 16, 11, 10, 12, 6, 7, 6, 16, 12, 12, 6, 8, 7, 10, 6, 9, 6, 11, 7, 9, 7, 6, 4, 3, 9, 6, 5, 5, 5, 5, 8, 9, 6, 5, 7, 3, 4, 4, 4, 4, 2, 3, 3, 2, 3, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],SMED=new Set([2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110]);
+/* surah heading info: مکیہ/مدنیہ (Tanzil metadata), number of ayat, ruku (Indo-Pak mushaf, 558) */
+function surahInfo(n){const S=M.surah[String(n)];if(!S)return '';return LL(`${SMED.has(+n)?'مدنیہ':'مکیہ'} · آیات ${ar(S[1])} · رکوع ${ar(SRUKU[n-1])}`,`${SMED.has(+n)?'Madani':'Makki'} · ${S[1]} ayat · ${SRUKU[n-1]} ruku`)}
 function segsOf(lbl){return lbl.split(' + ').map(p=>{const m=p.match(/«([^»]*)»/);return {t:p.replace(/«[^»]*»/g,'').split('،')[0].split(' — ')[0].trim(),l:m?m[1]:'',raw:p}})}
 function nextId(id){const [s,a,k]=id.split(':');const n=s+':'+a+':'+(+k+1);return D.words[n]?n:null}
 const isNounish=w=>w&&w[1]===0;
@@ -2092,7 +2095,7 @@ function rcPages(){
   for(const n of pgs){const P=D.pages[n];if(!P)continue;const ids=pageIds(n),idx=new Map(ids.map((x,i)=>[x,i]));
     const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));const body=el('div',{class:'tframe'});const done=new Set();
     for(const L of P.lines||[]){
-      if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''))));continue}
+      if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
       if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
       const line=el('div',{class:'tl'});body.append(line);if(L.kind!=='text'||!L.first)continue;
       const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
@@ -2993,6 +2996,8 @@ body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 @media (max-width:56em){.psel select{font-size:.8rem!important;padding-inline:.35rem .1rem!important}}
 
 @media (max-width:56em){.psel{grid-template-columns:minmax(0,1.5fr) minmax(5.2rem,1fr) auto!important;gap:.25rem!important}.psel .pin{padding:0 .4em!important}.psel .pin input{width:2.4em!important}.psel .pin span:last-child{font-size:.75rem}}
+
+.ttitle .tsinfo{display:block;font-family:var(--ui,inherit);font-size:.42em;line-height:1.3;opacity:.75;margin-top:.1em;letter-spacing:0}
 </style>
 <script>
 (function(){
