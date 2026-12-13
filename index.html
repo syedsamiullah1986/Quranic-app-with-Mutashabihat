@@ -1002,7 +1002,7 @@ function buildText(tp){
   const side=pos=>{const L=notes.filter(N=>N.pos===pos);return el('div',{class:'tn tn-'+pos},L.map(N=>el('div',{class:'tni','data-n':String(N.n)},N.text)))};
   const body=el('div',{class:'tframe'});const done=new Set();
   for(const L of P.lines||[]){
-    if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
+    if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle',role:'button',tabindex:'0',onclick(e){e.stopPropagation();openSurahInfo(L.surah)}},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
     if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
     const line=el('div',{class:'tl'});body.append(line);
     if(L.kind!=='text'||!L.first)continue;
@@ -1426,6 +1426,31 @@ function focusPanel(a){
   if(r&&getComputedStyle(pb).overflowY!=='visible'&&pb.scrollHeight>pb.clientHeight){
     pb.scrollTo({top:t.offsetTop-pb.offsetTop-12,behavior:'smooth'});}
 }
+
+/* tap a surah heading: its name explained — grammar of «سُوْرَةُ …», meaning (from the app's word-by-word data where the name occurs), and surah facts */
+function openSurahInfo(n){n=+n;const S=M.surah[String(n)];if(!S)return;const name=S[0];
+  const st=t=>strip(t||'').replace(/^ال/,'').replace(/[ىي]$/,'ي');
+  const MUQ=new Set(['طه','يس','ص','ق','ن']);
+  const parts=name.split(' ');const key=st(parts[parts.length-1]);
+  /* find the name in its own surah first, then anywhere loaded */
+  let hit=null;const ids=Object.keys(D.words).sort((a,b)=>{const x=a.split(':').map(Number),y=b.split(':').map(Number);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});
+  for(const pass of [0,1])for(const id of ids){if(hit&&(st(hit[1][0])===key||pass===1))break;if(pass===0&&!id.startsWith(n+':'))continue;const w=D.words[id];
+    const lem=st(w[4]),wd=st(w[0]);if(key.length>=2&&(lem===key||wd===key||wd.endsWith(key)&&wd.length-key.length<=3)){if(wd===key||!hit)hit=[id,w]}}
+  let byRoot=!!hit&&st(hit[1][0])!==key&&st(hit[1][4])!==key;if(!hit){const sub=(r,k)=>{let j=0;for(const c of k){if(c===r[j])j++;if(j===r.length)return true}return false};
+    for(const id of ids){if(!id.startsWith(n+':'))continue;const w=D.words[id],r=strip(w[3]||'').replace(/\s/g,'').replace(/[أإآء]/g,'ا');if(r.length>=3&&sub([...r],key.replace(/[أإآء]/g,'ا'))){hit=[id,w];byRoot=true;break}}}
+  const QN=[LL('اسم','noun'),LL('فعل','verb'),LL('حرف','particle')];
+  const rows=[];
+  rows.push([el('span',{class:'ar'},'سُوْرَةُ'),LL('اسم، مؤنث — مضاف (معنی: سورت، قرآن کا ایک حصہ)','noun, feminine — first part of an iḍāfa (meaning: chapter)')]);
+  if(MUQ.has(strip(name)))rows.push([el('span',{class:'ar'},name),LL('حروفِ مقطعات — ان کا معنی اللہ اور اس کے رسول ﷺ ہی بہتر جانتے ہیں','disjointed letters (muqaṭṭaʿāt) — their meaning is known to Allah and His Messenger ﷺ')]);
+  else{rows.push([el('span',{class:'ar'},name),LL('مضاف الیہ (مجرور)'+(parts.length>1?' — دو لفظی نام':''),'second part of the iḍāfa (genitive)'+(parts.length>1?' — two-word name':''))]);
+    if(hit){const [id,w]=hit,[hs,ha]=id.split(':');rows.push([LL('قسم','type'),LL('اسم (مضاف الیہ ہونے کی وجہ سے)','noun (as the second part of the iḍāfa)')]);if(byRoot)rows.push([LL('مادّہ','root'),el('span',{},el('span',{class:'ar'},w[3]||''),LL(` — اسی مادّے سے آیت میں «${QN[w[1]]}» آیا ہے`,` — the ayah uses a ${QN[w[1]]} from this root`))]);
+      if(w[6])rows.push([LL('معنی','meaning'),el('span',{},w[6].replace(/\s*کی قسم$/,'').replace(/^قسم\s*/,''),el('small',{class:'muted'},LL(` (${byRoot?'آیت کے لفظ':'لفظ'} کا لفظی معنی، ${SURAH_UR(+hs)} ${hs}:${ha} سے)`,` (word-by-word meaning of the ${byRoot?'ayah word':'word'}, from ${hs}:${ha})`)))]);
+      rows.push([LL('لفظ','word'),el('button',{class:'linkbtn ar',onclick(){closeSheet();openWord(id)}},w[8]||w[0])])}
+    else rows.push([LL('معنی','meaning'),el('span',{class:'muted'},LL('یہ نام اس سورت کے الفاظ میں اسی شکل میں نہیں آیا؛ لفظی معنی دستیاب نہیں','this name does not occur in this form in the loaded text; no word meaning available'))])}
+  rows.push([LL('سورت','surah'),surahInfo(n)+LL(` · نمبر ${ar(n)}`,` · no. ${n}`)]);
+  sheet('nm',el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},LL('سورت','Surah')),' ',el('span',{class:'ref'},`${n}`)),el('button',{class:'close','aria-label':LL('بند کریں','Close'),onclick:closeSheet},'×')),
+    el('div',{class:'ar',style:'font-size:2.2rem;text-align:center;margin:.3rem 0 .6rem'},'سُوْرَةُ '+name),
+    el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},k),el('dd',{},v)])))}
 function openAyah(a){
   selAyah=a;sel=null;draw();panelTab=showTr?'tr':panelTab;renderPanel();focusPanel(a);
   const [s,n]=a.split(':');
@@ -2098,7 +2123,7 @@ function rcPages(){
   for(const n of pgs){const P=D.pages[n];if(!P)continue;const ids=pageIds(n),idx=new Map(ids.map((x,i)=>[x,i]));
     const endA=new Set((P.markers||[]).map(m=>m[0].split('#')[0]));const body=el('div',{class:'tframe'});const done=new Set();
     for(const L of P.lines||[]){
-      if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle'},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
+      if(L.kind==='surah_title'){const S=M.surah[String(L.surah)];body.append(el('div',{class:'tl ttitle',role:'button',tabindex:'0',onclick(e){e.stopPropagation();openSurahInfo(L.surah)}},el('span',{},'سُوْرَةُ '+(S?S[0]:''),el('small',{class:'tsinfo'},surahInfo(L.surah)))));continue}
       if(L.kind==='bismillah'){body.append(el('div',{class:'tl tbism'},el('span',{},'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')));continue}
       const line=el('div',{class:'tl'});body.append(line);if(L.kind!=='text'||!L.first)continue;
       const a=idx.get(L.first.split('#')[0]),b=idx.get(L.last.split('#')[0]);if(a==null||b==null)continue;
@@ -3001,6 +3026,8 @@ body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 @media (max-width:56em){.psel{grid-template-columns:minmax(0,1.5fr) minmax(5.2rem,1fr) auto!important;gap:.25rem!important}.psel .pin{padding:0 .4em!important}.psel .pin input{width:2.4em!important}.psel .pin span:last-child{font-size:.75rem}}
 
 .ttitle .tsinfo{display:block;font-family:var(--ui,inherit);font-size:.42em;line-height:1.3;opacity:.75;margin-top:.1em;letter-spacing:0}
+
+.ttitle[role=button]{cursor:pointer}.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font-size:1.3rem;padding:0}
 </style>
 <script>
 (function(){
