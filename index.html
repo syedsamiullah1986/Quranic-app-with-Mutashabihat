@@ -1878,14 +1878,17 @@ function formParts(w){
 const FCL={c:'fx-c',p:'fx-p',h:'fx-c',s:'fx-s',e:'fx-e',n:'fx-c',o:'fx-o'};
 function fWord(parts,cls){return el('span',{class:'ar fword '+(cls||'')},parts.map(p=>el('span',{class:FCL[p.k]},p.t)))}
 function whoTxt(S){return EN?S.en:S.ur}
-function preWho(l){return ({'ي':[ 'وہ (غائب)','he / they (3rd person)'],'ت':['تم — یا وہ (عورت)','you — or she'],'ا':['میں','I'],'ن':['ہم','we']})[l]||['','']}
+/* who the prefix points to — decided together with the ending (the whole صیغہ), so «تَفْعَلُوْا» says «تم» and not «وہ عورت» */
+function preWho(l,S){const u=(S&&S.ur)||'';
+  if(l==='ت'){if(/^تم/.test(u))return ['تم (حاضر)','you (2nd person)'];if(/^وہ/.test(u)&&/عورت/.test(u))return ['وہ (عورت)','she / they (fem.)'];return ['تم — یا وہ (عورت)','you — or she']}
+  return ({'ي':['وہ (غائب)','he / they (3rd person)'],'ا':['میں','I'],'ن':['ہم','we']})[l]||['','']}
 /* plain-language lines explaining each coloured piece */
 function formLines(f){
   const L=[],S=f.S,arS=t=>el('span',{class:'ar'},t);
   for(const p of f.parts||[]){
     if(p.k==='c')L.push([p.k,arS(p.t),EN?` — ${window.QT(p.type)}, not part of the verb`:` — ${p.type}، فعل کا حصہ نہیں`]);
     if(p.k==='h')L.push([p.k,arS(p.t),LL(' — امر کا مددگار الف (پڑھنے میں آسانی کے لیے)',' — helper alif of the command form')]);
-    if(p.k==='p'){const w=preWho(p.l);L.push([p.k,arS(p.t),EN?` at the start → ${w[1]}`:` شروع میں → ${w[0]}`])}
+    if(p.k==='p'){const w=preWho(p.l,S);L.push([p.k,arS(p.t),EN?` at the start → ${w[1]}`:` شروع میں → ${w[0]}`])}
     if(p.k==='s')L.push([p.k,arS(p.t),EN?' — the verb itself (root letters)':' — اصل فعل (مادّے کے حروف)']);
     if(p.k==='e'){const VW=[['\u0652','سکون','sukun'],['\u064E','زبر','fatha'],['\u0650','زیر','kasra'],['\u064F','پیش','damma']],av=(VW.find(v=>p.t.includes(v[0]))||[]);const odd=S.h&&av[2]&&av[2]!==S.h[1];const h=S.h&&f.t==='p'?(EN?` (${S.h[1]} on تـ${odd?` — here ${av[2]}, to join the next word`:''})`:` (تـ پر ${S.h[0]}${odd?` — یہاں ${av[1]}، اگلے لفظ سے ملانے کے لیے`:''})`):'';L.push([p.k,arS(p.t),EN?` at the end${h} → ${S.en}`:` آخر میں${h} → ${S.ur}`])}
     if(p.k==='n')L.push([p.k,arS(p.t),LL(' — نونِ تاکید (زور کے لیے)',' — nūn of emphasis (adds force)')]);
