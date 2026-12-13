@@ -2167,7 +2167,7 @@ function rcApply(toks){RC.hold=false;
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
   if(RC.run&&pos<RC.pos&&RC.pos>RC.start){pos=RC.pos;bad=null;pend=null}
-  RC.pos=pos;const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
+  RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
@@ -2182,18 +2182,22 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
-  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,250)},()=>nx(0))},450)}
+  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,200)},()=>nx(0))},150)}
 /* say 2–3 words joined, as recited: cut the span out of the surah recitation (quran.com word timings) */
 const RCT={};
-async function rcTimings(s){const rid=(typeof PL!=='undefined'&&PL.rid)||2,key=rid+':'+s;if(RCT[key])return RCT[key];
-  const r=await fetch(`https://api.quran.com/api/v4/chapter_recitations/${rid}/${s}?segments=true`);if(!r.ok)throw 0;const f=(await r.json()).audio_file;
-  const m={};for(const t of f.timestamps){const a=+t.verse_key.split(':')[1];for(const g of (t.segments||[]))if(g.length>=3)m[a+':'+g[0]]=[g[1]/1000,g[2]/1000]}
-  return RCT[key]={url:f.audio_url,m}}
-function rcSayJoined(ws,done,fallback){const s=ws[0].s;if(ws.some(w=>w.s!==s))ws=ws.filter(w=>w.s===s);
-  rcTimings(s).then(T=>{const k=w=>{const p=w.id.split(':');return T.m[p[1]+':'+p[2]]};const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
-    const au=RC.sayAu||(RC.sayAu=new Audio());au.src=T.url;let fin=false;const end=()=>{if(fin)return;fin=true;au.pause();clearInterval(iv);clearTimeout(to);done&&done()};
-    const iv=setInterval(()=>{if(au.currentTime>=b[1]+.08)end()},40);const to=setTimeout(end,(b[1]-a[0])*1000+6000);
-    au.onerror=end;const go=()=>{au.currentTime=Math.max(0,a[0]-.05);au.play().catch(end)};if(au.readyState>=1)go();else au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()}})
+/* per-ayah recitation file + word timings (short file → exact, fast seeking) */
+function rcTimings(s,a){const rid=(typeof PL!=='undefined'&&PL.rid)||2,key=rid+':'+s+':'+a;if(RCT[key])return RCT[key];
+  return RCT[key]=fetch(`https://api.quran.com/api/v4/recitations/${rid}/by_ayah/${s}:${a}?fields=segments`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const f=j.audio_files[0];
+    const url=/^https?:/.test(f.url)?f.url:'https://verses.quran.com/'+f.url;const m={};for(const g of (f.segments||[]))if(g.length>=4)m[g[1]]=[g[2]/1000,g[3]/1000];
+    try{fetch(url,{mode:'no-cors'}).catch(()=>{})}catch(e){} /* warm the cache so playback starts at once */
+    return {url,m}}).catch(e=>{delete RCT[key];throw e})}
+function rcPrefetch(){const w=RC.words[RC.pos];if(!w||w.opt)return;const p=w.id.split(':');rcTimings(+p[0],+p[1]).catch(()=>{})}
+function rcSayJoined(ws,done,fallback){const p0=ws[0].id.split(':');ws=ws.filter(w=>{const p=w.id.split(':');return p[0]===p0[0]&&p[1]===p0[1]}); /* stay inside this ayah */
+  rcTimings(+p0[0],+p0[1]).then(T=>{const k=w=>T.m[+w.id.split(':')[2]];const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
+    const au=RC.sayAu||(RC.sayAu=new Audio());let fin=false;const end=()=>{if(fin)return;fin=true;au.pause();clearInterval(iv);clearTimeout(to);done&&done()};
+    let iv=0;const to=setTimeout(end,(b[1]-a[0])*1000+6000);au.onerror=end;
+    const go=()=>{try{au.currentTime=Math.max(0,a[0]-.04)}catch(e){}au.play().then(()=>{iv=setInterval(()=>{if(au.currentTime>=b[1]+.06)end()},30)}).catch(end)};
+    if(au.src!==T.url){au.src=T.url;au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()};au.load()}else go()})
    .catch(()=>fallback&&fallback())}
 function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
   const p=n=>String(n).padStart(3,'0'),[s,a,k]=w.id.split(':'),url=`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(k)}.mp3`;
@@ -2203,7 +2207,7 @@ function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clear
   const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
     .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
 const RCWB=new Map();
-function rcStart(){rcUnlock();rcAutoLocal();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
+function rcStart(){rcUnlock();setTimeout(()=>{try{rcPrefetch()}catch(e){}},50);rcAutoLocal();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
 function rcOffFill(){const row=RC.offRow;if(!row)return;const st=RC.localSt;row.textContent='';row.append(el('b',{},LL('براؤزر کی آواز آف لائن','Browser voice offline')));
