@@ -2434,9 +2434,187 @@ function renderNahw(){
   if(location.hash!=='#nahw-'+grTab)history.replaceState(null,'','#nahw-'+grTab);
 }
 
+/* صرف engine: regular (اصل) form → actual form via تعلیل rules */
+const SF=(()=>{
+const FA='َ',DA='ُ',KA='ِ',SU='ْ',SH='ّ';
+const V2M={a:FA,u:DA,i:KA,'0':SU,'':''},M2V={[FA]:'a',[DA]:'u',[KA]:'i',[SU]:'0'};
+const MUJ={'نَصَرَ يَنْصُرُ':'n','ضَرَبَ يَضْرِبُ':'d','سَمِعَ يَسْمَعُ':'s','فَتَحَ يَفْتَحُ':'f','كَرُمَ يَكْرُمُ':'k','حَسِبَ يَحْسِبُ':'h'};
+const W=c=>c==='و'||c==='ي',VOW=v=>v==='a'||v==='u'||v==='i';
+function bases(s){const B=[];for(const ch of s){if(ch in M2V||ch===SH||ch==='ٰ'){const b=B[B.length-1];if(b){if(ch===SH)b.sh=1;else if(ch!=='ٰ')b.v=M2V[ch]}}else if(ch!==' ')B.push({c:ch,v:''})}return B}
+function units(B){const U=[];let fas=0;
+  B.forEach((b,k)=>{let c=b.c;const r=b.r;
+    if('أإؤئء'.includes(c))c='ء';
+    if(c==='آ'){U.push({c:'ء',v:'a',r},{c:'ا',v:''});return}
+    if(c==='ى'){U.push({c:'ا',v:'',maq:1,r});return}
+    if(c==='ا'&&b.v&&k===0)c='ٱ';
+    if(b.sh)U.push({c,v:'0',r},{c,v:b.v,r});else U.push({c,v:b.v,r})});
+  const L=U[U.length-1];if(L&&L.c==='ا'&&!L.v&&U.length>1){const P=U[U.length-2];if(P.c==='و'&&(P.v==='0'||P.v==='')){U.pop();fas=1}}
+  U.forEach((u,k)=>{if(u.v==='')if((u.c==='و'&&U[k-1]&&U[k-1].v==='u')||(u.c==='ي'&&U[k-1]&&U[k-1].v==='i'))u.v='0';else if(u.c!=='ا'&&k===U.length-1)u.v='0';else if(u.c!=='ا'&&u.c!=='ٱ'&&W(u.c))u.v='0'});
+  return {U,fas}}
+function parse(s){let la='';if(s.startsWith('لَا '))la='لَا ',s=s.slice(4);const o=units(bases(s));o.la=la;return o}
+function seat(U,k){const u=U[k],p=U[k-1];if(!p||p.c==='ٱ'&&k===1&&false)return u.v==='i'?'إ':'أ';
+  const pv=p.c==='ا'&&!p.v?'A':p.v,last=k===U.length-1;
+  if(last&&p.c!=='ٱ'){if(pv==='0'||pv==='A'||(W(p.c)&&p.v==='0'))return 'ء';return pv==='i'?'ئ':pv==='u'?'ؤ':'أ'}
+  if(pv==='A'&&(u.v==='a'||u.v==='0'||u.v===''))return 'ء';
+  if(u.v==='i'||pv==='i'||(p.c==='ي'&&p.v==='0'))return 'ئ';
+  if(u.v==='u'||pv==='u')return 'ؤ';
+  if(last&&pv==='0')return 'ء';
+  return 'أ'}
+function render(o){const U=o.U;let s='';
+  for(let k=0;k<U.length;k++){const u=U[k],p=U[k-1],n=U[k+1];
+    if(u.c==='ٱ'){s+='ا'+V2M[u.v];continue}
+    if(u.c==='ء'&&u.v==='a'&&n&&n.c==='ا'&&!n.v&&(!p||p.v==='a')){s+='آ';k++;continue}
+    if(n&&n.c===u.c&&u.v==='0'&&u.c!=='ا'&&n.v!=='0'&&!u.md){s+=u.c+SH+V2M[n.v];k++;continue}
+    if(u.c==='ء'){s+=seat(U,k)+V2M[u.v];continue}
+    if(u.c==='ا'){s+=(k===U.length-1&&p&&p.v==='a'&&(u.maq||(u.r!=null&&(u.y||k>=3))))?'ى':'ا';continue}
+    if(u.v==='0'&&p&&p.c!=='ٱ'&&((u.c==='و'&&p.v==='u')||(u.c==='ي'&&p.v==='i'))){s+=u.c;continue}
+    s+=u.c+V2M[u.v]}
+  const L=U[U.length-1];if(o.fas&&L&&L.c==='و'&&L.v==='0')s+='ا';
+  return (o.la||'')+s}
+const canon=s=>s.replace(/آ/g,'ء\u064Eا').replace(/(.)\u0651/g,'$1$1').replace(/[أإؤئ]/g,'ء').replace(/ى/g,'ا').replace(/ٱ/g,'ا').replace(/[ْٰ]/g,'').replace(/^لَا /,'');
+/* substitute verb root into the bab model word */
+function subst(mw,mr,root){if(!mw)return null;let la='';if(mw.startsWith('لَا '))la='لَا ',mw=mw.slice(4);
+  const B=bases(mw),R=[...mr];if(R.length!==root.length)return null;
+  let best=null;const rec=(ri,from,acc)=>{if(ri===R.length){const sp=acc[acc.length-1]-acc[0];if(!best||sp<best.sp||(sp===best.sp&&acc[0]>best.a[0]))best={sp,a:[...acc]};return}
+    for(let k=from;k<B.length;k++)if(B[k].c===R[ri]){acc.push(k);rec(ri+1,k+1,acc);acc.pop()}};rec(0,0,[]);
+  if(!best)return null;best.a.forEach((k,ri)=>{B[k].r=ri;B[k].c=root[ri]==='أ'?'ء':root[ri]});B.forEach(b=>{if(b.r!=null&&!b.v&&!b.sh)b.v='0'});const o=units(B);o.la=la;return o}
+const lettersBefore=(U,k)=>U.slice(0,k).filter(u=>u.c!=='ٱ').length;
+/* rules: each returns true when it changed U */
+const R=[
+ ['hamz2',(U)=>{for(let k=0;k<U.length-1;k++){const a=U[k],b=U[k+1];if(a.c==='ء'&&VOW(a.v)&&b.c==='ء'&&b.v==='0'){U[k+1]={c:{a:'ا',u:'و',i:'ي'}[a.v],v:a.v==='a'?'':'0',r:b.r,md:1};return true}}}],
+ ['amrHamz',(U,x)=>{if(x.muj&&x.r===4&&['أخذ','أكل','أمر'].includes(x.root.join(''))&&U[0].c==='ٱ'&&U[1].c==='ء'){U.splice(0,2);return true}}],
+ ['raa',(U,x)=>{if(!x.muj||x.root.join('')!=='رأي'||x.r<2)return;const k=U.findIndex(u=>u.c==='ء'&&u.r===1);if(k>0&&U[k-1].r===0&&U[k-1].v==='0'){U[k-1].v=U[k].v;U.splice(k,1);return true}}],
+ ['iftiT',(U,x)=>{if(x.b!=='اِفْتِعَال'||x.dn.ifti)return;const k=U.findIndex(u=>u.r===0);if(k<0)return;const t=U[k+1];if(!t||t.c!=='ت'||t.r!=null)return;const f=U[k].c;
+   if('صضطظ'.includes(f)){t.c='ط';x.dn.ifti=1;return true}}],
+ ['iftiD',(U,x)=>{if(x.b!=='اِفْتِعَال'||x.dn.ifti)return;const k=U.findIndex(u=>u.r===0);if(k<0)return;const t=U[k+1];if(!t||t.c!=='ت'||t.r!=null)return;const f=U[k].c;
+   if('دذز'.includes(f)){t.c='د';x.dn.ifti=1;return true}}],
+ ['iftiDh',(U,x)=>{if(x.b!=='اِفْتِعَال'||x.dn.dh)return;const k=U.findIndex(u=>u.r===0);if(k<0)return;const t=U[k+1];if(U[k].c==='ذ'&&t&&t.c==='د'&&t.r==null){U[k].c='د';x.dn.dh=1;return true}}],
+ ['iftiW',(U,x)=>{if(x.b!=='اِفْتِعَال'||x.dn.ifti)return;const k=U.findIndex(u=>u.r===0);if(k<0)return;const t=U[k+1];if(!t||t.c!=='ت'||t.r!=null)return;const f=U[k].c;
+   if(f==='و'||f==='ي'||(f==='ء'&&x.root.join('')==='أخذ')){U[k].c='ت';x.dn.ifti=1;return true}}],
+ ['idghamNaql',(U)=>{for(let k=1;k<U.length-1;k++){const a=U[k],b=U[k+1],p=U[k-1];if(a.r!=null&&b.r!=null&&a.r!==b.r&&a.c===b.c&&!W(a.c)&&VOW(a.v)&&VOW(b.v)&&p.v==='0'&&!W(p.c)&&p.c!=='ا'&&p.c!==a.c){p.v=a.v;a.v='0';return true}}}],
+ ['idgham',(U)=>{for(let k=1;k<U.length-1;k++){const a=U[k],b=U[k+1],p=U[k-1];if(a.r!=null&&b.r!=null&&a.r!==b.r&&a.c===b.c&&!W(a.c)&&VOW(a.v)&&VOW(b.v)&&(VOW(p.v)||(p.c==='ا'&&!p.v))){a.v='0';return true}}}],
+ ['mithal',(U,x)=>{if(!x.muj)return;for(let k=1;k<U.length-1;k++){const u=U[k],p=U[k-1],n=U[k+1];if(u.r===0&&u.c==='و'&&u.v==='0'&&(n.v==='i'||(x.opt&&n.v==='a'))&&((p.r==null&&p.v==='a')||p.c==='ٱ')){U.splice(k,1);return true}}}],
+ ['wasl',(U)=>{if(U[0]&&U[0].c==='ٱ'&&U[1]&&VOW(U[1].v)){U.splice(0,1);return true}}],
+ ['majAjwaf',(U,x)=>{if(!x.muj||x.r!==1||!W(x.root[1])||W(x.root[2]))return;const k=U.findIndex(u=>u.r===1);if(k>0&&W(U[k].c)&&U[k].v==='i'&&U[k-1].r===0&&U[k-1].v==='u'){U[k-1].v='i';U[k].v='0';return true}}],
+ ['w4y',(U)=>{for(let k=1;k<U.length;k++){const u=U[k];if(u.r===2&&u.c==='و'&&lettersBefore(U,k)>=3&&U[k-1].v!=='u'){u.c='ي';u.wy=1;return true}}}],
+ ['qwy',(U)=>{for(let k=1;k<U.length;k++){const u=U[k],n=U[k+1];if(u.r!=null&&u.c==='و'&&U[k-1].v==='i'&&(u.v==='0'||(u.r===2&&VOW(u.v)&&(!n||n.r==null)))){u.c='ي';return true}}}],
+ ['qyw',(U)=>{for(let k=1;k<U.length;k++){const u=U[k];if(u.r===0&&u.c==='ي'&&u.v==='0'&&U[k-1].v==='u'){u.c='و';return true}}}],
+ ['naql',(U,x)=>{if(W(x.root[2])||x.root.length>3)return;for(let k=1;k<U.length;k++){const u=U[k],p=U[k-1];if(u.r===1&&W(u.c)&&VOW(u.v)&&p.v==='0'&&!W(p.c)&&p.c!=='ا'&&p.c!=='ٱ'){p.v=u.v;u.v='0';u.mv=1;return true}}}],
+ ['qalb',(U,x)=>{for(let k=1;k<U.length;k++){const u=U[k],p=U[k-1],n=U[k+1];if(!(W(u.c)&&(u.r===1||u.r===2)&&(VOW(u.v)||u.mv)&&p.v==='a'))continue;
+   if(u.r===1&&(W(x.root[2])||x.root.length>3))continue;if(u.r===2&&n&&n.c==='ا'&&!n.v)continue;
+   U[k]={c:'ا',v:'',r:u.r,y:u.c==='ي'};return true}}],
+ ['lamSukun',(U)=>{for(let k=1;k<U.length;k++){const u=U[k],p=U[k-1];if(u.r===2&&W(u.c)&&((u.v==='u'&&(p.v==='u'||p.v==='i'))||(u.v==='i'&&(p.v==='i'||p.v==='u')))){u.v='0';return true}}}],
+ ['iltiqa',(U,x)=>{for(let k=0;k<U.length-1;k++){const u=U[k],n=U[k+1],nn=U[k+2];if(u.r==null)continue;if(!((W(u.c)&&u.v==='0')||(u.c==='ا'&&!u.v)))continue;
+   const tSak=n.c==='ت'&&n.r==null&&x.r===0&&x.c===4;
+   if((n.v==='0'||tSak)&&!(nn&&nn.c===n.c&&n.r!=null&&nn.r!=null)){if(W(n.c)&&n.r==null&&n.v==='0'&&U[k-1]&&U[k-1].v==='a'&&u.c==='ا'){} U.splice(k,1);x.dn.drop=u.r;return true}}}],
+ ['harm',(U)=>{for(let k=1;k<U.length;k++){const u=U[k],p=U[k-1];if(u.r==null&&u.v==='0'&&p.r!=null&&((u.c==='و'&&p.v==='i')||(u.c==='ي'&&p.v==='u'))){p.v=u.c==='و'?'u':'i';return true}}}],
+ ['faHaraka',(U,x)=>{if(!x.muj||x.r!==0||!W(x.root[1])||W(x.root[2])||x.dn.fa||U.some(u=>u.r===1))return;const f=U.find(u=>u.r===0);if(f&&f.v==='a'){f.v=(x.root[1]==='و'&&(x.m==='n'||x.m==='k'))?'u':'i';x.dn.fa=1;return true}}],
+ ['majFa',(U,x)=>{if(!x.muj||x.r!==1||!W(x.root[1])||W(x.root[2])||x.dn.mf||U.some(u=>u.r===1))return;const f=U.find(u=>u.r===0);const mar=(x.root[1]==='و'&&(x.m==='n'||x.m==='k'))?'u':'i';const want=mar==='u'?'i':'u';if(f&&f.v!==want){f.v=want;x.dn.mf=1;return true}}],
+ ['jazm',(U,x)=>{if(x.r!==4&&x.r!==5)return;const L=U[U.length-1];if(L&&L.r===2&&(W(L.c)&&L.v==='0'||L.c==='ا'&&!L.v)){U.pop();return true}}],
+];
+function run(o,x){const U=o.U.map(u=>({...u}));const steps=[];x.dn={};
+  for(let it=0;it<14;it++){let hit=null;for(const [id,f] of R){if(f(U,x)){hit=id;break}}if(!hit)break;steps.push([hit,render({U,fas:o.fas,la:o.la})])}
+  return steps}
+/* V: verb, B: bab obj, bname, r,c → {asl, steps, ok} or null */
+function derive(V,B,bname,AB,r,c){
+  const row=AB.rows[r];const mw=B.model&&B.model[row]?B.model[row][c]:'';const act=V.gen&&V.gen[row]?V.gen[row][c]:'';
+  if(!mw||!act)return null;const root=V.root.split(' ');const o=subst(mw,B.modelRoot,root);if(!o)return null;
+  const asl=render(o);const x={b:bname,muj:!!MUJ[bname],m:MUJ[bname],r,c,root};
+  let steps=run(o,x),fin=steps.length?steps[steps.length-1][1]:asl;
+  if(canon(fin)!==canon(act)&&root[0]==='و'&&x.muj){x.opt=1;const s2=run(o,x);const f2=s2.length?s2[s2.length-1][1]:asl;if(canon(f2)===canon(act)){steps=s2;fin=f2}}
+  return {asl,steps,act,ok:canon(fin)===canon(act)}}
+return {derive,parse,render,canon,subst,MUJ}})();
+/* ----- صرف: تعلیل rules, علامات, ہفت اقسام ----- */
+const SR={
+ hamz2:['دو ہمزے','ایک کلمے میں دو ہمزے جمع ہوں، پہلا متحرک اور دوسرا ساکن، تو دوسرا ہمزہ پہلے کی حرکت کے موافق حرفِ مد بن جاتا ہے: فتحہ ← الف (آ)، ضمہ ← واو، کسرہ ← یا۔','أَأْخُذُ ← آخُذُ · أُؤْخَذُ ← أُوخَذُ','بحثِ مہموز','Two hamzas: a vowelled hamza followed by a silent one — the second becomes the long vowel of the first.'],
+ amrHamz:['خُذْ، كُلْ، مُرْ','أَخَذَ، أَكَلَ، أَمَرَ کے امر میں ہمزۂ وصل اور ہمزہ دونوں خلافِ قیاس گر جاتے ہیں (سماعی)۔','اُؤْخُذْ ← خُذْ','بحثِ مہموز','khudh, kul, mur: the imperative of these three drops both hamzas (heard, not by rule).'],
+ raa:['رَأَى کا مضارع','رَأَى کے مضارع، امر اور نہی میں ہمزہ کی حرکت «ر» کو دے کر ہمزہ گرا دیتے ہیں (کثرتِ استعمال، سماعی)۔','يَرْأَى ← يَرَى','بحثِ مہموز','ra’ā: in the imperfect the hamza’s vowel moves to ر and the hamza drops.'],
+ iftiT:['افتعال: تا ← طا','باب افتعال میں فاء کلمہ ص، ض، ط یا ظ ہو تو تاءِ افتعال «ط» بن جاتی ہے (ط ہو تو ادغام)۔','اِصْتَبَرَ ← اِصْطَبَرَ · اِطْتَلَعَ ← اِطَّلَعَ','باب افتعال','Ifti‘āl: after ص ض ط ظ the infixed ت becomes ط.'],
+ iftiD:['افتعال: تا ← دال','باب افتعال میں فاء کلمہ د، ذ یا ز ہو تو تاءِ افتعال «د» بن جاتی ہے (د ہو تو ادغام)۔','اِزْتَجَرَ ← اِزْدَجَرَ','باب افتعال','Ifti‘āl: after د ذ ز the infixed ت becomes د.'],
+ iftiDh:['ذ ← د اور ادغام','فاء کلمہ «ذ» ہو تو تا کے دال بننے کے بعد ذ کو بھی دال کر کے ادغام کرتے ہیں۔','اِذْدَكَرَ ← اِدَّكَرَ','باب افتعال','ذ also becomes د and merges: iddakara.'],
+ iftiW:['افتعال: و/ی ← تا','باب افتعال میں فاء کلمہ واو یا یا ہو تو وہ تا بن کر تاءِ افتعال میں مدغم ہو جاتی ہے (اِتَّخَذَ میں ہمزہ بھی)۔','اِوْتَقَى ← اِتَّقَى','باب افتعال','Ifti‘āl: a first-radical و/ي becomes ت and merges: ittaqā.'],
+ idghamNaql:['ادغام (حرکت ماقبل کو)','دو ہم جنس حرف متحرک جمع ہوں اور ان سے پہلے حرف ساکن ہو تو پہلے کی حرکت ماقبل ساکن کو دے کر اسے دوسرے میں مدغم کرتے ہیں۔','يَمْدُدُ ← يَمُدُّ · أَحْبَبَ ← أَحَبَّ','بحثِ مضاعف','Merging, vowel moved back: yamdudu → yamuddu.'],
+ idgham:['ادغام','دو ہم جنس حرف متحرک جمع ہوں اور ماقبل متحرک ہو تو پہلے کو ساکن کر کے دوسرے میں مدغم کرتے ہیں۔ دوسرا ساکن ہو تو ادغام نہیں ہوتا (مَدَدْتُ)۔','مَدَدَ ← مَدَّ','بحثِ مضاعف','Merging: madada → madda; not when the second is silent (madadtu).'],
+ mithal:['مثال واوی: واو کا گرنا','مضارع میں واو علامتِ مضارعِ مفتوحہ اور کسرہ کے درمیان آئے تو گر جاتی ہے؛ امر بھی اسی مضارع سے بنتا ہے۔','يَوْعِدُ ← يَعِدُ · اِوْعِدْ ← عِدْ','بحثِ مثال','Mithāl: و between the open prefix and a kasra drops: yaw‘idu → ya‘idu.'],
+ wasl:['ہمزۂ وصل کا ہٹنا','ہمزۂ وصل ساکن حرف سے ابتدا کے لیے آتا ہے؛ جب اگلا حرف متحرک ہو گیا تو اس کی ضرورت نہ رہی۔','اُقُوْلْ ← قُوْلْ','امر بنانے کا طریقہ','The connecting alif is only for starting on a silent letter; once that letter has a vowel it goes.'],
+ majAjwaf:['مجہول اجوف','ماضی مجہول اجوف میں فاء کلمہ کا ضمہ ہٹا کر عین کلمہ کی کسرہ اسے دے دیتے ہیں۔','قُوِلَ ← قِوْلَ','بحثِ اجوف','Passive hollow verb: the first radical takes the kasra of the second.'],
+ w4y:['واو ← یا (چوتھی جگہ)','لام کلمہ کی واو چوتھے یا اس سے آگے کے مقام پر ہو اور ماقبل مضموم نہ ہو تو یا بن جاتی ہے۔','أَعْطَوَ ← أَعْطَيَ · يُدْعَوُ ← يُدْعَيُ','بحثِ ناقص','A final و in 4th place or later (not after damma) becomes ي.'],
+ qwy:['واو ← یا','واو ساکن ہو، یا لام کلمہ ہو کر آخر میں ہو، اور ماقبل مکسور ہو تو یا بن جاتی ہے۔','قِوْلَ ← قِيْلَ · دُعِوَ ← دُعِيَ','بحثِ اجوف · بحثِ ناقص','و after a kasra (silent, or final) becomes ي.'],
+ qyw:['یا ← واو','یا ساکن ہو اور ماقبل مضموم ہو تو واو بن جاتی ہے۔','يُيْقِنُ ← يُوقِنُ','بحثِ مثال','A silent ي after damma becomes و.'],
+ naql:['حرکت کا نقل','واو یا یا متحرک ہو اور ماقبل حرفِ صحیح ساکن ہو تو اس کی حرکت ماقبل کو دے دیتے ہیں۔','يَقْوُلُ ← يَقُوْلُ · يَبْيِعُ ← يَبِيْعُ','بحثِ اجوف','A vowelled و/ي after a silent sound letter gives its vowel to that letter.'],
+ qalb:['واو/یا ← الف','واو یا یا متحرک ہو (یا اصل میں متحرک ہو) اور ماقبل مفتوح ہو تو الف بن جاتی ہے۔ ناقص میں تثنیہ کے الف سے پہلے نہیں بدلتی (دَعَوَا)۔','قَوَلَ ← قَالَ · رَمَيَ ← رَمَى','بحثِ اجوف · بحثِ ناقص','A vowelled و/ي after fatha becomes alif (not before the dual alif in defective verbs).'],
+ lamSukun:['آخر کی ثقیل حرکت','لام کلمہ کی واو/یا پر ضمہ (یا کسرہ) ہو اور ماقبل مضموم یا مکسور ہو تو یہ حرکت ثقیل ہے، اسے ساکن کر دیتے ہیں۔','يَدْعُوُ ← يَدْعُوْ · يَرْمِيُ ← يَرْمِيْ','بحثِ ناقص','A damma/kasra on final و/ي after damma/kasra is dropped.'],
+ iltiqa:['التقاءِ ساکنین','دو ساکن جمع ہو جائیں اور پہلا حرفِ علت (و، ی، الف) ہو تو وہ گر جاتا ہے۔','قَالْتُ ← قَلْتُ · يَقُوْلْ ← يَقُلْ','بحثِ اجوف · بحثِ ناقص','Two silent letters meet: the first, a weak letter, drops.'],
+ harm:['حرکت کی مناسبت','حرفِ علت گرنے کے بعد واوِ جمع سے پہلے ضمہ اور یائے مخاطبہ سے پہلے کسرہ کر دیتے ہیں۔','يَرْمِوْنَ ← يَرْمُوْنَ · تَدْعُيْنَ ← تَدْعِيْنَ','بحثِ ناقص','After the drop: damma before plural و, kasra before feminine ي.'],
+ faHaraka:['فاء کلمہ کی حرکت (معروف)','ماضی معروف اجوف میں عین گرنے کے بعد فاء کلمہ کو واوی (باب نصر) میں ضمہ اور یائی یا باب سمع میں کسرہ دیتے ہیں، تاکہ گرے ہوئے حرف کا پتا رہے۔','قَلْتُ ← قُلْتُ · بَعْتُ ← بِعْتُ · خَفْتُ ← خِفْتُ','بحثِ اجوف','Hollow past: after the drop the first radical takes damma (wāwī, nasara) or kasra (yā’ī, sami‘a).'],
+ majFa:['فاء کلمہ کی حرکت (مجہول)','ماضی مجہول اجوف میں عین گرنے کے بعد فاء کلمہ کو معروف کے برعکس حرکت دیتے ہیں (واوی میں کسرہ، یائی میں ضمہ) تاکہ معروف سے فرق رہے۔','بِيعْتُ ← بِعْتُ ← بُعْتُ (مجہول)','بحثِ اجوف','Hollow passive: the first radical takes the opposite vowel of the active, to tell them apart.'],
+ jazm:['جزم میں حرفِ علت کا گرنا','امر اور نہی (مجزوم) میں آخر کا حرفِ علت گر جاتا ہے۔','يَدْعُوْ ← لَا يَدْعُ · اِرْمِيْ ← اِرْمِ','بحثِ ناقص','In the jussive (imperative, prohibition) the final weak letter drops.'],
+};
+const QISM=[['صحیح',[]],['مہموز',['hamz2','amrHamz','raa']],['مضاعف',['idgham','idghamNaql']],['مثال',['mithal','wasl','qyw']],['اجوف',['naql','qalb','iltiqa','faHaraka','majAjwaf','qwy','majFa','wasl']],['ناقص',['qalb','w4y','qwy','lamSukun','iltiqa','harm','jazm']],['لفیف',['mithal','qalb','qwy','lamSukun','iltiqa','harm','jazm']]];
+const IFTI=['iftiT','iftiD','iftiDh','iftiW'];
+let filMode=store.get('filMode','bab'),SRX=null;
+function srRef(sec){return el('div',{class:'tsrc'},LL('حوالہ: صرف میر — ','Ref: Sarf-e-Mir — ')+sec+' · ',el('i',{},LL('صفحہ نمبر کی تصدیق باقی؛ الفاظ ایپ کے','page no. to be verified; wording is the app’s')))}
+function srIndex(){if(SRX)return SRX;SRX={};const AB=GR.abwab;const L=[];
+  for(const [b,B] of Object.entries(AB.abwab))if(B.model)B.verbs.forEach(V=>{if(V.gen&&V.fit!==0)L.push([b,B,V])});
+  L.sort((a,b)=>b[2].n-a[2].n);
+  for(const [b,B,V] of L)for(const k of Object.keys(V.cells)){const [r,c]=k.split('|').map(Number);const d=SF.derive(V,B,b,AB,r,c);if(!d||!d.ok||!d.steps.length)continue;
+    const F=[...V.cells[k]].sort((x,y)=>y[3].length-x[3].length)[0];
+    for(const [id] of d.steps){const A=SRX[id]||(SRX[id]=[]);if(A.length<3&&!A.some(x=>x.lem===V.lem))A.push({lem:V.lem,asl:d.asl,act:d.act,q:F[0],ref:F[3][0],n:F[3].length})}}
+  return SRX}
+function ruleBody(id){const R=SR[id];const X=srIndex()[id]||[];
+  return [el('p',{class:'def'},EN?R[4]:R[1]),el('p',{class:'def'},LL('مثال: ','e.g. '),el('span',{class:'ar'},R[2])),
+    X.length?el('div',{class:'rqx'},el('small',{class:'meta'},LL('قرآن سے: ','From the Quran: ')),X.map(x=>el('span',{class:'fr'},el('span',{class:'ar'},x.q),el('small',{class:'meta'},` (${x.asl} ← ${x.act}) `),refBtn(x.ref)))):null,
+    srRef(R[3])]}
+function ruleCard(id,open){const R=SR[id];return det('dx g3 rule',sumRow(el('span',{class:'gt'},R[0])),b=>b.append(...ruleBody(id)),open)}
+/* علامت of each صیغہ (صرف میر ص ۵–۱۰) */
+const SUFM=['—','ا','وا','تْ','تَا','نَ','تَ','تُمَا','تُمْ','تِ','تُمَا','تُنَّ','تُ','نَا'];
+const SUFMN=['ضمیر «هُوَ» پوشیدہ (مستتر)؛ آخر مفتوح','الفِ تثنیہ (ضمیرِ فاعل)','واوِ جمع (ضمیرِ فاعل)؛ آخری الف صرف لکھنے کا','تاءِ تانیث ساکن؛ ضمیر «هِيَ» پوشیدہ','تاءِ تانیث + الفِ تثنیہ','نونِ نسوہ (ضمیرِ فاعل)؛ لام کلمہ ساکن','تاءِ فاعل مفتوح؛ لام ساکن','ضمیرِ فاعل «تُمَا»؛ لام ساکن','ضمیرِ فاعل «تُمْ»؛ لام ساکن','تاءِ فاعل مکسور؛ لام ساکن','ضمیرِ فاعل «تُمَا»؛ لام ساکن','ضمیرِ فاعل «تُنَّ»؛ لام ساکن','تاءِ فاعل مضموم؛ لام ساکن','ضمیرِ فاعل «نَا»؛ لام ساکن'];
+const PREU=c=>[0,1,2,5].includes(c)?'يَ':c===12?'أَ':c===13?'نَ':'تَ';
+const SUFU=c=>[0,3,6,12,13].includes(c)?['ـُ','آخر پر رفع کا ضمہ؛ فاعل کی ضمیر پوشیدہ']:[1,4,7,10].includes(c)?['انِ','الفِ تثنیہ (ضمیر) + نونِ اعرابی']:[2,8].includes(c)?['ونَ','واوِ جمع (ضمیر) + نونِ اعرابی']:c===9?['ينَ','یائے مخاطبہ (ضمیر) + نونِ اعرابی']:['نَ','نونِ نسوہ (ضمیر)؛ لام کلمہ ساکن'];
+const JAZ=c=>[0,3,6,12,13].includes(c)?'آخر کا ضمہ سکون میں بدلا':[5,11].includes(c)?'نونِ نسوہ باقی رہا، کیونکہ یہ ضمیر ہے':'نونِ اعرابی گر گیا';
+function alamat(r,c,b,F){const AB=GR.abwab;const f=(rr,cc)=>(F&&F[AB.rows[rr]]&&F[AB.rows[rr]][cc])||'';const A=x=>el('span',{class:'ar'},x);const P=(...k)=>el('p',{class:'def'},...k);
+  const ZUM=['إِفْعَال','تَفْعِيل','مُفَاعَلَة','فَعْلَلَ (رباعی مجرد)'].includes(b);
+  if(r===0)return [P(tm('ماضی معروف'),' کی بنیاد ',A(f(0,0)),' ہے۔ اس صیغے کی علامت: ',c?A(SUFM[c]):'کوئی حرف نہیں',' — ',SUFMN[c],'۔'),srcLine('صرف میر، ص ۵')];
+  if(r===1)return [P(tm('ماضی مجہول'),': معروف ',A(f(0,c)),' کا پہلا حرف مضموم اور ماقبلِ آخر مکسور (مزید فیہ میں ہر متحرک مضموم)؛ آخر کی علامت وہی: ',A(SUFM[c]),'۔'),srcLine('صرف میر، ص ۹')];
+  const [s,sn]=SUFU(c);
+  if(r===2)return [P(tm('مضارع معروف'),': ',tm('علامتِ مضارع','مضارع'),' ',A(PREU(c).replace('َ',ZUM?'ُ':'َ')),ZUM?' (اس باب میں مضموم)':' (مفتوح)',' + باب کا وزن + آخر میں ',A(s),' — ',sn,'۔'),srcLine('صرف میر، ص ۵–۶')];
+  if(r===3)return [P(tm('مضارع مجہول'),': معروف ',A(f(2,c)),' کی علامتِ مضارع مضموم اور ماقبلِ آخر مفتوح؛ آخر کی علامت وہی: ',A(s),'۔'),srcLine('صرف میر، ص ۱۰')];
+  if(r===4)return [P(tm('امر'),': مضارع حاضر ',A(f(2,c)),' سے علامتِ مضارع «ت» ہٹائی؛ اگلا حرف ساکن ہو تو شروع میں ہمزۂ وصل (عین مضموم ہو تو «اُ»، ورنہ «اِ»؛ باب افعال میں «أَ»)؛ ',JAZ(c),'۔'),srcLine('صرف میر، ص ۸ · نحو میر، ص ۱۳۹')];
+  return [P(tm('نہی'),': «لَا» + مضارع ',A(f(2,c)),'، آخر مجزوم: ',JAZ(c),'۔'),srcLine('صرف میر، ص ۸ · نحو میر، ص ۱۳۹')];
+}
+function howMade(V,B,b,r,c){const AB=GR.abwab;const box=el('div',{class:'how'});
+  box.append(el('h4',{class:'sub'},LL('یہ صیغہ کیسے بنا','How this form is made'),' — ',tm(AB.cols[c]),' · ',tm(AB.rows[r])));
+  box.append(...alamat(r,c,b,V?V.gen:B.model));
+  if(V&&V.fit!==0&&B.model){const d=SF.derive(V,B,b,AB,r,c);
+    if(d&&d.ok&&d.steps.length){const ol=el('ol',{class:'steps'});
+
+      d.steps.forEach(([id,form],j)=>{const last=j===d.steps.length-1;const R=SR[id];const more=el('div',{class:'rmore',hidden:true},...ruleBody(id));
+        ol.append(el('li',{},el('span',{class:'ar'},last?d.act:form),' ',el('button',{class:'lnk rl',onclick(){more.hidden=!more.hidden}},R?R[0]:id),more))});
+      box.append(el('h4',{class:'sub'},LL('تعلیل — قدم بہ قدم','Weak-letter changes, step by step'),' ',el('small',{class:'meta'},'('+(V.qs||V.type||'')+')')),el('p',{class:'s0'},el('small',{class:'meta'},LL('اصل (قاعدے کی شکل): ','Regular base: ')),el('span',{class:'ar'},d.asl)),ol);
+    }else if(d&&!d.ok&&V.qg&&!V.qg.includes('صحیح'))box.append(el('p',{class:'def small'},LL('اس صیغے کی قدم بہ قدم تفصیل خودکار طور پر نہیں بن سکی (یہ شکل قاعدے سے ہٹ کر یا سماعی ہو سکتی ہے)۔','No automatic step-by-step for this form (it may be irregular).')))}
+  return box}
+function abCellGen(V,B,b,r,c){const AB=GR.abwab;const g=V.gen&&V.gen[AB.rows[r]]?V.gen[AB.rows[r]][c]:'';sheet(sheetHead('فعل','fil',abHead(r,c)),el('div',{class:'sheet-top'},el('div',{class:'ar sheet-lem'},g),el('div',{class:'sheet-from'},tm('قیاسی'),LL(' — یہ صیغہ قرآن میں نہیں آیا',' — not in the Quran'))),howMade(V,B,b,r,c))}
+function tdGenC(v,onclick){return v?el('td',{class:'genc',onclick,tabindex:'0'},el('span',{class:'ar gen'},v)):tdNA()}
+function qPart(V,q){const s=(V.qs||'').split('، ').find(x=>x.startsWith(q));return s||q}
+function drawQism(box){const AB=GR.abwab;const all=[];for(const [b,B] of Object.entries(AB.abwab))B.verbs.forEach((V,i)=>all.push({V,b,i}));
+  box.append(EN?el('p',{class:'def'},'By its root letters every verb is one of the seven kinds (',tm('ہفت اقسام','صحیح'),'). Open a kind for its weak-letter rules (with Quranic examples) and all its Quranic verbs. In any verb’s table, tap a cell to see how that form is made.'):el('p',{class:'def'},'حروفِ اصلی کے لحاظ سے ہر فعل سات قسموں (ہفت اقسام) میں سے ایک ہے۔ ہر قسم کھولیں: اس کے قواعدِ تعلیل (قرآنی مثالوں کے ساتھ) اور اس قسم کے سب قرآنی افعال۔ کسی فعل کی گردان میں کسی خانے پر ٹیپ کریں تو دکھائی دے گا کہ وہ صیغہ کیسے بنا۔'),srcLine('صرف میر، ص ۲–۳'));
+  for(const [q,rules] of QISM){const L=all.filter(x=>(x.V.qg||[]).includes(q)).sort((a,b)=>b.V.n-a.V.n);if(!L.length)continue;const n=L.reduce((s,x)=>s+x.V.n,0);
+    box.append(det('dx g1',sumRow(el('span',{class:'gt'},q),`${L.length} افعال`,n,hq(q)),body=>{body.append(defLine(q));
+      if(rules.length){body.append(el('h4',{class:'sub'},LL('قواعدِ تعلیل','Weak-letter rules')),...rules.map(id=>ruleCard(id)))}
+      else body.append(el('p',{class:'def small'},LL('صحیح میں کوئی حرف نہیں بدلتا؛ صرف علامتیں لگتی ہیں۔ گردان کے کسی خانے پر ٹیپ کریں تو اس کی علامت کی وضاحت آئے گی۔','Nothing changes in a sound verb; only the endings are added. Tap any cell for its ending.')));
+      const G={};L.forEach(x=>{const k=qPart(x.V,q);(G[k]||(G[k]=[])).push(x)});
+      for(const [sub,arr] of Object.entries(G).sort((a,b)=>b[1].length-a[1].length)){
+        body.append(det('dx g2',sumRow(el('span',{class:'gt'},sub),`${arr.length} افعال`,arr.reduce((s,x)=>s+x.V.n,0)),bb=>
+          listWithSearch(bb,arr,x=>bare(x.V.lem)+' '+x.V.root.replace(/\s/g,'')+' '+(x.V.meaning||''),x=>
+            det('dx g3',sumRow(el('span',{class:'ar lt'},x.V.lem),[el('span',{class:'root'},x.V.root),' ',el('span',{class:'mn'},x.V.meaning||''),' ',el('small',{class:'meta ar'},x.b)],x.V.n),vb=>drawVerb(vb,x.b,x.i)),60)))}
+    }));
+  }
+}
 /* ----- فعل ----- */
 function drawFil(box){
   const AB=GR.abwab;
+  box.append(el('div',{class:'mtog',role:'tablist'},[['bab',LL('ابواب کے لحاظ سے','By pattern (bāb)')],['qism',LL('ہفت اقسام کے لحاظ سے','By the seven kinds')]].map(([k,t])=>el('button',{role:'tab','aria-selected':String(filMode===k),onclick(){filMode=k;store.set('filMode',k);renderNahw()}},t))));
+  if(filMode==='qism'&&!grTarget){drawQism(box);return}
   box.append(defLine('باب'),EN?el('p',{class:'def'},'Open any pattern to see its ',tm('نمونۂ گردان'),' (14 ',tm('صیغہ','صیغہ'),' × ',tm('ماضی'),', ',tm('مضارع'),', ',tm('امر'),', ',tm('نہی'),' — ',tm('معروف'),' and ',tm('مجہول'),') and all the verbs of that pattern. Green cells occur in the Quran.'):el('p',{class:'def'},'ہر باب کھولیں: اس کی ',tm('نمونۂ گردان'),' (۱۴ ',tm('صیغہ','صیغہ'),' × ',tm('ماضی'),'، ',tm('مضارع'),'، ',tm('امر'),'، ',tm('نہی'),' — ',tm('معروف'),' و ',tm('مجہول'),') اور اس باب کے سب افعال نظر آئیں گے۔ سبز خانے قرآن میں آئے ہیں۔'));
   let T=null;
   if(grTarget){for(const [b,B] of Object.entries(AB.abwab)){const i=B.verbs.findIndex(V=>V.lem===grTarget.lem);if(i>=0){T={b,i};break}}grTarget=null}
@@ -2461,6 +2639,7 @@ function drawBab(bb,b,pin=null){
     bb.append(verbGrid((r,c)=>{const f=B.model[AB.rows[r]];const v=f?f[c]:'';const n=B.agg[r+'|'+c]||0;
       if(n)return tdHit(v||'—',n,()=>abCellBab(b,r,c));return tdGen(v)}));
   }
+  if(b==='اِفْتِعَال')bb.append(el('h4',{class:'sub'},LL('اس باب کے خاص قواعد','Special rules of this pattern')),...IFTI.map(id=>ruleCard(id)));
   bb.append(el('h4',{class:'sub'},'اس باب کے افعال'));
   listWithSearch(bb,B.verbs,V=>bare(V.lem)+' '+V.root.replace(/\s/g,'')+' '+(V.meaning||''),(V,i)=>
     det('dx g3'+(i===pin?' target':''),sumRow(el('span',{class:'ar lt'},V.lem),[el('span',{class:'root'},V.root),' ',el('span',{class:'mn'},V.meaning||'')],V.n),vb=>drawVerb(vb,b,i),i===pin),60,pin);
@@ -2481,13 +2660,13 @@ function drawVerb(vb,b,i){
     el('dt',{},tm('مادّہ')),el('dd',{},el('span',{class:'ar'},V.root)),
     el('dt',{},tm('باب')),el('dd',{},tm(b,b,'ar')),
     V.madi?[el('dt',{},tm('ماضی'),' / ',tm('مضارع')),el('dd',{},el('span',{class:'ar'},V.madi+' — '+V.mudari))]:null,
-    V.type?[el('dt',{},'قسم'),el('dd',{},V.type.split(/[\/،]/).map((x,j)=>[j?' / ':'',tm(x.trim())]))]:null,
+    (V.qs||V.type)?[el('dt',{},'قسم'),el('dd',{},(V.qs||V.type).split(/[\/،]/).map((x,j)=>{x=x.trim();const k=(V.qg||[]).find(g=>x.startsWith(g))||x;return [j?'، ':'',tm(x,k)]}))]:null,
     el('dt',{},'معنی'),el('dd',{class:'mnu'},V.meaning||''),
     el('dt',{},'قرآن میں'),el('dd',{},`${fmt(V.n)} مقامات · ${Object.keys(cells).length} صیغے`)));
   vb.append(el('p',{class:'def small'},gen?(EN?['Full conjugation — all 14 forms. ',el('b',{class:'qg'},'Green'),' cells occur in the Quran (corner number = places); plain cells are ',tm('قیاسی'),'. Tap a green cell for the Quranic words and ayat.']:['مکمل گردان — تمام ۱۴ صیغے۔ ',el('b',{class:'qg'},'سبز'),' خانے قرآن میں آئے ہیں (کونے کا عدد = مقامات)؛ سادہ خانے ',tm('قیاسی'),' ہیں۔ سبز خانے پر ٹیپ کریں تو قرآنی الفاظ اور آیات ملیں گی۔']):['اس فعل کی مکمل گردان خودکار طور پر درست نہیں بن سکی، اس لیے صرف قرآنی صیغے (سبز) دکھائے گئے ہیں۔ خانے پر ٹیپ کریں۔']));
   vb.append(verbGrid((r,c)=>{const F=cells[r+'|'+c];const g=gen&&gen[AB.rows[r]]?gen[AB.rows[r]][c]:'';
-    if(F){const n=F.reduce((s,f)=>s+f[3].length,0);const best=[...F].sort((a,b)=>b[3].length-a[3].length)[0];return tdHit(g||best[0],n,()=>abCellVerb(V,r,c),F.length>1?`${F.length} قرآنی شکلیں`:'')}
-    return tdGen(g)}));
+    if(F){const n=F.reduce((s,f)=>s+f[3].length,0);const best=[...F].sort((a,b)=>b[3].length-a[3].length)[0];return tdHit(g||best[0],n,()=>abCellVerb(V,r,c,b),F.length>1?`${F.length} قرآنی شکلیں`:'')}
+    return tdGenC(g,()=>abCellGen(V,AB.abwab[b],b,r,c))}));
 }
 function sheetHead(badge,cls,title){return el('div',{class:'whead'},el('div',{},el('span',{class:'badge '+cls},badge),' ',el('span',{class:'ref'},title)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×'))}
 function abHead(r,c){const AB=GR.abwab;return `${AB.rows[r]} · ${AB.cols[c]}`}
@@ -2497,10 +2676,10 @@ function occBlock(form,wbw,tag,n,ids){
     el('div',{class:'refs'},ids.map(refBtn),n>ids.length?el('small',{class:'meta'},`+${fmt(n-ids.length)}`):null));
 }
 function cellTop(F,lem,cnt){const B=[...F].filter(f=>f[0]!=='…').sort((a,b)=>cnt(b)-cnt(a))[0];if(!B)return lem?el('div',{class:'ar sheet-lem'},lem):null;const same=lem&&B[0]===lem;return el('div',{class:'sheet-top'},el('div',{class:'ar sheet-lem'},B[0]),B[1]?el('div',{class:'ur sheet-mean'},String(B[1]).replace(/[,،;]\s*$/,'')):null,lem&&!same?el('div',{class:'sheet-from'},EN?'from ':'اصل: ',el('span',{class:'ar'},lem)):null)}
-function abCellVerb(V,r,c){const F=V.cells[r+'|'+c];sheet(sheetHead('فعل','fil',abHead(r,c)),cellTop(F,V.lem,f=>f[3].length),F.map(([form,wbw,mood,ids])=>occBlock(form,wbw,mood,ids.length,ids)))}
+function abCellVerb(V,r,c,b){const F=V.cells[r+'|'+c];sheet(sheetHead('فعل','fil',abHead(r,c)),cellTop(F,V.lem,f=>f[3].length),b?howMade(V,GR.abwab.abwab[b],b,r,c):null,b?el('h4',{class:'sub'},LL('قرآن میں','In the Quran')):null,F.map(([form,wbw,mood,ids])=>occBlock(form,wbw,mood,ids.length,ids)))}
 function abCellBab(b,r,c){
   const B=GR.abwab.abwab[b],k=r+'|'+c;const items=B.verbs.filter(V=>V.cells[k]);
-  sheet(sheetHead('فعل','fil',abHead(r,c)),el('p',{class:'meta'},`${items.length} افعال میں یہ صیغہ آیا ہے`),
+  sheet(sheetHead('فعل','fil',abHead(r,c)),B.model?howMade(null,B,b,r,c):null,el('p',{class:'meta'},`${items.length} افعال میں یہ صیغہ آیا ہے`),
     items.slice(0,80).map(V=>el('div',{class:'lem'},el('h4',{},el('span',{class:'ar'},V.lem),el('span',{class:'meta'},V.meaning||'')),
       el('div',{class:'refs'},V.cells[k].map(([form,wbw,mood,ids])=>el('span',{class:'fr'},el('span',{class:'ar'},form),el('small',{class:'meta'},` ${ids.length}× `),ids.slice(0,6).map(refBtn)))))));
 }
@@ -2784,6 +2963,11 @@ body.sheetdrag{-webkit-user-select:none;user-select:none;cursor:move}
 })();
 </script>
 <style>
+.mtog{display:flex;gap:.4rem;margin:.2rem 0 .7rem}.mtog button{flex:1;padding:.5rem .4rem;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);color:inherit;font:inherit;font-size:.9rem}.mtog button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.how{border:1px solid var(--line);border-radius:.6rem;padding:.4rem .7rem;margin:.4rem 0 .7rem;background:var(--surface)}.how h4.sub{margin:.3rem 0}
+ol.steps{margin:.2rem 0;padding-inline-start:1.4em}ol.steps li{margin:.25rem 0}ol.steps .ar,.how .s0 .ar{font-size:1.3rem}.how .s0{margin:.2rem 0}
+.rmore{border-inline-start:3px solid var(--accent);padding-inline-start:.5rem;margin:.2rem 0 .4rem}.lnk.rl{font-size:.85rem}
+td.genc{cursor:pointer}.rqx .fr{display:inline-block;margin:.1rem .3rem}.rqx .ar{font-size:1.15rem}
 details.gx{margin:.5rem 0;border:1px solid var(--line);border-radius:.6rem;background:var(--surface)}
 details.gx>summary{cursor:pointer;list-style:none;display:flex;gap:.5rem;align-items:center;padding:.45rem .75rem;font-weight:600;color:var(--accent)}
 details.gx>summary::-webkit-details-marker{display:none}
