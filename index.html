@@ -886,10 +886,12 @@ let trSel=window.QLANG==='en'?'kanz':store.get('tr','kanz'),HIND=null,HINDP=null
 function loadHind(){if(!HINDP)HINDP=fetch('hind.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>HIND=d).catch(e=>{HINDP=null;throw e});return HINDP}
 const TRN=()=>trSel==='hind'?'ترجمہ شیخ الہند — مولانا محمود حسن دیوبندیؒ':'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ';
 const TRS=()=>trSel==='hind'?'ترجمہ شیخ الہند':'ترجمہ کنز الایمان';
+let HINDW=null,HINDWP=null;
+function loadHindW(){if(!HINDWP)HINDWP=fetch('hindw.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>HINDW=d).catch(e=>{HINDWP=null;throw e});return HINDWP}
 function TR(k){return trSel==='hind'&&HIND?(HIND[k]||''):(D.kanz[k]||'')}
-function setTr(v,after){trSel=v;store.set('tr',v);if(v==='hind'&&!HIND){loadHind().then(after).catch(()=>{toast('ترجمہ لوڈ نہیں ہو سکا');trSel='kanz';store.set('tr','kanz');after()})}else after()}
+function setTr(v,after){trSel=v;store.set('tr',v);if(v==='hind'&&(!HIND||!HINDW)){Promise.all([loadHind(),loadHindW()]).then(after).catch(()=>{toast('ترجمہ لوڈ نہیں ہو سکا');trSel='kanz';store.set('tr','kanz');after()})}else after()}
 function trSwitch(after){if(EN)return null;return el('div',{class:'trsw'},[['kanz','کنز الایمان'],['hind','شیخ الہند']].map(([k,n])=>el('button',{class:trSel===k?'on':'','aria-pressed':String(trSel===k),onclick(){if(trSel!==k)setTr(k,after)}},n)))}
-if(trSel==='hind')loadHind().then(()=>{try{renderPanel()}catch(e){}}).catch(()=>{});
+if(trSel==='hind')Promise.all([loadHind(),loadHindW()]).then(()=>{try{renderPanel()}catch(e){}}).catch(()=>{});
 const SURAH_UR=n=>EN?window.SURAH_EN[n-1]:M.surah[n][0];
 {const b=document.getElementById('langbtn');if(b){b.textContent=EN?'اردو':'EN';b.onclick=()=>{try{localStorage.setItem('q.uilang',EN?'ur':'en')}catch(e){}location.reload()}}}
 let KEN=null,KENP=null;const WEN={},wenP={};
@@ -1280,7 +1282,21 @@ function renderPanel(scroll){
         el('div',{class:'ur'},TR(a))));
     }
     body.append(el('div',{class:'kanz-src'},EN?'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ':TRN()));{const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.prepend(sw)}}
+  } else if(panelTab==='wbw'&&!EN&&trSel==='hind'&&HINDW){
+    {const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.append(sw)}}
+    let cur=null,miss=false;
+    for(const a of ayahsOn(page)){
+      const aw=ids.filter(i=>ayahOf(i)===a);if(!aw.length)continue;
+      body.append(el('div',{class:'ref',style:'margin-top:0.625rem'},SURAH_UR(+a.split(':')[0])+' '+a));
+      const G=HINDW[a];
+      if(!G){miss=true;for(const id of aw){const w=D.words[id];if(!w)continue;body.append(el('div',{class:'wrow','data-id':id,onclick(){openWord(id)}},el('span',{class:'ar'},w[8]||w[0]),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--muted)'},(w[6]||'—')+' ·ک')))}continue}
+      for(const g of G){const gi=aw.filter(i=>{const n=+i.split(':')[2];return n>=g[0]&&n<=g[1]});if(!gi.length)continue;
+        body.append(el('div',{class:'wrow','data-id':gi[0],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},g[2])))}
+    }
+    if(miss)body.append(el('div',{class:'kanz-src'},'شیخ الہند کے لفظی معنی ابھی صرف سورۃ الفاتحہ اور پارہ ۳۰ کے لیے تیار ہیں؛ باقی جگہ «·ک» والے معنی کنز الایمان کی تقسیم سے ہیں۔'));
+    body.append(el('div',{class:'kanz-src'},'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں؛ اصل ترجمہ پوری آیت کا ہے (ترجمہ ٹیب میں)۔ «…» کا مطلب ہے کہ ترجمے کا باقی حصہ ساتھ والے لفظ کے نیچے ہے۔'));
   } else if(panelTab==='wbw'||panelTab==='irab'){
+    if(panelTab==='wbw'&&!EN){const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.append(sw)}}
     let cur=null;
     for(const id of ids){
       const a=ayahOf(id);if(a!==cur){cur=a;body.append(el('div',{class:'ref',style:'margin-top:0.625rem'},SURAH_UR(+a.split(':')[0])+' '+a))}
