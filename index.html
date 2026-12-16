@@ -2470,7 +2470,8 @@ function lrnLesson(box,d,id){
   if(l.table){const T=l.table;
     step(2,'کتاب کا جدول','The book’s table',el('div',{class:'lrntw'},el('table',{class:'lrnt'},
       el('tr',{},T.h.map(h=>el('th',{},LL(h[0],h[1]||h[0])))),
-      T.r.map((r,k)=>el('tr',{},r.map((c,j)=>{const lab=(T.lab&&j===0)||(!T.lab&&j===1);
+      T.r.map((r,k)=>el('tr',{},r.map((c,j)=>{if(T.arc){const a=T.arc.includes(j);return el('td',{class:a?'ar':'lab'},!a&&EN&&T.rE?T.rE[k][j]:c)}
+        const lab=(T.lab&&j===0)||(!T.lab&&j===1);
         return el('td',{class:lab?'lab':'ar'},lab&&EN&&T.re?T.re[k]:c)}))))),
       T.note?el('p',{class:'def small'},LL(T.note[0],T.note[1])):null)}
   let sn=l.table?3:2;
