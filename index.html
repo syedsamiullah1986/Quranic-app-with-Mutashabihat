@@ -488,6 +488,9 @@ main{width:100%;max-width:80rem;margin:0 auto;padding-block:1rem 2.5rem}
 .ar{font-family:var(--ar);font-size:1.5rem;line-height:2.1;direction:rtl}
 .ur{font-family:var(--ur);font-size:1rem;line-height:2.25}
 .kanz-src{color:var(--muted);font-size:0.75rem;margin-top:0.25rem}
+.trsw{display:inline-flex;gap:0.25rem;margin-top:0.5rem;border:0.0625rem solid var(--line);border-radius:999px;padding:0.1875rem}
+.trsw button{border:0;background:none;color:var(--muted);font:inherit;font-size:0.8125rem;padding:0.3125rem 0.75rem;border-radius:999px;cursor:pointer;min-height:2rem}
+.trsw button.on{background:var(--gold);color:#fff}
 .wrow{display:grid;grid-template-columns:auto 1fr;gap:0.25rem 0.75rem;padding:0.375rem 0;border-bottom:0.0625rem dashed var(--line);align-items:baseline;cursor:pointer}
 .wrow .ar{font-size:1.3125rem;line-height:1.9}
 .wrow .lbl{font-size:0.8125rem;color:var(--muted);line-height:1.6}
@@ -862,7 +865,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 <main class="wrap" id="main"></main>
 <footer class="wrap">
   <span>ترجمہ: کنز الایمان — امام احمد رضا خان · صرفی و نحوی بنیاد: Quranic Arabic Corpus · انڈو پاک متن و فونٹ: QuranWBW.com (Ayman Siddiqui، R. Siddiqua)</span>
-  <span class="fsrc">تعریفات کے ماخذ: صرف میر · عزیز المبتدی (ترجمہ میزان الصرف) · نحو میر مترجم مع تعریفاتِ نحویہ (مکتبۃ المدینہ) · اسباق: آسان عربی گرامر (قرآن اکیڈمی)</span>
+  <span class="fsrc">تعریفات کے ماخذ: صرف میر · عزیز المبتدی (ترجمہ میزان الصرف) · نحو میر مترجم مع تعریفاتِ نحویہ (مکتبۃ المدینہ) · اسباق: آسان عربی گرامر (قرآن اکیڈمی) · ترجمہ شیخ الہند: Quran.com / quran-api</span>
 </footer>
 <div id="sheet-root"></div>
 
@@ -879,6 +882,14 @@ const JUZ_UR=['الٓمّٓ','سَیَقُوْلُ','تِلْكَ الرُّسُ
 const JUZ=['1:1','2:142','2:253','3:93','4:24','4:148','5:82','6:111','7:88','8:41','9:93','11:6','12:53','15:1','17:1','18:75','21:1','23:1','25:21','27:56','29:46','33:31','36:28','39:32','41:47','46:1','51:31','58:1','67:1','78:1'];
 const store={get(k,d){try{const v=localStorage.getItem('q.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('q.'+k,JSON.stringify(v))}catch(e){}}};
 const EN=window.QLANG==='en';
+let trSel=window.QLANG==='en'?'kanz':store.get('tr','kanz'),HIND=null,HINDP=null;
+function loadHind(){if(!HINDP)HINDP=fetch('hind.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>HIND=d).catch(e=>{HINDP=null;throw e});return HINDP}
+const TRN=()=>trSel==='hind'?'ترجمہ شیخ الہند — مولانا محمود حسن دیوبندیؒ':'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ';
+const TRS=()=>trSel==='hind'?'ترجمہ شیخ الہند':'ترجمہ کنز الایمان';
+function TR(k){return trSel==='hind'&&HIND?(HIND[k]||''):(D.kanz[k]||'')}
+function setTr(v,after){trSel=v;store.set('tr',v);if(v==='hind'&&!HIND){loadHind().then(after).catch(()=>{toast('ترجمہ لوڈ نہیں ہو سکا');trSel='kanz';store.set('tr','kanz');after()})}else after()}
+function trSwitch(after){if(EN)return null;return el('div',{class:'trsw'},[['kanz','کنز الایمان'],['hind','شیخ الہند']].map(([k,n])=>el('button',{class:trSel===k?'on':'','aria-pressed':String(trSel===k),onclick(){if(trSel!==k)setTr(k,after)}},n)))}
+if(trSel==='hind')loadHind().then(()=>{try{renderPanel()}catch(e){}}).catch(()=>{});
 const SURAH_UR=n=>EN?window.SURAH_EN[n-1]:M.surah[n][0];
 {const b=document.getElementById('langbtn');if(b){b.textContent=EN?'اردو':'EN';b.onclick=()=>{try{localStorage.setItem('q.uilang',EN?'ur':'en')}catch(e){}location.reload()}}}
 let KEN=null,KENP=null;const WEN={},wenP={};
@@ -1266,9 +1277,9 @@ function renderPanel(scroll){
       const first=ids.find(i=>ayahOf(i)===a), cont=first.split(':')[2]!=='1';
       body.append(el('div',{class:'ayah'+(a===selAyah?' on':''),'data-a':a,onclick(){selAyah=selAyah===a?null:a;sel=null;draw();renderPanel()}},
         el('div',{class:'ref'},SURAH_UR(+a.split(':')[0])+' '+a+(cont?' (پچھلے صفحے سے جاری)':'')),
-        el('div',{class:'ur'},D.kanz[a]||'')));
+        el('div',{class:'ur'},TR(a))));
     }
-    body.append(el('div',{class:'kanz-src'},'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ'));
+    body.append(el('div',{class:'kanz-src'},EN?'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ':TRN()));{const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.prepend(sw)}}
   } else if(panelTab==='wbw'||panelTab==='irab'){
     let cur=null;
     for(const id of ids){
@@ -1316,7 +1327,7 @@ function renderPeek(P,ST,redo){
       const key=`${x.s}:${x.a}`,ws=pageIds(n).filter(i=>ayahOf(i)===key);
       const txt=ws.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ');
       fill(el('div',{class:'peekar'},txt||'…'),
-        D.kanz[key]?el('div',{class:'ur peektr'},D.kanz[key]):null,
+        TR(key)?el('div',{class:'ur peektr'},TR(key)):null,
         el('div',{class:'links'},el('button',{class:'lnk',onclick(){gotoAyah(x.s,x.a)}},`مصحف میں کھولیں (صفحہ ${ar(n-1)})`)));
       // an ayah that runs onto the next page
       const last=pageIds(n).slice(-1)[0];if(last&&ayahOf(last)===key&&M.off[n+1])ensurePage(n+1).then(()=>{const w2=pageIds(n+1).filter(i=>ayahOf(i)===key);if(w2.length){const e=body.querySelector('.peekar');if(e)e.textContent+=' '+w2.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')}}).catch(()=>{});
@@ -1617,7 +1628,7 @@ async function openWord(id){
     q===1?formBlock(w):null,
     rows.length?el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},TERMS&&TERMS[k]?tm(k):k),el('dd',{},q===1&&k==='باب'&&TERMS&&TERMS[w[5]]?tm(w[5],w[5],'ar'):v)])):null,
     q!==2&&(w[3]||w[4])?el('div',{class:'links'},w[3]?el('button',{class:'lnk',onclick(){closeSheet();ixTab=q;ixOpen=w[3];ixQuery='';ixJump=true;if(view==='index')renderIndex();else setView('index')}},'اس مادّے کے تمام کلمات'):null,q===1&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goVerb(w[4])}},'اس فعل کی مکمل گردان'):null,q===0&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goNoun(w[4])}},'اس اسم کی تفصیل'):null):null,
-    el('div',{},el('h3',{},'ترجمہ کنز الایمان — آیت '+a),el('div',{class:'ur'},D.kanz[s+':'+a]||'')),
+    el('div',{class:'trbox'},el('h3',{},(EN?'ترجمہ کنز الایمان':TRS())+' — آیت '+a),el('div',{class:'ur'},TR(s+':'+a)),trSwitch(function(){document.querySelectorAll('.trbox').forEach(x=>{x.querySelector('h3').textContent=TRS()+' — آیت '+a;x.querySelector('.ur').textContent=TR(s+':'+a);x.querySelectorAll('.trsw button').forEach((bt,i)=>{const on=(i===0)===(trSel==='kanz');bt.className=on?'on':'';bt.setAttribute('aria-pressed',String(on))})});try{renderPanel()}catch(e){}})),
     notes.length?notesBlock(notes):null
   );
 }
