@@ -1294,7 +1294,7 @@ function renderPanel(scroll){
         body.append(el('div',{class:'wrow','data-id':gi[0],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},g[2])))}
     }
     if(miss)body.append(el('div',{class:'kanz-src'},'شیخ الہند کے لفظی معنی ابھی صرف سورۃ الفاتحہ اور پارہ ۳۰ کے لیے تیار ہیں؛ باقی جگہ «·ک» والے معنی کنز الایمان کی تقسیم سے ہیں۔'));
-    body.append(el('div',{class:'kanz-src'},'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں؛ اصل ترجمہ پوری آیت کا ہے (ترجمہ ٹیب میں)۔ «…» کا مطلب ہے کہ ترجمے کا باقی حصہ ساتھ والے لفظ کے نیچے ہے۔'));
+    body.append(el('div',{class:'kanz-src'},'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں؛ اصل ترجمہ پوری آیت کا ہے (ترجمہ ٹیب میں)۔ «…» کا مطلب ہے کہ ترجمے کا باقی حصہ ساتھ والے لفظ کے نیچے ہے؛ «—» کا مطلب ہے کہ اس لفظ کا ترجمہ ساتھ والے لفظ میں شامل ہے۔'));
   } else if(panelTab==='wbw'||panelTab==='irab'){
     if(panelTab==='wbw'&&!EN){const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.append(sw)}}
     let cur=null;
