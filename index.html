@@ -883,21 +883,24 @@ const JUZ=['1:1','2:142','2:253','3:93','4:24','4:148','5:82','6:111','7:88','8:
 const store={get(k,d){try{const v=localStorage.getItem('q.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('q.'+k,JSON.stringify(v))}catch(e){}}};
 const EN=window.QLANG==='en';
 let trSel='kanz';
-const TRN=()=>'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ';
-const TRS=()=>'ترجمہ کنز الایمان';
-function TR(k){return D.kanz[k]||''}
+const useJal=()=>!EN&&wmSel==='rafi'&&JAL;
+const TRN=()=>useJal()?'ترجمہ: مولانا فتح محمد جالندھریؒ (جیسا فائق البیان میں چھپا ہے) — لفظی معنی: شاہ رفیع الدین محدث دہلویؒ':'ترجمہ کنز الایمان — اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ';
+const TRS=()=>useJal()?'ترجمہ جالندھری':'ترجمہ کنز الایمان';
+function TR(k){return (useJal()&&JAL[k])||D.kanz[k]||''}
+let JAL=null,JALP=null;
+function loadJal(){if(!JALP)JALP=fetch('jal.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>(JAL=d)).catch(e=>{JALP=null;return null});return JALP}
 /* Shah Rafi-ud-Din lafzi meanings (rafi.json: ayah -> [[from,to,text],...]); words joined in one box share a meaning */
 let RAFI={},RAFIP=null;
 function loadRafi(){if(!RAFIP)RAFIP=fetch('rafi.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{for(const a in d)for(const [f,t,x] of d[a])for(let i=f;i<=t;i++)RAFI[a+':'+i]={t:x,f:a+':'+f,to:a+':'+t,j:i>f};return RAFI}).catch(e=>{RAFIP=null;return RAFI});return RAFIP}
 const RAFI_SRC='لفظی ترجمہ: شاہ رفیع الدین محدث دہلویؒ (فائق البیان فی معانی کلمات القرآن)';
 const KANZ_SPLIT='کنز الایمان سے لفظ بہ لفظ تقسیم (عارضی؛ یہ تقسیم مترجم کی اپنی نہیں)';
 let wmSel=(()=>{try{return localStorage.getItem('q.wm')==='rafi'?'rafi':'kanz'}catch(e){return 'kanz'}})();
-function wmSwitch(after){if(EN)return null;return el('div',{class:'trsw'},[['kanz','لفظی معنی: کنز الایمان'],['rafi','لفظی ترجمہ: شاہ رفیع الدینؒ']].map(([k,n])=>el('button',{class:wmSel===k?'on':'','aria-pressed':String(wmSel===k),onclick(){if(wmSel===k)return;wmSel=k;try{localStorage.setItem('q.wm',k)}catch(e){}loadRafi().then(()=>after())}},n)))}
+function wmSwitch(after){if(EN)return null;return el('div',{class:'trsw'},[['kanz','کنز الایمان'],['rafi','شاہ رفیع الدینؒ و جالندھری']].map(([k,n])=>el('button',{class:wmSel===k?'on':'','aria-pressed':String(wmSel===k),onclick(){if(wmSel===k)return;wmSel=k;try{localStorage.setItem('q.wm',k)}catch(e){}Promise.all([loadRafi(),loadJal()]).then(()=>after())}},n)))}
 /* meaning of one word: {t,src:'rafi'|'kanz',j:joined-to-previous,r:rafi entry} */
 function WM(id){const w=D.words[id]||[];if(!EN&&wmSel==='rafi'){const r=RAFI[id];if(r)return {t:r.t,src:'rafi',j:r.j,r}}return {t:w[6]||'',src:'kanz',j:false}}
 function wmLabel(id,dash){const m=WM(id);if(m.src==='kanz')return m.t||(dash?'—':'');return m.j?el('span',{class:'muted',style:'font-size:0.8em'},'↶ پچھلے لفظ کے ساتھ'):(m.t||'—')}
 function wmNote(ids,kz){if(EN)return null;if(wmSel!=='rafi')return el('div',{class:'kanz-src'},kz);let r=0,k=0;for(const i of ids)(RAFI[i]?r++:k++);return el('div',{class:'kanz-src'},r&&k?RAFI_SRC+' · باقی الفاظ: '+KANZ_SPLIT:r?RAFI_SRC+' — جہاں کتاب میں دو لفظ ایک خانے میں ہیں وہاں دونوں کا ایک ہی معنی ہے۔':'شاہ رفیع الدینؒ کا لفظی ترجمہ اس حصے کے لیے ابھی شامل کیا جا رہا ہے؛ فی الحال: '+KANZ_SPLIT)}
-function trSwitch(after){return null}
+function trSwitch(after){return wmSwitch(after)}
 const SURAH_UR=n=>EN?window.SURAH_EN[n-1]:M.surah[n][0];
 {const b=document.getElementById('langbtn');if(b){b.textContent=EN?'اردو':'EN';b.onclick=()=>{try{localStorage.setItem('q.uilang',EN?'ur':'en')}catch(e){}location.reload()}}}
 let KEN=null,KENP=null;const WEN={},wenP={};
@@ -911,7 +914,7 @@ function juzOf(id){let j=1;for(let i=0;i<30;i++)if(cmp(id,JUZ[i]+':1')>=0)j=i+1;
 /* ---------- lazy data ---------- */
 const chunkP={}, binP={}, imgP={};
 function loadChunk(ci){
-  if(!chunkP[ci])chunkP[ci]=Promise.all([fetch(`c/${String(ci).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),EN?loadKen():null,EN?loadWen(ci):null,EN?fetch(`en/n/${String(ci).padStart(2,'0')}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})):loadRafi()]).then(([d,K,W,NE])=>{if(EN){for(const pg in d.pages){const L=d.pages[pg].notes,E=NE&&NE[pg];if(L&&E)L.forEach((N,i)=>{if(E[i]){N.ur=N.text;N.text=E[i]}})}for(const id in d.words){const g=W[id];if(g!=null){d.words[id]=d.words[id].slice();d.words[id][6]=g}}for(const a in d.kanz)d.kanz[a]=K[a]||d.kanz[a];for(const a in K)if(!(a in d.kanz)){}}Object.assign(D.pages,d.pages);for(const k in d.words){const w=d.words[k];if(w&&w[8])w[8]=puaFix(w[8])}Object.assign(D.words,d.words);Object.assign(D.kanz,d.kanz);return true}).catch(e=>{delete chunkP[ci];throw e});
+  if(!chunkP[ci])chunkP[ci]=Promise.all([fetch(`c/${String(ci).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),EN?loadKen():null,EN?loadWen(ci):null,EN?fetch(`en/n/${String(ci).padStart(2,'0')}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})):Promise.all([loadRafi(),wmSel==='rafi'?loadJal():null])]).then(([d,K,W,NE])=>{if(EN){for(const pg in d.pages){const L=d.pages[pg].notes,E=NE&&NE[pg];if(L&&E)L.forEach((N,i)=>{if(E[i]){N.ur=N.text;N.text=E[i]}})}for(const id in d.words){const g=W[id];if(g!=null){d.words[id]=d.words[id].slice();d.words[id][6]=g}}for(const a in d.kanz)d.kanz[a]=K[a]||d.kanz[a];for(const a in K)if(!(a in d.kanz)){}}Object.assign(D.pages,d.pages);for(const k in d.words){const w=d.words[k];if(w&&w[8])w[8]=puaFix(w[8])}Object.assign(D.words,d.words);Object.assign(D.kanz,d.kanz);return true}).catch(e=>{delete chunkP[ci];throw e});
   return chunkP[ci];
 }
 function loadBin(name){if(!binP[name])binP[name]=fetch(`img/${name}.webp`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete binP[name];throw e});return binP[name]}
@@ -1640,7 +1643,7 @@ async function openWord(id){
     q===1?formBlock(w):null,
     rows.length?el('dl',{class:'kv'},rows.map(([k,v])=>[el('dt',{},TERMS&&TERMS[k]?tm(k):k),el('dd',{},q===1&&k==='باب'&&TERMS&&TERMS[w[5]]?tm(w[5],w[5],'ar'):v)])):null,
     q!==2&&(w[3]||w[4])?el('div',{class:'links'},w[3]?el('button',{class:'lnk',onclick(){closeSheet();ixTab=q;ixOpen=w[3];ixQuery='';ixJump=true;if(view==='index')renderIndex();else setView('index')}},'اس مادّے کے تمام کلمات'):null,q===1&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goVerb(w[4])}},'اس فعل کی مکمل گردان'):null,q===0&&w[4]?el('button',{class:'lnk',onclick(){closeSheet();goNoun(w[4])}},'اس اسم کی تفصیل'):null):null,
-    el('div',{class:'trbox'},el('h3',{},(EN?'ترجمہ کنز الایمان':TRS())+' — آیت '+a),el('div',{class:'ur'},TR(s+':'+a)),trSwitch(function(){document.querySelectorAll('.trbox').forEach(x=>{x.querySelector('h3').textContent=TRS()+' — آیت '+a;x.querySelector('.ur').textContent=TR(s+':'+a);x.querySelectorAll('.trsw button').forEach((bt,i)=>{const on=(i===0)===(trSel==='kanz');bt.className=on?'on':'';bt.setAttribute('aria-pressed',String(on))})});try{renderPanel()}catch(e){}})),
+    el('div',{class:'trbox'},el('h3',{},(EN?'ترجمہ کنز الایمان':TRS())+' — آیت '+a),el('div',{class:'ur'},TR(s+':'+a)),trSwitch(function(){document.querySelectorAll('.trbox').forEach(x=>{x.querySelector('h3').textContent=TRS()+' — آیت '+a;x.querySelector('.ur').textContent=TR(s+':'+a);x.querySelectorAll('.trsw button').forEach((bt,i)=>{const on=(i===0)===(wmSel==='kanz');bt.className=on?'on':'';bt.setAttribute('aria-pressed',String(on))})});try{renderPanel()}catch(e){}})),
     notes.length?notesBlock(notes):null
   );
 }
