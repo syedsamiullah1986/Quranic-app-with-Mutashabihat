@@ -892,7 +892,7 @@ function juzOf(id){let j=1;for(let i=0;i<30;i++)if(cmp(id,JUZ[i]+':1')>=0)j=i+1;
 /* ---------- lazy data ---------- */
 const chunkP={}, binP={}, imgP={};
 function loadChunk(ci){
-  if(!chunkP[ci])chunkP[ci]=Promise.all([fetch(`c/${String(ci).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),EN?loadKen():null,EN?loadWen(ci):null,EN?fetch(`en/n/${String(ci).padStart(2,'0')}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})):null]).then(([d,K,W,NE])=>{if(EN){for(const pg in d.pages){const L=d.pages[pg].notes,E=NE&&NE[pg];if(L&&E)L.forEach((N,i)=>{if(E[i]){N.ur=N.text;N.text=E[i]}})}for(const id in d.words){const g=W[id];if(g!=null){d.words[id]=d.words[id].slice();d.words[id][6]=g}}for(const a in d.kanz)d.kanz[a]=K[a]||d.kanz[a];for(const a in K)if(!(a in d.kanz)){}}Object.assign(D.pages,d.pages);Object.assign(D.words,d.words);Object.assign(D.kanz,d.kanz);return true}).catch(e=>{delete chunkP[ci];throw e});
+  if(!chunkP[ci])chunkP[ci]=Promise.all([fetch(`c/${String(ci).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),EN?loadKen():null,EN?loadWen(ci):null,EN?fetch(`en/n/${String(ci).padStart(2,'0')}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})):null]).then(([d,K,W,NE])=>{if(EN){for(const pg in d.pages){const L=d.pages[pg].notes,E=NE&&NE[pg];if(L&&E)L.forEach((N,i)=>{if(E[i]){N.ur=N.text;N.text=E[i]}})}for(const id in d.words){const g=W[id];if(g!=null){d.words[id]=d.words[id].slice();d.words[id][6]=g}}for(const a in d.kanz)d.kanz[a]=K[a]||d.kanz[a];for(const a in K)if(!(a in d.kanz)){}}Object.assign(D.pages,d.pages);for(const k in d.words){const w=d.words[k];if(w&&w[8])w[8]=puaFix(w[8])}Object.assign(D.words,d.words);Object.assign(D.kanz,d.kanz);return true}).catch(e=>{delete chunkP[ci];throw e});
   return chunkP[ci];
 }
 function loadBin(name){if(!binP[name])binP[name]=fetch(`img/${name}.webp`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete binP[name];throw e});return binP[name]}
@@ -2439,6 +2439,9 @@ function hzErr(box){
 }
 
 /* سیکھیں: step-by-step lessons from «آسان عربی گرامر», with Quran examples */
+/* A few Indo-Pak words store letters as private font glyphs (e.g. اُنْثٰى). Those glyphs count as left-to-right text and get pushed past the waqf sign, so swap them for the real letters. */
+const PUAFIX=[[/١/g,'ا'],[//g,'نْثٰی'],[//g,'نْثٰۤی'],[//g,'وَلْیَتَلَطَّفْ'],[//g,'ثُلُثَیِ'],[//g,'لّٰٓـِٔیْ'],[//g,'فّٰۤی'],[//g,'كّٰۤی']];
+function puaFix(t){for(const [r,v] of PUAFIX)t=t.replace(r,v);return t}
 let LRN=null,lrnCur=null;
 const lrnDone=()=>store.get('lrn.done',{});
 function loadLearn(){if(!LRN)LRN=fetch('learn.json').then(r=>{if(!r.ok)throw 0;return r.json()});return LRN}
