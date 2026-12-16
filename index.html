@@ -888,6 +888,7 @@ const TRN=()=>trSel==='hind'?'ترجمہ شیخ الہند — مولانا مح
 const TRS=()=>trSel==='hind'?'ترجمہ شیخ الہند':'ترجمہ کنز الایمان';
 let HINDW=null,HINDWP=null;
 function loadHindW(){if(!HINDWP)HINDWP=fetch('hindw.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>HINDW=d).catch(e=>{HINDWP=null;throw e});return HINDWP}
+function HG(g,gi){if(g[2]!=='—')return [g[2],0];const k=gi.map(i=>D.words[i]&&D.words[i][6]).filter(Boolean).join(' ');return k?[k+' ·ک',1]:['—',0]}
 function TR(k){return trSel==='hind'&&HIND?(HIND[k]||''):(D.kanz[k]||'')}
 function setTr(v,after){trSel=v;store.set('tr',v);if(v==='hind'&&(!HIND||!HINDW)){Promise.all([loadHind(),loadHindW()]).then(after).catch(()=>{toast('ترجمہ لوڈ نہیں ہو سکا');trSel='kanz';store.set('tr','kanz');after()})}else after()}
 function trSwitch(after){if(EN)return null;return el('div',{class:'trsw'},[['kanz','کنز الایمان'],['hind','شیخ الہند']].map(([k,n])=>el('button',{class:trSel===k?'on':'','aria-pressed':String(trSel===k),onclick(){if(trSel!==k)setTr(k,after)}},n)))}
@@ -1291,9 +1292,9 @@ function renderPanel(scroll){
       const G=HINDW[a];
       if(!G){miss=true;for(const id of aw){const w=D.words[id];if(!w)continue;body.append(el('div',{class:'wrow','data-id':id,onclick(){openWord(id)}},el('span',{class:'ar'},w[8]||w[0]),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--muted)'},(w[6]||'—')+' ·ک')))}continue}
       for(const g of G){const gi=aw.filter(i=>{const n=+i.split(':')[2];return n>=g[0]&&n<=g[1]});if(!gi.length)continue;
-        body.append(el('div',{class:'wrow','data-id':gi[0],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},g[2])))}
+        body.append(el('div',{class:'wrow','data-id':gi[0],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')),(()=>{const[t,k]=HG(g,gi);if(k)miss=true;return el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--'+(k?'muted':'ink')+')'},t)})()))}
     }
-    if(miss)body.append(el('div',{class:'kanz-src'},'شیخ الہند کے لفظی معنی پارہ بہ پارہ تیار ہو رہے ہیں اور اس آیت کے ابھی تیار نہیں؛ باقی جگہ «·ک» والے معنی کنز الایمان کی تقسیم سے ہیں۔'));
+    if(miss)body.append(el('div',{class:'kanz-src'},'«·ک» والے معنی کنز الایمان کی تقسیم سے ہیں: جہاں شیخ الہند کے ترجمے میں اس لفظ کا الگ لفظ نہیں، یا اس آیت کے شیخ الہند والے لفظی معنی ابھی تیار نہیں۔'));
     body.append(el('div',{class:'kanz-src'},'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں؛ اصل ترجمہ پوری آیت کا ہے (ترجمہ ٹیب میں)۔ «…» کا مطلب ہے کہ ترجمے کا باقی حصہ ساتھ والے لفظ کے نیچے ہے؛ «—» کا مطلب ہے کہ اس لفظ کا ترجمہ ساتھ والے لفظ میں شامل ہے۔'));
   } else if(panelTab==='wbw'||panelTab==='irab'){
     if(panelTab==='wbw'&&!EN){const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.append(sw)}}
@@ -1506,9 +1507,9 @@ function openAyah(a){
     el('p',{class:'hint',style:'text-align:start'},'کسی لفظ پر ٹیپ کریں — یا مصحف میں اسی آیت کے لفظ پر دوبارہ ٹیپ کریں — اس کی مکمل تفصیل کے لیے۔'),
     trSwitch(()=>openAyah(a)),
     (!EN&&trSel==='hind'&&HINDW&&HINDW[a])
-      ?el('div',{class:'aw'},HINDW[a].map(g=>{const gi=ids.filter(i=>{const k=+i.split(':')[2];return k>=g[0]&&k<=g[1]});if(!gi.length)return null;const w=D.words[gi[0]];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const x=D.words[i];return x?(x[8]||x[0]):''}).join(' ')),el('small',{},g[2]))}))
+      ?el('div',{class:'aw'},HINDW[a].map(g=>{const gi=ids.filter(i=>{const k=+i.split(':')[2];return k>=g[0]&&k<=g[1]});if(!gi.length)return null;const w=D.words[gi[0]];const[t,k]=HG(g,gi);return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const x=D.words[i];return x?(x[8]||x[0]):''}).join(' ')),el('small',k?{style:'opacity:.7'}:{},t))}))
       :el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[8]||w[0]),el('small',{},w[6]||''))})),
-    el('p',{class:'kanz-src'},EN?'':((trSel==='hind'&&HINDW&&HINDW[a])?'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔':(trSel==='hind'?'شیخ الہند کے لفظی معنی اس آیت کے ابھی تیار نہیں؛ یہاں کنز الایمان کی تقسیم ہے۔':'لفظی معنی: کنز الایمان سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔'))),
+    el('p',{class:'kanz-src'},EN?'':((trSel==='hind'&&HINDW&&HINDW[a])?'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔ «·ک» والے معنی کنز الایمان سے ہیں، جہاں شیخ الہند کے ترجمے میں اس لفظ کا الگ لفظ نہیں۔':(trSel==='hind'?'شیخ الہند کے لفظی معنی اس آیت کے ابھی تیار نہیں؛ یہاں کنز الایمان کی تقسیم ہے۔':'لفظی معنی: کنز الایمان سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔'))),
     el('div',{},el('h3',{},EN?'ترجمہ کنز الایمان':TRS()),el('div',{class:'ur'},TR(a))),
     notes.length?notesBlock(notes):null
   );
