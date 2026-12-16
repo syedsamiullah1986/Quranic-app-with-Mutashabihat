@@ -807,6 +807,23 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .hzayah{font-size:1.7rem;line-height:2.1;direction:rtl;text-align:center;margin:.3rem 0}.hzayah.faint{color:var(--ink)}.hzayah .hzmark{background:color-mix(in srgb,#B7791F 22%,transparent);border-radius:.3rem}.hzayah.diff .hzmark{background:none;color:#B7791F;text-decoration:underline;text-underline-offset:.35em}.hzayah .hzsame{background:color-mix(in srgb,#B7791F 14%,transparent);border-radius:.3rem}.hzayah .hzfar{color:var(--muted);font-size:.85em}
 .hzhint{font-size:1.5rem;text-align:center;color:var(--muted);min-height:1rem}.hzhide{border-top:0.0625rem dashed var(--line);margin-top:.5rem;padding-top:.4rem;text-align:center}
 .hzph{font-size:2rem;line-height:1.9}.hzcmp{border:0.0625rem solid var(--line);border-radius:.8rem;padding:.4rem .7rem;margin:.5rem 0;background:var(--surface)}.hznote{margin-top:.5rem;line-height:1.9}
+.lrnprog{height:.45rem;background:var(--line);border-radius:1rem;overflow:hidden;max-width:36rem}.lrnprog div{height:100%;background:var(--accent)}
+.lrncard{display:flex;gap:.8rem;align-items:center;width:100%;max-width:36rem;text-align:start;border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:1rem;padding:.75rem .9rem;margin:.5rem 0;cursor:pointer;font:inherit}
+.lrncard span{display:flex;flex-direction:column;gap:.15rem}.lrncard.next{border-color:var(--accent);box-shadow:0 0 0 .125rem color-mix(in srgb,var(--accent) 25%,transparent)}
+.lrnno{flex:none;width:2rem;height:2rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2,var(--line));font-weight:700}
+.lrncard.done .lrnno{background:#2E7D4F;color:#fff}.lrnnext{color:var(--accent);font-weight:600}
+.lrnh{display:flex;gap:.6rem;align-items:center;margin:.6rem 0 .2rem;font-size:1.2rem}.lrnsrc{margin:0 0 .6rem}
+.lrnstep{border-top:0.0625rem solid var(--line);padding:.7rem 0 .4rem;max-width:44rem}
+.lrnstep h3{display:flex;gap:.5rem;align-items:center;font-size:1rem;margin:.1rem 0 .5rem}.lrnstep h3 i{font-style:normal;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;flex:none}
+.lrnpts{margin:0;padding-inline-start:1.6rem;line-height:2.05;list-style-type:arabic-indic}.lrnpts li{margin-bottom:.45rem}
+.lrntw{overflow-x:auto}.lrnt{border-collapse:collapse;min-width:18rem}.lrnt th,.lrnt td{border:0.0625rem solid var(--line);padding:.25rem .7rem;text-align:center}.lrnt th{font-size:.85rem;color:var(--muted)}.lrnt td.ar{font-family:var(--ar);font-size:1.35rem;direction:rtl}.lrnt td.lab{font-size:.85rem}
+.lrnwords{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem}
+.lrnw{border:0.0625rem solid var(--line);border-radius:.9rem;padding:.6rem .7rem;background:var(--surface)}
+.lrnwh{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.lrnwh .ar{font-family:var(--ar);font-size:1.6rem;direction:rtl}.lrnm{font-weight:600;margin:.1rem 0}
+.lrnqw{font-family:var(--ar);font-size:2.4rem;direction:rtl;line-height:1.8}.lrnscore{font-size:2rem;font-weight:700}
+.lrnopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem;margin:.6rem 0}
+.lrnopts button{border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:.8rem;padding:.65rem;font:inherit;cursor:pointer}
+.lrnopts button.ok{background:#2E7D4F;color:#fff;border-color:#2E7D4F}.lrnopts button.bad{background:#B33A3A;color:#fff;border-color:#B33A3A}
 </style>
 
 <header>
@@ -845,7 +862,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 <main class="wrap" id="main"></main>
 <footer class="wrap">
   <span>ترجمہ: کنز الایمان — امام احمد رضا خان · صرفی و نحوی بنیاد: Quranic Arabic Corpus · انڈو پاک متن و فونٹ: QuranWBW.com (Ayman Siddiqui، R. Siddiqua)</span>
-  <span class="fsrc">تعریفات کے ماخذ: صرف میر · عزیز المبتدی (ترجمہ میزان الصرف) · نحو میر مترجم مع تعریفاتِ نحویہ (مکتبۃ المدینہ)</span>
+  <span class="fsrc">تعریفات کے ماخذ: صرف میر · عزیز المبتدی (ترجمہ میزان الصرف) · نحو میر مترجم مع تعریفاتِ نحویہ (مکتبۃ المدینہ) · اسباق: آسان عربی گرامر (قرآن اکیڈمی)</span>
 </footer>
 <div id="sheet-root"></div>
 
@@ -2421,13 +2438,93 @@ function hzErr(box){
     list.append(el('div',{class:'hzrow'},el('div',{class:'hzpg'},el('b',{},lbl),el('small',{},kind[t]||'')),el('span',{class:'hzn'},'×'+ar(n)),el('button',{class:'lnk',onclick:open},LL('کھولیں','Open'))))}
 }
 
+/* سیکھیں: step-by-step lessons from «آسان عربی گرامر», with Quran examples */
+let LRN=null,lrnCur=null;
+const lrnDone=()=>store.get('lrn.done',{});
+function loadLearn(){if(!LRN)LRN=fetch('learn.json').then(r=>{if(!r.ok)throw 0;return r.json()});return LRN}
+function drawLearn(box){
+  box.append(el('div',{class:'empty'},LL('لوڈ ہو رہا ہے…','Loading…')));
+  loadLearn().then(d=>{if(view!=='nahw'||grTab!=='learn')return;box.textContent='';lrnCur?lrnLesson(box,d,lrnCur):lrnList(box,d)})
+    .catch(()=>{LRN=null;box.textContent=LL('ڈیٹا لوڈ نہیں ہو سکا۔','Could not load.')});
+}
+function lrnList(box,d){
+  const D=lrnDone(),n=d.L.filter(l=>D[l.id]).length;
+  box.append(el('p',{class:'def'},LL('قرآن کی عربی قدم بہ قدم سیکھیں۔ ہر سبق میں کتاب کا قاعدہ، کتاب کا جدول، قرآن سے مثالیں اور آخر میں مشق ہے۔ قواعد کا ماخذ: «آسان عربی گرامر» (قرآن اکیڈمی)؛ الفاظ کے معنی ایپ کے لفظی ترجمہ (کنز الایمان) سے۔',
+    'Learn Quranic Arabic step by step. Each lesson has the book’s rule, the book’s table, examples from the Quran and a short practice. Rules: «Aasan Arabi Grammar» (Quran Academy); word meanings: the app’s word-by-word translation (Kanz ul Iman).')),
+    el('div',{class:'lrnprog'},el('div',{style:`width:${Math.round(n/d.L.length*100)}%`})),
+    el('p',{class:'meta'},LL(`${ar(n)} / ${ar(d.L.length)} اسباق مکمل`,`${n} / ${d.L.length} lessons done`)));
+  const nx=d.L.find(l=>!D[l.id]);
+  d.L.forEach((l,i)=>box.append(el('button',{class:'lrncard'+(D[l.id]?' done':'')+(l===nx?' next':''),onclick(){lrnCur=l.id;renderNahw();window.scrollTo(0,0)}},
+    el('b',{class:'lrnno'},D[l.id]?'✓':ar(i+1)),
+    el('span',{},el('strong',{},LL(l.t,l.te)),el('small',{class:'meta'},LL(l.src,l.srce)),l===nx?el('small',{class:'lrnnext'},LL('اگلا سبق ←','Next lesson →')):null))));
+}
+function lrnLesson(box,d,id){
+  const i=d.L.findIndex(l=>l.id===id),l=d.L[i];if(!l){lrnCur=null;return lrnList(box,d)}
+  const back=()=>{lrnCur=null;renderNahw();window.scrollTo(0,0)};
+  box.append(el('button',{class:'lnk',onclick:back},LL('→ تمام اسباق','← All lessons')),
+    el('h2',{class:'lrnh'},el('span',{class:'lrnno'},ar(i+1)),LL(l.t,l.te)),
+    el('p',{class:'meta lrnsrc'},LL('ماخذ: ','Source: '),LL(l.src,l.srce)));
+  const step=(n,ur,en,...c)=>box.append(el('section',{class:'lrnstep'},el('h3',{},el('i',{},ar(n)),LL(ur,en)),...c));
+  step(1,'قاعدہ','The rule',el('ol',{class:'lrnpts'},l.pts.map(p=>el('li',{},LL(p[0],p[1])))));
+  if(l.stats)box.lastChild.append(el('div',{class:'hzstat'},l.stats.map(([u,e,n])=>el('div',{},el('b',{},ar(n.toLocaleString?n:n)),el('small',{},LL(`قرآن میں ${u}`,`${e} in the Quran`))))));
+  if(l.table){const T=l.table;
+    step(2,'کتاب کا جدول','The book’s table',el('div',{class:'lrntw'},el('table',{class:'lrnt'},
+      el('tr',{},T.h.map(h=>el('th',{},LL(h[0],h[1]||h[0])))),
+      T.r.map((r,k)=>el('tr',{},r.map((c,j)=>{const lab=(T.lab&&j===0)||(!T.lab&&j===1);
+        return el('td',{class:lab?'lab':'ar'},lab&&EN&&T.re?T.re[k]:c)}))))),
+      T.note?el('p',{class:'def small'},LL(T.note[0],T.note[1])):null)}
+  let sn=l.table?3:2;
+  for(const g of l.groups){
+    step(sn++,g[0],g[1],el('div',{class:'lrnwords'},g[2].map(x=>el('div',{class:'lrnw'},
+      el('div',{class:'lrnwh'},el('span',{class:'ar'},x.f),x.t?el('span',{class:'chip'},LL(x.t,x.te)):null),
+      el('div',{class:'lrnm'},x.m),
+      el('small',{class:'meta'},LL(`قرآن میں ${ar(x.n)} بار${x.all?' (تمام شکلیں)':''} · ٹیپ کریں تو آیت کھلے گی`,`${x.n} times in the Quran${x.all?' (all forms)':''} · tap to open the ayah`)),
+      refsFold(x.ids)))));}
+  const qb=el('div',{class:'fquiz'});
+  step(sn,'مشق','Practice',el('p',{class:'def'},LL('۸ سوال۔ ۶ یا زیادہ درست ہوں تو سبق مکمل ہو جائے گا۔','8 questions. 6 or more right completes the lesson.')),qb);
+  lrnQuiz(qb,d,l,()=>{const nl=d.L[i+1];
+    qb.append(el('div',{class:'hzbtns'},nl?el('button',{class:'pri',onclick(){lrnCur=nl.id;renderNahw();window.scrollTo(0,0)}},LL('اگلا سبق ←','Next lesson →')):null,el('button',{onclick:back},LL('تمام اسباق','All lessons'))))});
+}
+function lrnItems(d,l){
+  const T=(x,a,b)=>({f:x,a,ae:b});
+  if(l.quiz==='kind')return {opts:[['اسم','Ism'],['فعل',"Fi'l"],['حرف','Harf']],items:l.pool.map(p=>T(p[0],p[1],p[2])),q:['یہ کلمہ کس قسم کا ہے؟','What kind of word is this?']};
+  if(l.quiz==='gender'){const it=l.vocab.map(v=>T(v[0],v[3]==='م'?'مذکر':'مؤنث',v[3]==='م'?'Masculine':'Feminine'));
+    return {opts:[['مذکر','Masculine'],['مؤنث','Feminine']],items:it,q:['یہ اسم مذکر ہے یا مؤنث؟','Is this ism masculine or feminine?'],sub:v=>{const x=l.vocab.find(z=>z[0]===v.f);return x?LL(x[1],x[2]):''}}}
+  if(l.quiz==='number'){const it=[];l.groups.forEach(g=>{const u=g[0].replace('قرآن میں ',''),e=g[1].replace(' in the Quran','');g[2].forEach(x=>it.push(T(x.f,u,e)))});
+    return {opts:l.groups.map(g=>[g[0].replace('قرآن میں ',''),g[1].replace(' in the Quran','')]),items:it,q:['یہ کون سا عدد ہے؟','Which number is this?']}}
+  const it=[];const add=L2=>L2.groups.forEach(g=>g[2].forEach(x=>x.t&&it.push(T(x.f,x.t,x.te))));
+  add(l);if(l.quiz==='case2')add(d.L.find(z=>z.id==='halat1'));
+  const o=[['رفع','Raf‘'],['نصب','Nasb'],['جر','Jarr']];if(l.quiz==='case2')o.push(['نصب یا جر','Nasb or jarr']);
+  return {opts:o,items:it,q:['اس لفظ کی حالت کیا ہے؟','What is the case of this word?']};
+}
+function lrnQuiz(qb,d,l,after){
+  const S=lrnItems(d,l),pool=S.items.slice().sort(()=>Math.random()-.5),Q=[];
+  for(let k=0;Q.length<8&&pool.length;k++)Q.push(pool[k%pool.length]);
+  let qi=0,ok=0;
+  const draw=()=>{qb.textContent='';
+    if(qi>=Q.length){const pass=ok>=6;if(pass){const D=lrnDone();D[l.id]=1;store.set('lrn.done',D)}
+      qb.append(el('div',{class:'fqcard'},el('div',{class:'lrnscore'},`${ar(ok)} / ${ar(Q.length)}`),
+        el('div',{class:'fqfb '+(pass?'ok':'no')},pass?LL('ماشاءاللہ! سبق مکمل ✓','MashaAllah! Lesson complete ✓'):LL('قاعدہ دوبارہ پڑھ کر پھر کوشش کریں۔','Read the rule again and try once more.')),
+        el('button',{class:'lnk',onclick(){lrnQuiz(qb,d,l,after)}},LL('دوبارہ مشق','Practise again'))));after();return}
+    const q=Q[qi],fb=el('div',{class:'fqfb'});let done=false;
+    qb.append(el('div',{class:'meta'},LL(`سوال ${ar(qi+1)} / ${ar(Q.length)}`,`Question ${qi+1} / ${Q.length}`)),
+      el('div',{class:'fqcard'},el('div',{class:'ar lrnqw'},q.f),S.sub?el('div',{class:'meta'},S.sub(q)):null,el('div',{class:'fqq'},LL(S.q[0],S.q[1]))),
+      el('div',{class:'lrnopts'},S.opts.map(o=>el('button',{onclick(e){if(done)return;done=true;const r=o[0]===q.a;if(r)ok++;
+        e.currentTarget.classList.add(r?'ok':'bad');if(!r)[...e.currentTarget.parentNode.children].forEach(b=>{if(b.dataset.a===q.a)b.classList.add('ok')});
+        fb.className='fqfb '+(r?'ok':'no');fb.textContent=r?LL('درست ✓','Correct ✓'):LL(`درست جواب: ${q.a}`,`Correct answer: ${q.ae}`);
+        nb.hidden=false},'data-a':o[0]},LL(o[0],o[1])))),fb);
+    const nb=el('button',{class:'hzgo',onclick(){qi++;draw()}},LL('اگلا ←','Next →'));nb.hidden=true;qb.append(nb)};
+  draw();
+}
+
 function renderNahw(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent='صرف و نحو';
-  const tabs=[['fil','فعل','ابواب و صیغے'],['ism','اسم','اقسام و حالتیں'],['harf','حرف','اقسام و معانی'],['terms','اصطلاحات','آسان تعریفیں'],['forms',LL('صیغے','Forms'),LL('پہچان اور مشق','Recognise & practise')]];
+  const tabs=[['learn',LL('سیکھیں','Learn'),LL('قدم بہ قدم اسباق','Step-by-step lessons')],['fil','فعل','ابواب و صیغے'],['ism','اسم','اقسام و حالتیں'],['harf','حرف','اقسام و معانی'],['terms','اصطلاحات','آسان تعریفیں'],['forms',LL('صیغے','Forms'),LL('پہچان اور مشق','Recognise & practise')]];
   Mn.append(el('div',{class:'nhead'},el('h1',{},'صرف و نحو — قرآنی کلمات کا مطالعہ'),
     EN?el('p',{class:'def'},'Every ',tm('کلمہ'),' (word) of the Quran is one of three kinds: ',tm('اسم'),', ',tm('فعل'),' or ',tm('حرف'),'. Below, each kind is divided into its sub-types. Tap a heading to open it and tap again to close it. Tap any term with a dotted underline for a simple definition.'):el('p',{class:'def'},'قرآن کا ہر ',tm('کلمہ'),' تین قسموں میں سے ایک ہے: ',tm('اسم'),'، ',tm('فعل'),' یا ',tm('حرف'),'۔ نیچے ہر قسم کو اس کی ذیلی اقسام میں تقسیم کیا گیا ہے۔ کسی عنوان پر ٹیپ کریں تو وہ کھل جائے گا، اور دوبارہ ٹیپ کرنے سے بند ہو جائے گا۔ نقطے دار لکیر والی ہر اصطلاح پر ٹیپ کرنے سے اس کی آسان تعریف ملے گی۔')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(grTab===k),class:'nt '+(k==='fil'?'fil':k==='ism'?'ism':k==='harf'?'harf':''),onclick(){grTab=k;renderNahw()}},el('b',{},a),el('small',{},b)))));
   const box=el('div',{class:'nbody'});Mn.append(box);
+  if(grTab==='learn'){drawLearn(box);if(location.hash!=='#nahw-learn')history.replaceState(null,'','#nahw-learn');return}
   const need=grTab==='fil'?'abwab':grTab==='ism'?'asma':grTab==='harf'?'huruf':'terms';const FORMS=grTab==='forms';
   const go=()=>{box.textContent='';if(grTab==='fil')drawFil(box);else if(grTab==='ism')drawIsm(box);else if(grTab==='harf')drawHarf(box);else if(FORMS)drawForms(box);else drawTerms(box)};
   if(GR[need]&&TERMS)go();else{box.append(el('div',{class:'empty'},'لوڈ ہو رہا ہے…'));Promise.all([loadJ(need),loadJ('terms').then(d=>TERMS=d)]).then(()=>{if(view==='nahw')go()}).catch(()=>{box.textContent='ڈیٹا لوڈ نہیں ہو سکا۔'})}
@@ -2852,7 +2949,7 @@ function route(){
   const h=location.hash.slice(1);
   if(h==='index')setView('index',false);
   else if(h==='hifz')setView('hifz',false);
-  else if(h==='abwab'||h.startsWith('nahw')){const t=h.split('-')[1];if(['fil','ism','harf','terms','forms'].includes(t))grTab=t;setView('nahw',false)}
+  else if(h==='abwab'||h.startsWith('nahw')){const t=h.split('-')[1];if(['learn','fil','ism','harf','terms','forms'].includes(t))grTab=t;setView('nahw',false)}
   else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
   else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
 }
