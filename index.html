@@ -820,7 +820,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .lrnwords{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem}
 .lrnw{border:0.0625rem solid var(--line);border-radius:.9rem;padding:.6rem .7rem;background:var(--surface)}
 .lrnwh{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.lrnwh .ar{font-family:var(--ar);font-size:1.6rem;direction:rtl}.lrnm{font-weight:600;margin:.1rem 0}
-.lrnqw{font-family:var(--ar);font-size:2.4rem;direction:rtl;line-height:1.8}.lrnscore{font-size:2rem;font-weight:700}
+.lrnqw{font-family:var(--ar);font-size:2.4rem;direction:rtl;line-height:1.8}.lrnqw.long{font-size:1.6rem}.lrnopts button{font-family:inherit}.lrnscore{font-size:2rem;font-weight:700}
 .lrnopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem;margin:.6rem 0}
 .lrnopts button{border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:.8rem;padding:.65rem;font:inherit;cursor:pointer}
 .lrnopts button.ok{background:#2E7D4F;color:#fff;border-color:#2E7D4F}.lrnopts button.bad{background:#B33A3A;color:#fff;border-color:#B33A3A}
@@ -2478,8 +2478,9 @@ function lrnLesson(box,d,id){
     step(sn++,g[0],g[1],el('div',{class:'lrnwords'},g[2].map(x=>el('div',{class:'lrnw'},
       el('div',{class:'lrnwh'},el('span',{class:'ar'},x.f),x.t?el('span',{class:'chip'},LL(x.t,x.te)):null),
       el('div',{class:'lrnm'},x.m),
-      el('small',{class:'meta'},LL(`قرآن میں ${ar(x.n)} بار${x.all?' (تمام شکلیں)':''} · ٹیپ کریں تو آیت کھلے گی`,`${x.n} times in the Quran${x.all?' (all forms)':''} · tap to open the ayah`)),
+      x.ph?el('small',{class:'meta'},LL('کتاب کی مثال · آیت کھولنے کے لیے ٹیپ کریں','Example from the book · tap to open the ayah')):el('small',{class:'meta'},LL(`قرآن میں ${ar(x.n)} بار${x.all?' (تمام شکلیں)':''} · ٹیپ کریں تو آیت کھلے گی`,`${x.n} times in the Quran${x.all?' (all forms)':''} · tap to open the ayah`)),
       refsFold(x.ids)))));}
+  if(l.note)box.append(el('p',{class:'def small'},LL(l.note[0],l.note[1])));
   const qb=el('div',{class:'fquiz'});
   step(sn,'مشق','Practice',el('p',{class:'def'},LL('۸ سوال۔ ۶ یا زیادہ درست ہوں تو سبق مکمل ہو جائے گا۔','8 questions. 6 or more right completes the lesson.')),qb);
   lrnQuiz(qb,d,l,()=>{const nl=d.L[i+1];
@@ -2487,6 +2488,7 @@ function lrnLesson(box,d,id){
 }
 function lrnItems(d,l){
   const T=(x,a,b)=>({f:x,a,ae:b});
+  if(l.quiz==='mixed')return {opts:[],items:l.qitems,q:['جواب منتخب کریں','Choose the answer'],sub:q=>q.m||''};
   if(l.quiz==='kind')return {opts:[['اسم','Ism'],['فعل',"Fi'l"],['حرف','Harf']],items:l.pool.map(p=>T(p[0],p[1],p[2])),q:['یہ کلمہ کس قسم کا ہے؟','What kind of word is this?']};
   if(l.quiz==='gender'){const it=l.vocab.map(v=>T(v[0],v[3]==='م'?'مذکر':'مؤنث',v[3]==='م'?'Masculine':'Feminine'));
     return {opts:[['مذکر','Masculine'],['مؤنث','Feminine']],items:it,q:['یہ اسم مذکر ہے یا مؤنث؟','Is this ism masculine or feminine?'],sub:v=>{const x=l.vocab.find(z=>z[0]===v.f);return x?LL(x[1],x[2]):''}}}
@@ -2508,8 +2510,8 @@ function lrnQuiz(qb,d,l,after){
         el('button',{class:'lnk',onclick(){lrnQuiz(qb,d,l,after)}},LL('دوبارہ مشق','Practise again'))));after();return}
     const q=Q[qi],fb=el('div',{class:'fqfb'});let done=false;
     qb.append(el('div',{class:'meta'},LL(`سوال ${ar(qi+1)} / ${ar(Q.length)}`,`Question ${qi+1} / ${Q.length}`)),
-      el('div',{class:'fqcard'},el('div',{class:'ar lrnqw'},q.f),S.sub?el('div',{class:'meta'},S.sub(q)):null,el('div',{class:'fqq'},LL(S.q[0],S.q[1]))),
-      el('div',{class:'lrnopts'},S.opts.map(o=>el('button',{onclick(e){if(done)return;done=true;const r=o[0]===q.a;if(r)ok++;
+      el('div',{class:'fqcard'},el('div',{class:'ar lrnqw'+(q.f.length>18?' long':'')},q.f),S.sub?el('div',{class:'meta'},S.sub(q)):null,el('div',{class:'fqq'},LL((q.q||S.q)[0],(q.q||S.q)[1]))),
+      el('div',{class:'lrnopts'},(q.o?q.o.slice().sort(()=>Math.random()-.5):S.opts).map(o=>el('button',{onclick(e){if(done)return;done=true;const r=o[0]===q.a;if(r)ok++;
         e.currentTarget.classList.add(r?'ok':'bad');if(!r)[...e.currentTarget.parentNode.children].forEach(b=>{if(b.dataset.a===q.a)b.classList.add('ok')});
         fb.className='fqfb '+(r?'ok':'no');fb.textContent=r?LL('درست ✓','Correct ✓'):LL(`درست جواب: ${q.a}`,`Correct answer: ${q.ae}`);
         nb.hidden=false},'data-a':o[0]},LL(o[0],o[1])))),fb);
