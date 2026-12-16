@@ -1504,8 +1504,12 @@ function openAyah(a){
   sheet('nm',
     el('div',{class:'whead'},el('div',{},el('span',{class:'badge term'},'آیت'),' ',el('span',{class:'ref'},`${SURAH_UR(+s)} ${s}:${n}`)),el('button',{class:'close','aria-label':'بند کریں',onclick:closeSheet},'×')),
     el('p',{class:'hint',style:'text-align:start'},'کسی لفظ پر ٹیپ کریں — یا مصحف میں اسی آیت کے لفظ پر دوبارہ ٹیپ کریں — اس کی مکمل تفصیل کے لیے۔'),
-    el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[8]||w[0]),el('small',{},w[6]||''))})),
-    el('div',{},el('h3',{},'ترجمہ کنز الایمان'),el('div',{class:'ur'},D.kanz[a]||'')),
+    trSwitch(()=>openAyah(a)),
+    (!EN&&trSel==='hind'&&HINDW&&HINDW[a])
+      ?el('div',{class:'aw'},HINDW[a].map(g=>{const gi=ids.filter(i=>{const k=+i.split(':')[2];return k>=g[0]&&k<=g[1]});if(!gi.length)return null;const w=D.words[gi[0]];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const x=D.words[i];return x?(x[8]||x[0]):''}).join(' ')),el('small',{},g[2]))}))
+      :el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[8]||w[0]),el('small',{},w[6]||''))})),
+    el('p',{class:'kanz-src'},EN?'':((trSel==='hind'&&HINDW&&HINDW[a])?'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔':(trSel==='hind'?'شیخ الہند کے لفظی معنی ابھی صرف الفاتحہ اور پارہ ۳۰ کے لیے؛ یہاں کنز الایمان کی تقسیم ہے۔':'لفظی معنی: کنز الایمان سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔'))),
+    el('div',{},el('h3',{},EN?'ترجمہ کنز الایمان':TRS()),el('div',{class:'ur'},TR(a))),
     notes.length?notesBlock(notes):null
   );
 }
