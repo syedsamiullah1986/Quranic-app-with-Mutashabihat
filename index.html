@@ -820,7 +820,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .lrnwords{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem}
 .lrnw{border:0.0625rem solid var(--line);border-radius:.9rem;padding:.6rem .7rem;background:var(--surface)}
 .lrnwh{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.lrnwh .ar{font-family:var(--ar);font-size:1.6rem;direction:rtl}.lrnm{font-weight:600;margin:.1rem 0}
-.lrnqw{font-family:var(--ar);font-size:2.4rem;direction:rtl;line-height:1.8}.lrnqw.long{font-size:1.6rem}.lrnopts button{font-family:inherit}.lrnscore{font-size:2rem;font-weight:700}
+.lrnqw{font-family:var(--ar);font-size:2.4rem;direction:rtl;line-height:1.8}.lrnqw.long{font-size:1.6rem}.lrnopts button{font-family:inherit}.lrnopts button:lang(ar),.lrnopts.arw button{font-family:var(--ar);font-size:1.25rem}.lrnscore{font-size:2rem;font-weight:700}
 .lrnopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem;margin:.6rem 0}
 .lrnopts button{border:0.0625rem solid var(--line);background:var(--surface);color:var(--ink);border-radius:.8rem;padding:.65rem;font:inherit;cursor:pointer}
 .lrnopts button.ok{background:#2E7D4F;color:#fff;border-color:#2E7D4F}.lrnopts button.bad{background:#B33A3A;color:#fff;border-color:#B33A3A}
@@ -2511,7 +2511,7 @@ function lrnQuiz(qb,d,l,after){
         el('button',{class:'lnk',onclick(){lrnQuiz(qb,d,l,after)}},LL('دوبارہ مشق','Practise again'))));after();return}
     const q=Q[qi],fb=el('div',{class:'fqfb'});let done=false;
     qb.append(el('div',{class:'meta'},LL(`سوال ${ar(qi+1)} / ${ar(Q.length)}`,`Question ${qi+1} / ${Q.length}`)),
-      el('div',{class:'fqcard'},el('div',{class:'ar lrnqw'+(q.f.length>18?' long':'')},q.f),S.sub?el('div',{class:'meta'},S.sub(q)):null,el('div',{class:'fqq'},LL((q.q||S.q)[0],(q.q||S.q)[1]))),
+      el('div',{class:'fqcard'},q.f?el('div',{class:'ar lrnqw'+(q.f.length>18?' long':'')},q.f):null,S.sub?el('div',{class:'meta'},S.sub(q)):null,el('div',{class:'fqq'},LL((q.q||S.q)[0],(q.q||S.q)[1]))),
       el('div',{class:'lrnopts'},(q.o?q.o.slice().sort(()=>Math.random()-.5):S.opts).map(o=>el('button',{onclick(e){if(done)return;done=true;const r=o[0]===q.a;if(r)ok++;
         e.currentTarget.classList.add(r?'ok':'bad');if(!r)[...e.currentTarget.parentNode.children].forEach(b=>{if(b.dataset.a===q.a)b.classList.add('ok')});
         fb.className='fqfb '+(r?'ok':'no');fb.textContent=r?LL('درست ✓','Correct ✓'):LL(`درست جواب: ${q.a}`,`Correct answer: ${q.ae}`);
