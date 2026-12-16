@@ -1293,7 +1293,7 @@ function renderPanel(scroll){
       for(const g of G){const gi=aw.filter(i=>{const n=+i.split(':')[2];return n>=g[0]&&n<=g[1]});if(!gi.length)continue;
         body.append(el('div',{class:'wrow','data-id':gi[0],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const w=D.words[i];return w?(w[8]||w[0]):''}).join(' ')),el('div',{class:'lbl ur',style:'font-size:0.9375rem;color:var(--ink)'},g[2])))}
     }
-    if(miss)body.append(el('div',{class:'kanz-src'},'شیخ الہند کے لفظی معنی ابھی صرف سورۃ الفاتحہ اور پارہ ۳۰ کے لیے تیار ہیں؛ باقی جگہ «·ک» والے معنی کنز الایمان کی تقسیم سے ہیں۔'));
+    if(miss)body.append(el('div',{class:'kanz-src'},'شیخ الہند کے لفظی معنی پارہ بہ پارہ تیار ہو رہے ہیں اور اس آیت کے ابھی تیار نہیں؛ باقی جگہ «·ک» والے معنی کنز الایمان کی تقسیم سے ہیں۔'));
     body.append(el('div',{class:'kanz-src'},'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں؛ اصل ترجمہ پوری آیت کا ہے (ترجمہ ٹیب میں)۔ «…» کا مطلب ہے کہ ترجمے کا باقی حصہ ساتھ والے لفظ کے نیچے ہے؛ «—» کا مطلب ہے کہ اس لفظ کا ترجمہ ساتھ والے لفظ میں شامل ہے۔'));
   } else if(panelTab==='wbw'||panelTab==='irab'){
     if(panelTab==='wbw'&&!EN){const sw=trSwitch(()=>renderPanel());if(sw){sw.style.marginTop='0';sw.style.marginBottom='0.5rem';body.append(sw)}}
@@ -1508,7 +1508,7 @@ function openAyah(a){
     (!EN&&trSel==='hind'&&HINDW&&HINDW[a])
       ?el('div',{class:'aw'},HINDW[a].map(g=>{const gi=ids.filter(i=>{const k=+i.split(':')[2];return k>=g[0]&&k<=g[1]});if(!gi.length)return null;const w=D.words[gi[0]];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(gi[0])}},el('span',{class:'ar'},gi.map(i=>{const x=D.words[i];return x?(x[8]||x[0]):''}).join(' ')),el('small',{},g[2]))}))
       :el('div',{class:'aw'},ids.map(i=>{const w=D.words[i];return el('button',{class:'awb '+QK[w[1]],onclick(){openWord(i)}},el('span',{class:'ar'},w[8]||w[0]),el('small',{},w[6]||''))})),
-    el('p',{class:'kanz-src'},EN?'':((trSel==='hind'&&HINDW&&HINDW[a])?'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔':(trSel==='hind'?'شیخ الہند کے لفظی معنی ابھی صرف الفاتحہ اور پارہ ۳۰ کے لیے؛ یہاں کنز الایمان کی تقسیم ہے۔':'لفظی معنی: کنز الایمان سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔'))),
+    el('p',{class:'kanz-src'},EN?'':((trSel==='hind'&&HINDW&&HINDW[a])?'لفظی معنی: ترجمہ شیخ الہند سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔':(trSel==='hind'?'شیخ الہند کے لفظی معنی اس آیت کے ابھی تیار نہیں؛ یہاں کنز الایمان کی تقسیم ہے۔':'لفظی معنی: کنز الایمان سے لفظ بہ لفظ تقسیم — یہ تقسیم مترجم کی اپنی نہیں۔'))),
     el('div',{},el('h3',{},EN?'ترجمہ کنز الایمان':TRS()),el('div',{class:'ur'},TR(a))),
     notes.length?notesBlock(notes):null
   );
