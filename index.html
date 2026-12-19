@@ -2300,9 +2300,10 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
   box.append(btns,stat,area);RC.ui={btns,stat,area};
   if(PHONE()&&RC.mini&&box.contains(RC.mini)){const f=el('div',{class:'rcfloat'});f.append(RC.mini,btns,stat);box.prepend(f)}
+  else if(RC.desk&&box.contains(RC.desk))RC.desk.append(btns,stat); /* computer: settings, buttons and status in the bottom panel, like the lesson */
   if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));RC.view=null;rcLoad(RC.s,RC.a).then(()=>{area.textContent='';rcDraw()})}else rcDraw();
 }
-function rcOptPlace(box,opt,MOB){if(!MOB){box.append(opt);return}
+function rcOptPlace(box,opt,MOB){if(!MOB){const f=el('div',{class:'rcfloat rcdesk'},el('div',{class:'rcd-h'},el('b',{},LL('تلاوت سنائیں','Recite'))),opt);RC.desk=f;box.append(f);return}RC.desk=null;
   const engName=LL('آواز سے تلاوت','Voice recitation');
   const sum=el('span',{class:'rcsum'},'');RC.sumEl=sum;
   const close=()=>{RC.optOpen=false;ov.remove()};
@@ -3721,6 +3722,24 @@ body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 .ttitle .tsinfo{display:block;font-family:var(--ui,inherit);font-size:.42em;line-height:1.3;opacity:.75;margin-top:.1em;letter-spacing:0}
 
 .ttitle[role=button]{cursor:pointer}.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font-size:1.3rem;padding:0}
+
+/* recite: computer — bottom dark panel like the lesson (sabaq) panel */
+@media (min-width:47.51em){
+.rcfloat.rcdesk{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(42rem,100vw);background:#151817;color:#f3f3ef;border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -8px 28px #0006;padding:.5rem .9rem .7rem;max-height:60vh;overflow:auto}
+.rcdesk .rcd-h{text-align:center;font-size:.95rem;margin-bottom:.2rem}
+.rcdesk .rcopt>.def{display:none}
+.rcdesk .rcbar{background:transparent;border:0;padding:0;margin:.2rem 0;justify-content:center;font-size:.8rem;color:#cfd3cf}
+.rcdesk .rcsel,.rcdesk .rcay{background:#232726;color:#f3f3ef;border:1px solid #3a403e;padding:.2rem .45rem;font-size:.8rem}.rcdesk .rcay{width:3.6rem}.rcdesk .rcshow{color:#cfd3cf}
+.rcdesk .rcsens{flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;margin:.3rem 0 .1rem;font-size:.75rem;color:#cfd3cf;gap:.3rem}
+.rcdesk .rcsens .rcengs{gap:.3rem;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}.rcdesk .rcsens{margin:.15rem 0}.rcdesk .rcstat:empty{display:none}.rcdesk .rcsens .rceng{flex:0 0 auto;background:#232726;color:#e8e8e2;border:0;border-radius:999px;padding:.25rem .7rem;font-size:.75rem;min-height:0}
+.rcdesk .rcsens .rceng b{font-weight:400}.rcdesk .rcsens .rceng.on{background:#eeeeea;color:#151817}.rcdesk .rcsens .rceng.on b{font-weight:700}
+.rcdesk .rcbtns{display:flex;justify-content:center;gap:.35rem;flex-wrap:wrap;margin:.45rem 0 .15rem}
+.rcdesk .rcbtns button{background:#232726;color:#f3f3ef;border:0;border-radius:999px;padding:.45rem 1rem}
+.rcdesk .rcbtns button.pri,.rcdesk .rcbtns button:first-child{background:#eeeeea;color:#1f8f3a;font-weight:700}.rcdesk .rcbtns button.bad{background:#eeeeea;color:#B33A3A}
+.rcdesk .rcbtns button.rcright-b{color:#7ee08f!important}
+.rcdesk .rcstat{color:#e8e8e2;text-align:center;font-size:.85rem;margin:.1rem 0 0}.rcdesk .rcstat.bad,.rcdesk .rcright b{color:#ff7a6b}.rcdesk .rcheard{color:#9aa19c;font-weight:400}
+.nbody.hz:has(.rcdesk),#main:has(.rcdesk){padding-bottom:22rem}
+}
 </style>
 <script>
 (function(){
