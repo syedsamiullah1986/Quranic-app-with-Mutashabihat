@@ -1,0 +1,8 @@
+{
+ "_note": "Known Chrome mishearings of Quran words, shared by all students. Key = expected word (normalised) | what Chrome heard (normalised). Built from recitation logs.",
+ "pairs": {
+  "نقص|قسم": "اَنْقُصْ ← قسم (73:3)",
+  "قيل|لي": "قِيْلًا ← الى (73:6)",
+  "سفه|سفيه": "سَفِهَ ← سفيها (2:130)"
+ }
+}
