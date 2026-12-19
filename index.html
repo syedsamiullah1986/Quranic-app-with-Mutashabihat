@@ -2299,6 +2299,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
    {const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
     {const sf=store.get('hz.sayFrom','w');const xb=(k,u,e)=>el('button',{class:'rceng'+(sf===k?' on':''),onclick(){store.set('hz.sayFrom',k);renderHifz()}},el('b',{},LL(u,e)));
+     opt.append(el('div',{class:'rcsens'},el('button',{class:'rceng',onclick(){let v=document.getElementById('rclogv');if(v){v.remove();return}v=el('pre',{id:'rclogv',dir:'rtl',style:'white-space:pre-wrap;font-size:12px;max-height:40vh;overflow:auto;background:#f4f4f0;color:#222;padding:8px;border-radius:8px;margin:8px'},RCLOG.slice(-200).join('\n'));document.querySelector('#v-hifz,.nbody,#main').append(v)}},el('b',{},LL('لاگ دکھائیں / چھپائیں','Show / hide log'))),el('button',{class:'rceng',onclick(){RCLOG.length=0;try{localStorage.removeItem('hz.rclog')}catch(e){}const v=document.getElementById('rclogv');if(v)v.textContent=''}},el('b',{},LL('لاگ صاف کریں','Clear log')))));
      opt.append(el('div',{class:'rcsens rccmd'},el('span',{},LL('آواز سے حکم: «الآیۃ السابقۃ» = پچھلی آیت سنائیں · «کرّر الآیۃ» = یہی آیت دوبارہ','Voice commands: «الآية السابقة» = previous ayah · «كرر الآية» = this ayah again'))));
      opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر کتنا سنائیں','How much to recite back')),el('div',{class:'rcengs'},xb('w','۲–۳ لفظ','2–3 words'),xb('ayah','آیت شروع سے','Ayah from start'),xb('prev','پچھلی آیت سے','From previous ayah'))))}
     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
@@ -2395,7 +2396,11 @@ function rcStop(){clearTimeout(RC.holdTm);clearInterval(RC.wd);RC.run=false;RC.a
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
-function rcApply(toks){RC.hold=false;
+/* recitation log (on this device only): what the recogniser sent and what the app decided — for finding problems; ⚙ → «لاگ» shows it */
+const RCLOG=(()=>{try{return JSON.parse(localStorage.getItem('hz.rclog')||'[]')}catch(e){return []}})();let rcLogT=0;
+function rcLog(...a){const d=new Date();RCLOG.push(`${d.toTimeString().slice(0,8)} ${a.join(' ')}`);if(RCLOG.length>600)RCLOG.splice(0,RCLOG.length-600);
+  clearTimeout(rcLogT);rcLogT=setTimeout(()=>{try{localStorage.setItem('hz.rclog',JSON.stringify(RCLOG))}catch(e){}const v=document.getElementById('rclogv');if(v)v.textContent=RCLOG.slice(-200).join('\n')},800)}
+function rcApply(toks){RC.hold=false;const _p0=RC.pos;
   RC.heard=toks.slice(-12).map(x=>x.t).join(' ');
   let pos=RC.start,bad=null,noise=0,pend=null;const W=RC.words;
   /* بسم اللہ / اعوذ باللہ said before starting: skip it (unless the ayah itself starts with it) */
@@ -2460,6 +2465,14 @@ function rcApply(toks){RC.hold=false;
   if(RC.run&&pos<RC.pos&&RC.pos>RC.start){if(!RC.resync&&rcSens()!==RCS.strict){const P=RC.pos;for(let d=0;d<=3;d++){const a=W[P+d],b=W[P+d+1];if(!a||!b||a.opt)break;
       for(let t=0;t+1<toks.length;t++)if(okT(toks[t],a.n)&&okT(toks[t+1],b.n)){RC.resync=true;RC.start=P+d;try{rcApply(toks.slice(t))}finally{RC.resync=false}return}}}
     pos=RC.pos;bad=null;pend=null}
+  /* safety net — never fall far behind: if the app hasn't moved for 4 s but the last 3 heard words match 3 words in a row further on (up to ~80 words),
+     jump there; the words in between were not checked, so they are shown as hints (orange), not as correct */
+  if(pos>RC.pos||pos!==RC.lastAdvPos){RC.lastAdvPos=pos;RC.lastAdv=Date.now()}
+  if(RC.run&&!RC.wait&&RC.eng!=='ml'&&rcSens()!==RCS.strict&&Date.now()-(RC.lastAdv||Date.now())>4000){const t3=toks.filter(x=>rcN(x.t)).slice(-3);
+    if(t3.length===3)for(let q=pos+1;q+2<W.length&&q<=pos+80;q++){if(W[q].opt)continue;if(okT(t3[0],W[q].n)&&okT(t3[1],W[q+1].n)&&okT(t3[2],W[q+2].n)){
+      rcLog('CATCH-UP from',W[pos]&&W[pos].t,'to',W[q+3]&&W[q+3].t);for(let x=pos;x<q;x++)if(!W[x].opt)W[x].hint=true;pos=q+3;bad=null;pend=null;RC.err=null;RC.hold=false;RC.start=pos;RC.lastAdvPos=pos;RC.lastAdv=Date.now();
+      if(RC.lastE){const E=RC.lastE;let c=0;for(let z=RC.finN;z<E.results.length;z++)c+=(E.results[z][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.caught=true;break}}}
+  if(pos!==_p0)rcLog('→',RC.words[pos-1]?RC.words[pos-1].id+' '+RC.words[pos-1].t:'',bad?'BAD '+bad:'');else if(bad)rcLog('✗ at',W[pos]&&W[pos].t,'heard',bad);
   RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(!RC.lim&&pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
@@ -2485,7 +2498,7 @@ function rcCmd(k){const W=RC.words;let w=W[RC.pos]||W[RC.pos-1];if(w&&w.opt)w=W.
 /* «I said it right» on a red word — learn this mishearing and carry on */
 function rcSaidRight(){const w=RC.words[RC.pos];if(!w||!RC.err)return;const h=RC.err;RC.auto=0;RC.wait=false;try{RC.sayAu&&RC.sayAu.pause()}catch(e){}
   const ok=rcLearn(h,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);toast(ok?LL(`یاد کر لیا: «${h}» = «${w.t}»`,`Learned: «${h}» = «${w.t}»`):LL('ٹھیک ہے، آگے چلیں','OK, carry on'))}
-function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
+function rcFail(t){rcLog('FAIL heard',t,'expected',RC.words[RC.pos]&&RC.words[RC.pos].t,'pend',!!RC.pend,'hold',RC.hold||'');const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
   const fm=store.get('hz.failMode','say');
   /* heard the same wrong way again right after the correct word was recited to the student: it's the recogniser, not the student — learn it, accept, carry on */
   if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict&&RC.failT&&rcN(t)===RC.failT&&rcLearnable(t,w.n)){rcLearn(t,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);return}
@@ -2570,7 +2583,7 @@ function rcWeb(){
      after ~20 finished phrases, or when nothing has come back for 7 s while listening */
   RC.lastRes=Date.now();clearInterval(RC.wd);RC.wd=setInterval(()=>{if(!RC.run||RC.rec!==r){clearInterval(RC.wd);return}
     if(!RC.wait&&!RC.err&&Date.now()-RC.lastRes>7000){RC.lastRes=Date.now();try{r.stop()}catch(e){}}},1000);
-  r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();
+  r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();{const L=e.results[e.results.length-1];if(L&&L.isFinal)rcLog('FINAL',L[0].transcript.trim(),'| at',RC.words[RC.pos]&&RC.words[RC.pos].t,'start',RC.start,'pos',RC.pos);else if(L&&e.results.length%1===0&&Math.random()<.25)rcLog('live',L[0].transcript.trim().split(/\s+/).slice(-4).join(' '))}
     /* voice commands (Arabic, not words of the Quran): «الآية السابقة» → recite the previous ayah and start again from it; «كرر الآية» → this ayah again */
     {const R=e.results,tx=[R[R.length-2],R[R.length-1]].filter(Boolean).map(x=>x[0].transcript).join(' ');const j=' '+rcNumW(tx).trim().split(/\s+/).map(rcN).join(' ')+' ';
       /* «الآية» is often heard as «الايات» — the word «السابقة» alone is enough (it is not a word of the Quran); «كرر» likewise */
@@ -2586,9 +2599,9 @@ function rcWeb(){
       if(RC.pos>=RC.words.length){RC.refeed=e;return}
       if(RC.pend||RC.hold){if(live2.length)rcApply(fin2.concat(live2));return} /* unsure word at the end — keep it open until the next words arrive */
       RC.finN=n;RC.skipK=k;RC.start=RC.pos}
-    if(live2.length)rcApply(live2)};
+    if(live2.length)rcApply(live2);RC.caught=false};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
-  r.onend=()=>{if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;RC.skipK=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
+  r.onend=()=>{rcLog('mic restart');if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;RC.skipK=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
