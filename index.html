@@ -2111,7 +2111,9 @@ function sbpBar(){if(!SBP.on)return;let b=SBP.bar;if(!b){b=SBP.bar=el('div',{cla
       B('plus',LL('خود گنیں','Count'),()=>{sbpCount()}),
       look?B('next',LL('اگلا قدم','Next step'),()=>sbpGo('hide'),'go'):B('done',LL('سبق مکمل','Lesson done'),sbpSave,'go')].filter(Boolean))}
   if(SBP.ph!=='listen'&&voice){const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'sbchip'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);sbpBar()}},LL(u,e));
-    b.append(el('div',{class:'sbfm'},el('span',{},LL('غلطی پر:','On a mistake:')),fb('say','صحیح الفاظ سنائیں','Say the right words'),fb('beep','بیپ','Beep'),fb('silent','صرف نشان','Mark only')))}
+    b.append(el('div',{class:'sbfm'},el('span',{},LL('غلطی پر:','On a mistake:')),fb('say','صحیح الفاظ سنائیں','Say the right words'),fb('beep','بیپ','Beep'),fb('silent','صرف نشان','Mark only')));
+    const sv=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'sbchip'+(sv===k?' on':''),onclick(){store.set('hz.sens',k);sbpBar()}},LL(u,e));
+    b.append(el('div',{class:'sbfm'},el('span',{},LL('سختی:','Level:')),sb('easy','نرم (تجوید/غنہ کی گنجائش)','Lenient (tajweed/ghunna)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict')))}
   if(SBP.rec&&RC.ui)b.append(RC.ui.btns,RC.ui.stat,RC.ui.area);
   if(SBP.msg)b.append(el('div',{class:'sbmsg '+(SBP.msgOk?'ok':'no')},SBP.msg));
   requestAnimationFrame(sbpFit)}
@@ -2397,11 +2399,17 @@ function rcApply(toks){RC.hold=false;
     if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
     if(pos===RC.start&&RCPRE.includes(rcN(k.t)))continue;
     if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
+    /* the recogniser often drops a word said lightly (ikhfa / idgham of noon, ghunna): if this heard word is the next expected one (and the one after lines up), accept the gap.
+       lenient: up to 2 dropped words; medium: 1 word, only if it has a noon */
+    if(rcSens()!==RCS.strict){const E=rcSens()===RCS.easy,maxD=E?2:1;let dh=0;
+      for(let d=1;d<=maxD&&!dh;d++){const w=W[pos+d];if(!w||W.slice(pos,pos+d).some(x=>x.opt))break;if(!E&&!W.slice(pos,pos+d).every(x=>x.n.includes('ن')))continue;
+        if(ok(w.n)){const t2=toks[i+1],w2=W[pos+d+1];if(!t2){dh=-1}else if(!w2||okT(t2,w2.n))dh=d}}
+      if(dh===-1){RC.hold=true;break}if(dh>0){pos+=dh+1;continue}}
     /* tajweed (idgham, ikhfa, madd) often makes the recogniser mishear one word: if the next word(s) line up, accept it */
     {const sb=rcSens().sub;if(sb){let c=0;for(let j=1;j<=sb;j++){const t2=toks[i+j],w2=W[pos+j];if(t2&&w2&&okT(t2,w2.n))c++;else break}if(c===sb&&cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))){pos++;continue}
       if(!toks[i+1]){pend=cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))?null:{pos,t:rcN(k.t)};RC.hold=!pend;break}}}
     /* lenient: recogniser may mishear 2–3 words in a row — if a later word lines up (and the one after it too, if heard), accept the gap */
-    if(rcSens()===RCS.easy){let hit=null;for(let kk=1;kk<=3&&!hit;kk++)for(let jj=Math.max(1,kk-1);jj<=kk+1&&!hit;jj++){const t2=toks[i+jj],w2=W[pos+kk];if(!t2||!w2)continue;if(okT(t2,w2.n)){const t3=toks[i+jj+1],w3=W[pos+kk+1];if(t3&&w3&&okT(t3,w3.n))hit=[kk,jj];else if(!t3)hit='wait'}else if(!toks[i+jj+1]&&rcN(t2.t).length>=3&&w2.n.startsWith(rcN(t2.t)))hit='wait'}
+    if(rcSens()===RCS.easy){let hit=null;for(let kk=1;kk<=3&&!hit;kk++)for(let jj=Math.max(1,kk-1);jj<=kk+1&&!hit;jj++){const t2=toks[i+jj],w2=W[pos+kk];if(!t2||!w2)continue;if(okT(t2,w2.n)){const t3=toks[i+jj+1],w3=W[pos+kk+1];if(!w3||(t3&&okT(t3,w3.n)))hit=[kk,jj];else if(!t3)hit='wait'}else if(!toks[i+jj+1]&&rcN(t2.t).length>=3&&w2.n.startsWith(rcN(t2.t)))hit='wait'}
       if(hit==='wait'){RC.hold=true;break}if(hit){pos+=hit[0];i+=hit[1]-1;continue}
       if(!toks[i+1]&&rcN(k.t).length>=3&&W[pos].n.startsWith(rcN(k.t).slice(0,3))){RC.hold=true;break}}
     let ahead=-1;for(let j=i+1;j<=i+rcSens().noise&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
