@@ -1034,10 +1034,11 @@ function renderText(){
   if(!tp){tp=el('div',{class:'tpage',dir:'rtl'});fr.append(tp);tp.addEventListener('click',textClick);
     if(window.ResizeObserver){let t=0,lw=0;new ResizeObserver(()=>{const w=tp.clientWidth;if(w===lw)return;lw=w;clearTimeout(t);t=setTimeout(()=>fitText(tp),60)}).observe(tp)}}
   if(tp.dataset.page!==String(page)){buildText(tp);tp.dataset.page=String(page)}
-  paintText(tp);if(SBP.on)sbpPaint(tp);
+  paintText(tp);if(SBP.on)sbpPaint(tp);else if(HZB.kind==='next')hznPaint(tp);
 }
 function textClick(ev){
   if(SBP.on){sbpTap(ev);return}
+  if(HZB.kind==='next')return;
   const nn=ev.target.closest('.nn,.tni');if(nn){showNotes(nn.dataset.n?[+nn.dataset.n]:(nn.textContent.split('،').map(t=>+enDig(t.trim()))));return}
   const w=ev.target.closest('.w');
   if(w){const id=w.dataset.id,a=ayahOf(id);if(selAyah===a)openWord(id);else{openAyah(a);keepVisible(ev)}return}
@@ -1664,6 +1665,7 @@ async function openWord(id){
   );
 }
 async function gotoAyah(s,a){
+  if(HZS.open)hzSheetClose();
   if(!M.surah[s])return;
   pushBack();
   const id=`${s}:${a}:1`, n=pageOfWord(id);
@@ -2065,10 +2067,10 @@ const SBI={ /* line icons, same style as the header buttons */
 const sbIco=k=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=SBI[k];return s};
 function sbpIn(a){if(!SBP.a1)return false;const [s,n]=ayN(a),[s1,n1]=ayN(SBP.a1),[,n2]=ayN(SBP.a2||SBP.a1);return s===s1&&n>=n1&&n<=n2}
 function sbpText(v){if(TEXTMODE===v)return;TEXTMODE=v;if(!v){const fr=cv&&cv.parentElement;if(fr){fr.classList.remove('textmode');const tp=fr.querySelector('.tpage');if(tp)tp.remove()}}}
-function sbpOpen(){if(view!=='read')setView('read');if(SBP.on){sbpBar();return}
-  Object.assign(SBP,{on:true,a1:null,a2:null,step:0,ph:'listen',hide:false,rec:false,c:0,heard:0,msg:'',wasText:TEXTMODE});
+function sbpOpen(ph){if(view!=='read')setView('read');if(SBP.on){sbpBar();return}
+  Object.assign(SBP,{startPh:typeof ph==='string'?ph:'listen',on:true,a1:null,a2:null,step:0,ph:'listen',hide:false,rec:false,c:0,heard:0,msg:'',wasText:TEXTMODE});
   plStop();PL.quiet=true;selAyah=null;sel=null;sbpText(true);document.body.classList.add('sbon');sbpBar();draw()}
-function sbpClose(quiet){sbpRecStop(true);plStop();PL.quiet=false;SBP.on=false;if(SBP.bar){SBP.bar.remove();SBP.bar=null}document.body.classList.remove('sbon');
+function sbpClose(quiet){setTimeout(()=>{try{hzpHeader()}catch(e){}},0);sbpRecStop(true);plStop();PL.quiet=false;SBP.on=false;if(SBP.bar){SBP.bar.remove();SBP.bar=null}document.body.classList.remove('sbon');
   const tp=document.querySelector('.tpage');if(tp){tp.classList.remove('sblook');tp.dataset.page=''}sbpText(SBP.wasText);if(!quiet&&view==='read')draw()}
 window.sbpOpen=sbpOpen;
 function sbpGo(ph){sbpRecStop(true);plStop();PL.quiet=true;SBP.ph=ph;SBP.c=0;SBP.heard=0;SBP.msg='';SBP.hide=ph==='hide';const tp=document.querySelector('.tpage');if(tp)tp.dataset.page='';draw();sbpBar()}
@@ -2078,7 +2080,7 @@ function sbpTap(ev){const t=ev.target.closest('.w,.am');if(!t||SBP.rec)return;
   if(SBP.step===2&&SBP.hide&&sbpIn(a)&&t.classList.contains('w')){t.classList.add('peek');setTimeout(()=>t.classList.remove('peek'),1800);return}
   if(SBP.step===2&&sbpIn(a))return;
   if(SBP.step===1){const [s1,n1]=ayN(SBP.a1),[s,n]=ayN(a);if(s!==s1){toast(LL('سبق ایک ہی سورت میں ہو','Keep the lesson inside one surah'));return}
-    SBP.a1=s+':'+Math.min(n,n1);SBP.a2=s+':'+Math.max(n,n1);SBP.step=2;SBP.ph='listen';SBP.c=0;SBP.heard=0}
+    SBP.a1=s+':'+Math.min(n,n1);SBP.a2=s+':'+Math.max(n,n1);SBP.step=2;SBP.ph=SBP.startPh||'listen';SBP.hide=SBP.ph==='hide';SBP.c=0;SBP.heard=0}
   else{plStop();PL.quiet=true;SBP.a1=SBP.a2=a;SBP.step=1;SBP.hide=false;SBP.c=0;SBP.msg=''}
   draw();sbpBar()}
 function sbpPaint(tp){
@@ -2136,6 +2138,63 @@ function sbpSave(){const [s,n1]=ayN(SBP.a1),[,n2]=ayN(SBP.a2);const v=SBK.get(),
   v.log=v.log.filter(x=>!(x.d===t&&x.s===s&&x.a1===n1));v.log.push({d:t,s,a1:n1,a2:n2});if(v.log.length>400)v.log=v.log.slice(-400);
   if(n2>=M.surah[s][1]){v.s=s<114?s+1:1;v.a=1}else{v.s=s;v.a=n2+1}v.n=v.n||3;v.st=null;SBK.set(v);
   toast(LL('ماشاءاللہ! سبق محفوظ ہو گیا — کل سبقی میں آئے گا','MashaAllah! Lesson saved — it will be in tomorrow’s sabqi'));sbpClose()}
+/* ---------- حفظ on the Quran page: the Hifz row's options all work on the page itself ---------- */
+const HZP={on:false};
+const HZB={kind:null,bar:null,wasText:false,q:null,hint:0,shown:false};
+function hzpOn(){HZP.on=true;if(view!=='read')setView('read');else hzpHeader()}
+function hzpOff(){HZP.on=false;hzbClose();hzSheetClose();if(SBP.on)sbpClose(true);hzpHeader()}
+function hzpHeader(){const on=HZP.on&&view==='read';$('#tools').hidden=view!=='read'||on;$('#hztools').hidden=!on;
+  $('#v-read').setAttribute('aria-current',String(view==='read'&&!on));$('#v-hifz').setAttribute('aria-current',String(on||view==='hifz'));if(on)hzRow2()}
+const HZOPTS=()=>[['sb',LL('سبق','Lesson')],['pl',LL('تلاوت سنیں','Listen')],['rec',LL('تلاوت سنائیں','Recite')],['rev',LL('دہرائی','Revision')],['next',LL('اگلی آیت','Next ayah')],['mut',LL('متشابہات','Mutashabihat')],['err',LL('غلطیاں','Mistakes')],['set',LL('میرا حفظ','My hifz')]];
+function hzpActive(){return SBP.on?(SBP.startPh==='hide'?'rec':'sb'):(PL.bar&&!PL.quiet)?'pl':HZB.kind||(HZS.open?HZS.tab:null)}
+function hzRow2(){const r=$('#hztools');if(!r)return;r.textContent='';const a=hzpActive();
+  r.append(el('div',{class:'seg',role:'group','aria-label':LL('حفظ','Hifz')},HZOPTS().map(([k,t])=>el('button',{'aria-pressed':String(a===k),onclick(){hzpGo(k)}},t))))}
+function hzpGo(k){if(!HZP.on){HZP.on=true}if(view!=='read')setView('read');
+  hzSheetClose();if(k!=='rev'&&k!=='next')hzbClose();if(k!=='sb'&&k!=='rec'&&SBP.on)sbpClose();if(k!=='pl')plStop();
+  if(k==='sb')sbpOpen();else if(k==='rec')sbpOpen('hide');else if(k==='pl'){PL.quiet=false;window.plOpen&&plOpen()}
+  else if(k==='rev')hzbOpen('rev');else if(k==='next')hzbOpen('next');else hzSheet(k);
+  hzpHeader()}
+window.hzpGo=hzpGo;
+/* sheet over the Quran page for the list-type options (mutashabihat test, mistakes, my paras) */
+const HZS={open:false,tab:null,el:null};
+function hzSheet(k){HZS.open=true;HZS.tab=k;hzTab=k;if(!HZS.el){HZS.el=el('div',{class:'hzsheet',role:'dialog'});document.body.append(HZS.el)}hzSheetDraw()}
+function hzSheetDraw(){const s=HZS.el;if(!s)return;s.textContent='';const t=(HZOPTS().find(x=>x[0]===HZS.tab)||[])[1]||'';
+  const box=el('div',{class:'nbody hz'});
+  s.append(el('div',{class:'hzsh-h'},el('b',{},t),el('button',{class:'sbx','aria-label':LL('بند کریں','Close'),onclick(){hzSheetClose();hzpHeader()}},'✕')),box);
+  ({mut:hzMut,err:hzErr,set:hzSet})[HZS.tab](box)}
+function hzSheetClose(){HZS.open=false;HZS.tab=null;if(HZS.el){HZS.el.remove();HZS.el=null}}
+/* bottom bar for revision (rate the page you are on) and next-ayah practice (on the page) */
+function hzbOpen(kind){hzbClose();HZB.kind=kind;HZB.wasText=TEXTMODE;
+  if(!HZ.juz.length){HZB.kind=null;toast(LL('پہلے "میرا حفظ" میں یاد شدہ پارے منتخب کریں','First choose your memorised paras in "My hifz"'));hzSheet('set');return}
+  if(kind==='next'){sbpText(true);hznNew()}else{const d=hzbDue();if(d.length&&!d.includes(page))go(d[0])}
+  document.body.classList.add('sbon');hzbDraw();draw()}
+function hzbClose(){if(!HZB.kind)return;const k=HZB.kind;HZB.kind=null;HZB.q=null;if(HZB.bar){HZB.bar.remove();HZB.bar=null}
+  if(!SBP.on)document.body.classList.remove('sbon');if(k==='next'){const tp=document.querySelector('.tpage');if(tp)tp.dataset.page='';sbpText(HZB.wasText)}if(view==='read')draw()}
+function hzbDue(){const P=poolPages(),R=HZ.rev,t=today();return P.filter(p=>!R[p]||R[p].d<=t).sort((a,b)=>((R[a]&&R[a].d)||0)-((R[b]&&R[b].d)||0))}
+function hzbDraw(){if(!HZB.kind)return;let b=HZB.bar;if(!b){b=HZB.bar=el('div',{class:'sbbar',role:'region'});document.body.append(b)}b.textContent='';
+  const head=t=>el('div',{class:'sbrow'},el('span',{class:'sbx'}),el('div',{class:'sbtitle'},t),el('button',{class:'sbx','aria-label':LL('بند کریں','Close'),onclick(){hzbClose();hzpHeader()}},'✕'));
+  const B=(ic,lbl,fn,cls)=>el('button',{class:'sbt'+(cls?' '+cls:''),onclick:fn},ic?sbIco(ic):'',el('small',{},lbl));
+  if(HZB.kind==='rev'){const due=hzbDue(),R=HZ.rev,inPool=poolPages().includes(page),r=R[page];
+    b.append(head(el('span',{},el('b',{},LL('دہرائی','Revision')),' ',el('span',{},LL(`آج ${ar(due.length)} صفحات باقی`,`${due.length} pages due today`)))));
+    if(!inPool){b.append(el('div',{class:'sbhint'},LL('یہ صفحہ آپ کے حفظ میں شامل نہیں۔','This page is not in your hifz.')),el('div',{class:'sbtools'},due.length?B('next',LL('اگلا دہرائی والا صفحہ','Next due page'),()=>{go(due[0]);hzbDraw()},'go'):el('div',{class:'sbhint'},LL('ماشاءاللہ! آج کی دہرائی مکمل','MashaAllah! Revision done for today'))));return}
+    b.append(el('div',{class:'sbhint'},LL(`صفحہ ${ar(page-1)} زبانی سنائیں، پھر بتائیں کیسا یاد تھا۔`,`Recite page ${page-1} from memory, then say how well you knew it.`),r?el('small',{class:'sbsub'},LL(` پچھلی بار: ${['کمزور','ٹھیک','مضبوط'][r.q]}`,` last: ${['weak','fair','strong'][r.q]}`)):''));
+    const rate=q=>{const o=R[page]||{iv:0,n:0};const iv=q===0?1:q===1?Math.max(2,Math.round((o.iv||1)*1.8)):Math.max(4,Math.round((o.iv||2)*2.6));const R2=HZ.rev;R2[page]={iv,n:(o.n||0)+1,d:today()+iv,l:today(),q};HZ.rev=R2;if(q===0)errAdd('p:'+page,1);
+      const d=hzbDue();if(d.length){go(d[0])}else toast(LL('ماشاءاللہ! آج کی دہرائی مکمل','MashaAllah! Revision done for today'));hzbDraw()};
+    b.append(el('div',{class:'sbtools'},el('button',{class:'sbrate bad',onclick(){rate(0)}},LL('کمزور','Weak')),el('button',{class:'sbrate',onclick(){rate(1)}},LL('ٹھیک','Fair')),el('button',{class:'sbrate ok',onclick(){rate(2)}},LL('مضبوط','Strong')),
+      B('next',LL('چھوڑیں','Skip'),()=>{const d=hzbDue().filter(p=>p!==page);if(d.length)go(d[0]);hzbDraw()})));return}
+  /* next ayah */
+  const Q=HZB.q;if(!Q){b.append(head(LL('اگلی آیت','Next ayah')),el('div',{class:'sbhint'},LL('آپ کے پاروں میں کوئی آیت نہیں ملی','No ayah found in your paras')));return}
+  b.append(head(el('span',{},el('b',{},LL('اگلی آیت','Next ayah')),' ',el('span',{},refLbl(Q.s,Q.a)))),
+    el('div',{class:'sbhint'},HZB.shown?LL('کیا آپ کو صحیح یاد تھی؟','Did you know it correctly?'):LL('نشان زدہ آیت کے بعد والی آیت زبانی سنائیں','Recite the ayah that comes after the marked one')));
+  if(!HZB.shown)b.append(el('div',{class:'sbtools'},B('plus',LL('اشارہ (ایک لفظ)','Hint (one word)'),()=>{HZB.hint++;draw()}),B('eye',LL('آیت دکھائیں','Show ayah'),()=>{HZB.shown=true;draw();hzbDraw()},'go'),B('redo',LL('دوسری آیت','Another'),()=>{hznNew();draw();hzbDraw()})));
+  else b.append(el('div',{class:'sbtools'},el('button',{class:'sbrate ok',onclick(){errAdd('n:'+Q.s+':'+(Q.a+1),-1);hznNew();draw();hzbDraw()}},LL('✓ یاد تھی','✓ I knew it')),el('button',{class:'sbrate bad',onclick(){errAdd('n:'+Q.s+':'+(Q.a+1),1);toast(LL('غلطی درج — یہ آیت دوبارہ آئے گی','Saved — this ayah will come again'));hznNew();draw();hzbDraw()}},LL('✗ غلطی ہوئی','✗ I made a mistake'))))}
+function hznNew(){const pool=poolAyat().filter(([s,a])=>a<M.surah[s][1]);if(!pool.length){HZB.q=null;return}const E=HZ.err,weak=pool.filter(([s,a])=>E['n:'+s+':'+(a+1)]);
+  const src=weak.length&&Math.random()<.3?weak:pool,[s,a]=src[Math.floor(Math.random()*src.length)];HZB.q={s,a};HZB.hint=0;HZB.shown=false;
+  const p=pageOfWord(`${s}:${a+1}:1`);if(p!==page)go(p,false);else draw()}
+function hznPaint(tp){const Q=HZB.q;if(!Q)return;const A=Q.s+':'+Q.a,N=Q.s+':'+(Q.a+1);let k=0;
+  tp.querySelectorAll('.tframe .w').forEach(sp=>{const a=ayahOf(sp.dataset.id);sp.classList.toggle('sbr',a===A);sp.classList.remove('ay','on');
+    const hide=a===N&&!HZB.shown;if(hide)k++;sp.classList.toggle('sbh',hide&&k>HZB.hint);sp.classList.toggle('hzn',a===N)});
+  tp.querySelectorAll('.tframe .am').forEach(sp=>{sp.classList.toggle('sbr',sp.dataset.a===A);sp.classList.remove('ay')})}
 /* ----- حفظ: revision, next-ayah practice, mutashabihat tests, mistakes ----- */
 let hzTab=store.get('hz.tab','rev');
 const HZ={get juz(){return store.get('hz.juz',[])},set juz(v){store.set('hz.juz',v)},
@@ -2199,8 +2258,8 @@ async function rcLoad(s,a,count=15){const n=M.surah[s][1];
 const HZTABS=()=>[['sb',LL('آج کا سبق','Today'),LL('سبق، سبقی، منزل','sabaq, sabqi, manzil')],['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
 let HZT=[];const PHONE=()=>matchMedia('(max-width:47.99em)').matches;
 function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!=null?force:!m;if(m)m.remove();if(!open)return;
-  if(!HZT.length)HZT=HZTABS();
-  m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},el('button',{role:'menuitem',class:(typeof PL!=='undefined'&&PL.bar)?'on':'',onclick(e){e.stopPropagation();m.remove();window.plOpen&&plOpen()}},el('b',{},LL('▶ تلاوت سنیں','▶ Listen')),el('small',{},LL('قاری کے ساتھ، لفظ بہ لفظ','with a reciter, word by word'))),el('button',{role:'menuitem',class:SBP.on?'on':'',onclick(e){e.stopPropagation();m.remove();sbpOpen()}},el('b',{},LL('صفحے پر سبق','Lesson on the page')),el('small',{},LL('آیات منتخب کریں، سنیں، سنائیں','select ayat, listen, recite'))),HZT.map(([k,a,b])=>el('button',{role:'menuitem',class:(view==='hifz'&&hzTab===k&&!(typeof PL!=='undefined'&&PL.bar))?'on':'',onclick(e){e.stopPropagation();hzTab=k;store.set('hz.tab',k);m.remove();if(typeof plStop==='function')plStop();if(view!=='hifz')setView('hifz');else renderHifz()}},el('b',{},a),el('small',{},b))));
+  const act=HZP.on?hzpActive():null;
+  m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},HZOPTS().map(([k,a])=>el('button',{role:'menuitem',class:act===k?'on':'',onclick(e){e.stopPropagation();m.remove();hzpGo(k)}},el('b',{},a))));
   document.body.append(m);setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target.closest('#v-hifz')==null){m.remove()}document.removeEventListener('click',h)},{once:false}),0)}
 function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(RC.lim){RC.lim=null;RC.words=[];RC.pos=0;RC.err=null;RC.done=false;RC.view=null}
@@ -2471,7 +2530,7 @@ function hzRow(tabs){const r=$('#hztools');if(!r)return;r.textContent='';r.hidde
   r.append(el('div',{class:'seg',role:'group','aria-label':LL('حفظ','Hifz')},tabs.map(([k,a,b])=>el('button',{'aria-pressed':String(hzTab===k),title:b,onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},a))),
     el('button',{class:'hzrb',onclick(){sbpOpen()}},LL('صفحے پر سبق','Lesson on the page')),
     el('button',{class:'hzrb',onclick(){window.plOpen&&plOpen()}},LL('تلاوت سنیں','Listen')))}
-function renderHifz(){
+function renderHifz(){if(HZS.open&&view!=='hifz'){if(hzTab!==HZS.tab&&(hzTab==='rev'||hzTab==='next')){const k=hzTab;hzSheetClose();hzpGo(k);return}hzSheetDraw();return}
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set'&&hzTab!=='sb')hzTab='set';
   const tabs=HZT=HZTABS();hzRow(tabs);
@@ -3181,12 +3240,15 @@ function setView(v,push=true){
   if(v!=='read'&&SBP.on)sbpClose(true);
   if(v!=='hifz'&&typeof rcStop==='function')rcStop();
   view=v;$('#v-read').setAttribute('aria-current',String(v==='read'));$('#v-index').setAttribute('aria-current',String(v==='index'));$('#v-nahw').setAttribute('aria-current',String(v==='nahw'));$('#v-hifz').setAttribute('aria-current',String(v==='hifz'));
-  $('#tools').hidden=v!=='read';$('#hztools').hidden=v!=='hifz';
+  if(v!=='read'&&HZP.on){HZP.on=false;hzbClose();hzSheetClose()}
+  $('#tools').hidden=v!=='read';$('#hztools').hidden=true;
+  if(v==='hifz'){view='read';hzpOn();return setView('read',push)}
   if(v==='read')renderRead();else if(v==='index')renderIndex();else if(v==='nahw')renderNahw();else if(v==='hifz')renderHifz();else renderZam();
   const h=v==='read'?'p'+page:v==='index'?'index':v==='nahw'?'nahw-'+grTab:v==='hifz'?'hifz':'z'+zpage;
   if(push&&location.hash!=='#'+h)history.replaceState(null,'','#'+h);
+  hzpHeader();
 }
-function go(n,clear=true){
+function go(n,clear=true){if(HZS.open)hzSheetClose();if(HZB.kind==='rev')setTimeout(hzbDraw,0);
   if(!M.off[n])return;
   if(n!==page)PEEK.length=0;
   if(clear){sel=null;selAyah=null}
@@ -3205,7 +3267,7 @@ function route(){
   else if(/^z\d+$/.test(h)&&M.zpages.includes(+h.slice(1))){zpage=+h.slice(1);setView('zam',false)}
   else{const m=/^p(\d+)$/.exec(h);if(m&&M.off[+m[1]])page=+m[1];setView('read',false)}
 }
-$('#v-read').onclick=()=>setView('read');$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>{if(!PHONE())return setView('hifz');hzMenu()}; /* phones: only the menu — the section opens when chosen */
+$('#v-read').onclick=()=>{hzpOff();setView('read')};$('#v-index').onclick=()=>setView('index');$('#v-nahw').onclick=()=>setView('nahw');$('#v-hifz').onclick=()=>{if(!PHONE()){hzpOn();return}hzMenu()}; /* phones: only the menu — the section opens when chosen */
 window.addEventListener('hashchange',route);
 
 fetch('meta.json').then(r=>r.json()).then(m=>{
@@ -3491,6 +3553,14 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 #hztools .hzrb{border:0.0625rem solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999rem;padding:.35em 1em;min-height:2.125rem;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
 @media (min-width:48em){.hzhead{display:none!important}}
 @media (max-width:47.99em){#hztools{display:none!important}}
+/* hifz sheet over the Quran page */
+.hzsheet{position:fixed;z-index:38;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;background:var(--bg,var(--surface));border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -10px 30px #0005;padding:.5rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+@media (min-width:48em){.hzsheet{left:50%;right:auto;transform:translateX(-50%);width:min(46rem,100vw)}}
+@media (max-width:47.99em){.hzsheet{bottom:calc(4.1rem + env(safe-area-inset-bottom,0px));max-height:72dvh}}
+.hzsh-h{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-.5rem;background:inherit;padding:.3rem 0;z-index:1}.hzsh-h .sbx{color:var(--ink)}
+.sbrate{flex:1 1 0;border:0;border-radius:999px;padding:.6rem .4rem;font:inherit;font-weight:700;cursor:pointer;background:#232726;color:#f3f3ef;margin:0 .15rem}.sbrate.bad{background:#5a2320;color:#ffd6d0}.sbrate.ok{background:#1f5a37;color:#d6ffe4}
+.sbsub{opacity:.75;margin-inline-start:.4rem}
+.sbon .tframe .w.hzn{background:color-mix(in srgb,#B7791F 12%,transparent);border-radius:.25em}
 /* lesson bar on the Quran page */
 .sbbar{position:fixed;z-index:37;left:0;right:0;bottom:0;background:#151817;color:#f3f3ef;border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -8px 28px #0006;padding:.45rem .9rem calc(.6rem + env(safe-area-inset-bottom,0px))}
 @media (max-width:47.99em){.sbbar{bottom:calc(4.1rem + env(safe-area-inset-bottom,0px));padding-bottom:.6rem}body.sbon #main{padding-bottom:calc(var(--sbh,10rem) + 5rem)}}
