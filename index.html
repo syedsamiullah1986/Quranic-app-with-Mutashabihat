@@ -806,6 +806,9 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .rctext.faint .rcw{color:color-mix(in srgb,var(--ink) 18%,transparent)}
 .rcw.ok{color:var(--ink);background:none}.rcw.hint{color:#c27c0e;background:none}.rcw.cur{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
 .rcw.err{background:color-mix(in srgb,#B33A3A 18%,transparent)}.rctext.faint .rcw.err{color:#B33A3A}.rcend{font-family:var(--ui);font-size:.6em;color:var(--muted);margin:0 .25em}
+.rcpage .rcw.post{opacity:.3}.rcpage .rcw.was{color:#B7791F;background:none;text-decoration:underline wavy #B33A3A 1px;text-underline-offset:.35em}
+.sbmode{display:flex;gap:.35rem;margin:.3rem 0}.sbres{margin:.4rem 0;padding:.5rem .7rem;border-radius:.8rem;font-size:.9rem}.sbres.ok{background:color-mix(in srgb,#2E7D4F 12%,transparent);color:#2E7D4F}.sbres.no{background:color-mix(in srgb,#B33A3A 10%,transparent);color:#B33A3A}.sbres .ar{font-size:1.3rem}
+
 .sbcard{border:0.0625rem solid var(--line);border-radius:.9rem;padding:.6rem .8rem;margin:.5rem 0;background:var(--surface)}.sbcard.ok{border-color:#2E7D4F}.sbcard.ok .sbct b{color:#2E7D4F}
 .sbct{display:flex;flex-direction:column;gap:.1rem;margin-bottom:.3rem}.sbct b{font-size:1rem}.sbct small{color:var(--muted);font-size:.82rem}
 .sbsteps{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;padding:0;margin:.4rem 0}.sbsteps li{font-size:.75rem;padding:.15rem .6rem;border-radius:999rem;border:0.0625rem solid var(--line);color:var(--muted)}.sbsteps li.on{background:var(--accent);border-color:var(--accent);color:#fff}.sbsteps li.done{border-color:#2E7D4F;color:#2E7D4F}
@@ -1678,10 +1681,15 @@ async function plLoad(s){PL.loading=true;plBar();
   const r=await fetch(`https://api.quran.com/api/v4/chapter_recitations/${PL.rid}/${s}?segments=true`);if(!r.ok)throw new Error('http '+r.status);
   const j=await r.json();const f=j.audio_file;PL.s=s;PL.ts=f.timestamps.map(t=>({a:+t.verse_key.split(':')[1],f:t.timestamp_from/1000,t:t.timestamp_to/1000,seg:(t.segments||[]).filter(x=>x.length>=3).map(x=>[x[0],x[1]/1000,x[2]/1000])}));
   PL.key=PL.rid+':'+s;PL.au.src=f.audio_url;PL.au.playbackRate=PL.sp;PL.loading=false}
+/* lesson mode: play only ayat a1..a2 of surah s, `times` times, then pause */
+function plLimLoop(){const L=PL.lim;L.k++;if(L.cb)try{L.cb(L.k)}catch(e){}
+  if(L.k<L.times){const f=PL.ts.find(x=>x.a===L.a1);PL.au.currentTime=L.a1===1?0:f.f;PL.a=L.a1;PL.k=0;PL.cur='';if(PL.au.paused)PL.au.play().catch(()=>{});PL.raf=requestAnimationFrame(plTick);plBar();return true}
+  PL.lim=null;PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);plBar();return true}
 function plVerse(){const t=PL.au.currentTime;const T=PL.ts;if(!T)return null;for(const v of T)if(t<v.t)return v;return T[T.length-1]}
 function plTick(){if(!PL.on)return;const v=plVerse();const t=PL.au.currentTime;
   if(v){ if(v.a!==PL.a){ /* finished previous ayah: repeat it? */
       const prev=PL.ts.find(x=>x.a===PL.a);if(prev&&v.a===PL.a+1&&++PL.k<PL.rep){PL.au.currentTime=prev.f;PL.raf=requestAnimationFrame(plTick);return}
+      if(PL.lim&&PL.s===PL.lim.s&&v.a>PL.lim.a2){if(plLimLoop())return}
       PL.k=0;PL.a=v.a;plBar()}
     let w=0;for(const g of v.seg)if(t>=g[1]&&t<g[2]+.05){w=g[0];break}
     const key=PL.s+':'+v.a+(w?':'+w:'');if(key!==PL.cur){const ayChanged=!PL.cur.startsWith(PL.s+':'+v.a+':')&&PL.cur!==PL.s+':'+v.a;PL.cur=key;plMark(v.a,w,ayChanged)}}
@@ -1690,7 +1698,7 @@ function plMark(a,w,ayChanged){const s=PL.s,id=`${s}:${a}:${w||1}`,n=pageOfWord(
   const apply=()=>{const y=scrollY;selAyah=s+':'+a;sel=w?id:null;if(n!==page)go(n,false);else draw();if(ayChanged)try{renderPanel()}catch(e){}
     requestAnimationFrame(()=>{scrollTo(0,y);const ws=document.querySelector(`.tframe .w[data-id="${id}"]`);if(ws){const r=ws.getBoundingClientRect(),H=innerHeight;if(r.top<H*.12||r.bottom>H*.7)scrollBy({top:r.top-H*.35,behavior:'smooth'})}})};
   if(view!=='read')return;ensurePage(n).then(apply)}
-PL.au.onended=async()=>{const s=PL.s+1;if(s>114){plStop();return}try{await plLoad(s);PL.a=1;PL.k=0;PL.cur='';await PL.au.play();plBar()}catch(e){plFail()}};
+PL.au.onended=async()=>{if(PL.lim&&PL.s===PL.lim.s&&plLimLoop())return;const s=PL.s+1;if(s>114){plStop();return}try{await plLoad(s);PL.a=1;PL.k=0;PL.cur='';await PL.au.play();plBar()}catch(e){plFail()}};
 PL.au.onerror=()=>{if(PL.on)plFail()};
 function plFail(){PL.on=false;PL.loading=false;cancelAnimationFrame(PL.raf);plBar();toast(LL('آواز نہیں چل سکی — انٹرنیٹ چیک کریں','Could not play — check internet'))}
 async function plGo(s,a){try{PL.on=true;if(PL.key!==PL.rid+':'+s||!PL.ts)await plLoad(s);const v=PL.ts.find(x=>x.a===a)||PL.ts[0];PL.a=v.a;PL.k=0;PL.cur='';
@@ -1699,7 +1707,7 @@ function plStart(from){const f=from||selAyah||(M.first[page]||'1:1:1').split(':'
 function plNext(){let s=PL.s||1,a=PL.a+1;if(a>M.surah[s][1]){s++;a=1;if(s>114)return}plGo(s,a)}
 function plPrev(){let s=PL.s||1,a=PL.a-1;if(a<1){if(s===1)return;s--;a=M.surah[s][1]}plGo(s,a)}
 function plToggle(){if(PL.on){PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);plBar()}else if(PL.ts&&PL.au.currentTime>0&&!PL.au.ended){PL.au.play().then(()=>{PL.on=true;plTick();plBar()}).catch(plFail)}else plStart()}
-function plStop(){PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);if(PL.bar){PL.bar.remove();PL.bar=null}}
+function plStop(){PL.lim=null;PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);if(PL.bar){PL.bar.remove();PL.bar=null}}
 const plFmt=t=>{t=Math.max(0,t|0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function plBar(){let b=PL.bar;if(!b){b=PL.bar=el('div',{class:'plbar',role:'region','aria-label':LL('تلاوت سنیں','Listen')});document.body.append(b)}
   b.textContent='';const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
@@ -2110,6 +2118,7 @@ function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!
   m=el('div',{id:'hzmenu',class:'hzmenu',role:'menu'},el('button',{role:'menuitem',class:(typeof PL!=='undefined'&&PL.bar)?'on':'',onclick(e){e.stopPropagation();m.remove();window.plOpen&&plOpen()}},el('b',{},LL('▶ تلاوت سنیں','▶ Listen')),el('small',{},LL('قاری کے ساتھ، لفظ بہ لفظ','with a reciter, word by word'))),HZT.map(([k,a,b])=>el('button',{role:'menuitem',class:(view==='hifz'&&hzTab===k&&!(typeof PL!=='undefined'&&PL.bar))?'on':'',onclick(e){e.stopPropagation();hzTab=k;store.set('hz.tab',k);m.remove();if(typeof plStop==='function')plStop();if(view!=='hifz')setView('hifz');else renderHifz()}},el('b',{},a),el('small',{},b))));
   document.body.append(m);setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target.closest('#v-hifz')==null){m.remove()}document.removeEventListener('click',h)},{once:false}),0)}
 function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
+  if(RC.lim){RC.lim=null;RC.words=[];RC.pos=0;RC.err=null;RC.done=false;RC.view=null}
   if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
   const MOB=matchMedia('(max-width: 760px)').matches,opt=el('div',{class:'rcopt'});
   opt.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا۔ غلطی پر بیپ اور صحیح لفظ سنایا جائے گا؛ درست کر کے آگے پڑھتے رہیں۔','Recite from memory — correct words appear. A mistake beeps and the correct word is recited; correct it and keep going.')));
@@ -2146,6 +2155,7 @@ function rcOptPlace(box,opt,MOB){if(!MOB){box.append(opt);return}
   RC.mini=mini;
   if(RC.optOpen)document.body.append(ov)}
 function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {btns,stat,area}=RC.ui;btns.textContent='';
+  if(RC.lim&&RC.words.length&&RC.pos>=RC.words.length&&!RC.done){RC.done=true;rcStop();const f=RC.lim.fin;setTimeout(()=>f&&f(),0)}
   if(RC.eng==='ml'&&!ML.ready){
     if(ML.prog){const {loaded,total}=ML.prog,pc=total?Math.round(loaded*100/total):0;btns.append(el('div',{class:'rcprog'},el('div',{style:`width:${pc}%`}),el('span',{},total?LL(`قرآن ماڈل ڈاؤن لوڈ ہو رہا ہے… ${ar(pc)}٪ (${ar(Math.round(loaded/1048576))} / ${ar(Math.round(total/1048576))} MB)`,`Downloading Quran model… ${pc}% (${Math.round(loaded/1048576)} / ${Math.round(total/1048576)} MB)`):LL('ماڈل تیار ہو رہا ہے…','Preparing the model…'))))}
     else btns.append(el('button',{class:'pri',onclick(){mlLoad()}},LL('⬇ قرآن ماڈل ڈاؤن لوڈ کریں (~۱۰۰ MB، صرف ایک بار)','⬇ Download Quran model (~100 MB, once)')));
@@ -2157,7 +2167,7 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   else btns.append(el('button',{class:'pri',onclick(){rcStart()}},RC.pos?LL('▶ جاری رکھیں','▶ Continue'):LL('▶ شروع','▶ Start')));
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint&&!w.opt).length;
-  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.'):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
+  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?(RC.lim?'':LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.')):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   if(RC.err&&RC.words[RC.pos])stat.append(el('div',{class:'rcright'},LL('صحیح: ','Correct: '),el('b',{class:'ar'},RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt).map(x=>x.t).join(' '))));
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
@@ -2188,7 +2198,7 @@ function rcPages(){
     const f0=ids[0]||M.first[n]||'1:1:1',su=+f0.split(':')[0],jz=juzOf(f0);
     const tp=el('div',{class:'tpage rcpage',dir:'rtl'},el('div',{class:'thead'},el('span',{class:'ths'},M.surah[su][0],' ',el('b',{},ar(su))),el('span',{class:'thp'},ar(n-1)),el('span',{class:'thj'},JUZ_UR[jz-1]||'',' ',el('b',{},ar(jz)))),el('div',{class:'tmid'},el('div',{class:'tcol'},body)));
     wrap.append(tp)}
-  wrap.append(el('button',{class:'rcmore',onclick:async e=>{e.stopPropagation();const b=e.currentTarget;b.disabled=true;b.textContent='…';await rcMorePage();rcDraw()}},LL('⬇ اگلا صفحہ','⬇ Next page')));
+  if(!RC.lim)wrap.append(el('button',{class:'rcmore',onclick:async e=>{e.stopPropagation();const b=e.currentTarget;b.disabled=true;b.textContent='…';await rcMorePage();rcDraw()}},LL('⬇ اگلا صفحہ','⬇ Next page')));
   requestAnimationFrame(()=>wrap.querySelectorAll('.rcpage').forEach(fitText));
   return wrap}
 /* load ayat until one more mushaf page is on screen */
@@ -2202,8 +2212,8 @@ function rcFrom(id){const [s,a]=id.split(':').map(Number);const i=RC.words.findI
   toast(LL(`${SURAH_UR(s)} آیت ${ar(a)} سے سنائیں`,`Recite from ${s}:${a}`))}
 function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.words[0].id):0;let cur=null;
   for(const [id,sp] of RC.spans){const i=RC.idx.get(id);let c='w rcw';
-    if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':''}
-    else{const w=RC.words[i];c+=i<RC.pos?(w.hint?' hint':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':''}
+    if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':(RC.lim&&RC.words.length)?' post':''}
+    else{const w=RC.words[i];c+=i<RC.pos?(w.hint?' hint':RC.lim&&w.bad?' was':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':''}
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
   RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run){const r=cur.getBoundingClientRect(),H=innerHeight;if(r.top<H*.18||r.bottom>H*.55)scrollBy({top:r.top-H*.35,behavior:'smooth'})}}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
@@ -2251,7 +2261,7 @@ function rcApply(toks){RC.hold=false;
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
   if(RC.run&&pos<RC.pos&&RC.pos>RC.start){pos=RC.pos;bad=null;pend=null}
-  RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
+  RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(!RC.lim&&pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
@@ -2416,7 +2426,7 @@ async function hzSabaq(box){
   const card=(k,title,sub,body)=>el('div',{class:'sbcard'+(k?' ok':'')},el('div',{class:'sbct'},el('b',{},(k?'✓ ':'')+title),el('small',{},sub)),body);
   /* 1. sabqi */
   const sqList=el('div',{class:'hzlist'});
-  for(const x of sabqi.slice(0,20))sqList.append(el('div',{class:'hzrow'},el('div',{class:'hzpg'},el('b',{},`${refLbl(x.s,x.a1)}${x.a2>x.a1?'–'+ar(x.a2):''}`),el('small',{},LL(`${ar(t-x.d)} دن پہلے`,`${t-x.d} days ago`))),el('button',{class:'lnk',onclick(){gotoAyah(x.s,x.a1)}},LL('کھولیں','Open'))));
+  for(const x of sabqi.slice(0,20))sqList.append(el('div',{class:'hzrow'},el('div',{class:'hzpg'},el('b',{},`${refLbl(x.s,x.a1)}${x.a2>x.a1?'–'+ar(x.a2):''}`),el('small',{},LL(`${ar(t-x.d)} دن پہلے`,`${t-x.d} days ago`))),el('button',{class:'lnk',onclick(){gotoAyah(x.s,x.a1)}},LL('کھولیں','Open')),sbVoiceOK()?el('button',{class:'lnk',onclick(){rcStop();RC.lim=null;RC.s=x.s;RC.a=x.a1;RC.words=[];RC.view=null;hzTab='rec';store.set('hz.tab','rec');renderHifz()}},LL('🎤 سنائیں','🎤 Recite')):null));
   box.append(el('p',{class:'def'},LL('روزانہ تین حصے: پہلے سبقی (پچھلے دنوں کا سبق)، پھر نیا سبق، اور دن بھر میں منزل (پرانا حفظ)۔ دہرائی ہمیشہ نئے سبق سے زیادہ وقت لیتی ہے۔','Three parts every day: first sabqi (recent lessons), then the new sabaq, and manzil (old hifz) through the day. Revision always gets more time than new lines.')));
   box.append(card(sqDone||!sabqi.length,LL('١. سبقی','1. Sabqi'),sabqi.length?LL(`پچھلے ٢٠ دن کے ${ar(sabqi.length)} سبق — زبانی سنائیں`,`${sabqi.length} lessons from the last 20 days — recite from memory`):LL('ابھی کوئی پچھلا سبق نہیں','No recent lessons yet'),
     sabqi.length?el('div',{},sqList,sqDone?null:el('div',{class:'hzbtns'},el('button',{class:'ok',onclick(){store.set('hz.sbq',t);renderHifz()}},LL('✓ سبقی صاف سنائی','✓ Recited cleanly')),el('button',{class:'bad',onclick(){store.set('hz.sbq',t);const v=SBK.get();v.hold=t+1;SBK.set(v);toast(LL('کل نیا سبق نہیں — پہلے سبقی پکی کریں','No new lesson tomorrow — strengthen sabqi first'));renderHifz()}},LL('٣ سے زیادہ غلطیاں','More than 3 mistakes')))):null));
@@ -2432,6 +2442,8 @@ async function hzSabaq(box){
   if(sabqi.length&&!sqDone)sb.append(el('p',{class:'meta'},LL('پہلے سبقی سنائیں، پھر نیا سبق۔','Recite sabqi first, then the new lesson.')));
   await sbSteps(sb,o);
 }
+const SBV={cold:3,join:2,whole:2}; /* clean recitals needed when checked by voice */
+const sbVoiceOK=()=>!!SRx||RC.eng==='ml';
 async function sbSteps(box,o){
   const A=sbRange(o),key=o.s+':'+o.a+':'+o.n;
   let st=o.st&&o.st.k===key?o.st:{k:key,p:0,i:0,c:0};
@@ -2439,16 +2451,34 @@ async function sbSteps(box,o){
   const W={};for(const a of A)W[a]=await ayahWords(o.s,a);
   /* phases: 0 listen · 1 read+meaning · 2 per ayah (look, cold, join) · 3 whole · 4 finish */
   const steps=[LL('سنیں','Listen'),LL('پڑھیں اور سمجھیں','Read & understand'),LL('آیت بہ آیت','Ayah by ayah'),LL('پورا سبق','Whole lesson'),LL('مکمل','Finish')];
-  const rr=()=>{box.textContent='';draw()};
+  const rr=()=>{rcStop();if(RC.lim){RC.lim=null;RC.words=[];RC.pos=0;RC.view=null}box.textContent='';draw()};
   const nextP=()=>{st={k:key,p:st.p+1,i:0,c:0,ph:'look'};save();rr()};
+  const voice=()=>sbVoiceOK()&&store.get('hz.sbVoice',true);
+  const modeSw=()=>sbVoiceOK()?el('div',{class:'sbmode'},el('button',{class:'rceng'+(voice()?' on':''),onclick(){store.set('hz.sbVoice',true);rr()}},el('b',{},LL('🎤 آواز سے جانچ','🎤 Check by voice'))),el('button',{class:'rceng'+(voice()?'':' on'),onclick(){store.set('hz.sbVoice',false);rr()}},el('b',{},LL('خود گنیں','Count myself')))):null;
+  const cnt=(n,lbl,onFull)=>{const b=el('button',{class:'sbcnt',onclick(){st.c++;save();if(st.c>=n){onFull()}else{b.firstChild.textContent=ar(st.c)+' / '+ar(n)}}},el('b',{},ar(st.c)+' / '+ar(n)),el('small',{},lbl));return b};
+  const hidden=(ays)=>{const h=el('div',{class:'sbhide'},ays.map(a=>ayahEl(W[a])));const pk=el('button',{class:'lnk',onclick(){h.classList.toggle('peek');if(h.classList.contains('peek')){st.c=0;save();setTimeout(rr,2500)}}},LL('ایک نظر دیکھیں (گنتی صفر ہو گی)','Peek (count restarts)'));return [h,pk]};
+  /* voice check of ayat a1..a2: the app listens, marks wrong words, and counts only clean recitals */
+  const vcheck=(a1,a2,n,lbl,onFull)=>{
+    const res=el('div'),tally=el('div',{class:'sbcnt'},el('b',{},ar(st.c)+' / '+ar(n)),el('small',{},lbl+LL(' · صاف تلاوتیں',' · clean recitals')));
+    const btns=el('div',{class:'hzbtns rcbtns'}),stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'}),area=el('div',{class:'rcarea'});
+    const fresh=()=>{RC.words.forEach(w=>{w.bad=false;w.hint=false});RC.pos=0;RC.err=null;RC.done=false;RC.start=0};
+    RC.lim={fin(){
+      const bad=RC.words.filter(w=>!w.opt&&(w.bad||w.hint));res.textContent='';
+      if(!bad.length){st.c++;save();tally.firstChild.textContent=ar(st.c)+' / '+ar(n);
+        if(st.c>=n){res.append(el('div',{class:'sbres ok'},LL('ماشاءاللہ! مکمل — اگلا قدم…','MashaAllah! Complete — next step…')));setTimeout(onFull,1400);return}
+        res.append(el('div',{class:'sbres ok'},LL(`✓ صاف تلاوت! ابھی ${ar(n-st.c)} بار اور۔`,`✓ Clean! ${n-st.c} more to go.`)))}
+      else res.append(el('div',{class:'sbres no'},LL(`${ar(bad.length)} جگہ غلطی — یہ تلاوت گنی نہیں گئی۔ نشان زدہ الفاظ دیکھیں، پھر دوبارہ سنائیں۔`,`${bad.length} mistake(s) — this round does not count. Look at the marked words, then recite again.`),el('div',{class:'ar'},bad.map(w=>w.t).join(' ، '))));
+      setTimeout(()=>{rcStop();fresh();rcDraw()},bad.length?3500:1200)}};
+    RC.s=o.s;RC.a=a1;RC.words=[];RC.view=null;fresh();RC.ui={btns,stat,area};
+    rcLoad(o.s,a1,a2-a1+1).then(()=>{if(!RC.lim)return;RC.words=RC.words.filter(w=>w.a>=a1&&w.a<=a2);RC.loadedTo=a2;RC.view=null;rcDraw()});
+    return [tally,res,btns,stat,area]};
   const draw=()=>{
     box.append(el('ol',{class:'sbsteps'},steps.map((x,i)=>el('li',{class:i<st.p?'done':i===st.p?'on':''},x))));
-    const cnt=(n,lbl,onFull)=>{const b=el('button',{class:'sbcnt',onclick(){st.c++;save();if(st.c>=n){onFull()}else{b.firstChild.textContent=ar(st.c)+' / '+ar(n)}}},el('b',{},ar(st.c)+' / '+ar(n)),el('small',{},lbl));return b};
-    const hidden=(ays)=>{const h=el('div',{class:'sbhide'},ays.map(a=>ayahEl(W[a])));const pk=el('button',{class:'lnk',onclick(){h.classList.toggle('peek');if(h.classList.contains('peek')){st.c=0;save();setTimeout(rr,2500)}}},LL('ایک نظر دیکھیں (گنتی صفر ہو گی)','Peek (count restarts)'));return [h,pk]};
     if(st.p===0){
-      box.append(el('p',{class:'def'},LL('صفحے کو دیکھتے ہوئے قاری سے یہ آیات ٣ سے ٥ بار سنیں۔ ہمیشہ ایک ہی قاری رکھیں۔','Listen to these ayat 3 to 5 times while looking at the page. Keep the same reciter every time.')),
+      const lc=el('span',{class:'meta'});
+      box.append(el('p',{class:'def'},LL('صفحے کو دیکھتے ہوئے قاری سے یہ آیات ٣ بار سنیں، ساتھ ساتھ آہستہ دہرائیں۔ ہمیشہ ایک ہی قاری رکھیں۔','Listen to these ayat 3 times while looking at them, repeating softly along. Keep the same reciter every time.')),
         ...A.map(a=>ayahEl(W[a])),
-        el('div',{class:'hzbtns'},el('button',{onclick(){if(typeof plGo==='function'){PL.rep=Math.max(PL.rep,3);plGo(o.s,o.a)}}},LL('▶ قاری سے سنیں','▶ Play reciter')),el('button',{class:'pri',onclick(){if(typeof plStop==='function')plStop();nextP()}},LL('اگلا مرحلہ ←','Next step →'))));
+        el('div',{class:'hzbtns'},el('button',{onclick(){PL.lim={s:o.s,a1:A[0],a2:A[A.length-1],times:3,k:0,cb(k){lc.textContent=LL(`${ar(k)} / ٣ بار سنا`,`${k} / 3 heard`)}};lc.textContent=LL('٠ / ٣','0 / 3');plGo(o.s,A[0])}},LL('▶ سبق ٣ بار سنیں','▶ Play the lesson 3×')),lc,el('button',{class:'pri',onclick(){plStop();nextP()}},LL('اگلا مرحلہ ←','Next step →'))));
     }else if(st.p===1){
       box.append(el('p',{class:'def'},LL('ہر آیت ٣ بار مصحف سے آہستہ تجوید کے ساتھ پڑھیں۔ پھر ترجمہ پڑھیں اور الفاظ پر ٹیپ کر کے ان کی شکل اور معنی دیکھیں: کون بول رہا ہے اور کس سے؟','Read each ayah 3 times slowly from the mushaf with tajweed. Then read the translation and tap the words for their form and meaning: who is speaking, and to whom?')),
         ...A.map(a=>el('div',{class:'hzcmp'},el('div',{class:'meta'},refLbl(o.s,a),' ',el('button',{class:'lnk sm',onclick(){gotoAyah(o.s,a)}},LL('مصحف میں (الفاظ ٹیپ کریں)','in Mushaf (tap words)'))),ayahEl(W[a]),el('div',{class:'ur sbtr'},TR(o.s+':'+a)),el('small',{class:'meta'},TRS()))),
@@ -2457,13 +2487,19 @@ async function sbSteps(box,o){
       const a=A[st.i],ph=st.ph||'look';
       const adv=()=>{if(ph==='look')st.ph='cold';else if(ph==='cold'&&st.i>0)st.ph='join';else{st.i++;st.ph='look';if(st.i>=A.length){st.p=3;st.i=0;st.ph=null}}st.c=0;save();rr()};
       box.append(el('div',{class:'meta'},LL(`آیت ${ar(st.i+1)} از ${ar(A.length)}`,`Ayah ${st.i+1} of ${A.length}`)));
-      if(ph==='look')box.append(el('p',{class:'def'},LL('دیکھ کر پڑھیں۔ ہر بار پڑھ کر گنتی دبائیں۔','Read it looking. Tap the counter after each reading.')),ayahEl(W[a]),cnt(SBREP.look,LL('دیکھ کر','looking'),adv));
-      else if(ph==='cold'){const [h,pk]=hidden([a]);box.append(el('p',{class:'def'},LL('اب بغیر دیکھے سنائیں۔ اٹکیں تو ایک نظر دیکھیں اور گنتی دوبارہ شروع کریں۔','Now recite without looking. If you stumble, peek once and the count restarts.')),h,pk,cnt(SBREP.cold,LL('بغیر دیکھے','from memory'),adv))}
-      else{const [h,pk]=hidden(A.slice(0,st.i+1));box.append(el('p',{class:'def'},LL('اب شروع سے یہاں تک جوڑ کر سنائیں۔ ایک آیت کے آخری لفظ سے اگلی آیت کے پہلے لفظ پر خاص دھیان دیں۔','Now join from the start up to here. Pay attention to the last word of one ayah into the first word of the next.')),h,pk,cnt(SBREP.join,LL('جوڑ کر','joined'),adv))}
+      if(ph==='look')box.append(el('p',{class:'def'},LL('دیکھ کر پڑھیں۔ ہر بار پڑھ کر گنتی دبائیں۔','Read it looking. Tap the counter after each reading.')),ayahEl(W[a]),el('div',{class:'hzbtns'},el('button',{onclick(){PL.lim={s:o.s,a1:a,a2:a,times:1,k:0};plGo(o.s,a)}},LL('▶ یہ آیت سنیں','▶ Hear this ayah'))),cnt(SBREP.look,LL('دیکھ کر','looking'),adv));
+      else if(ph==='cold'){box.append(el('p',{class:'def'},LL('اب بغیر دیکھے سنائیں۔','Now recite without looking.')),modeSw());
+        if(voice())box.append(el('p',{class:'meta'},LL('▶ دبا کر زبانی پڑھیں۔ درست لفظ ظاہر ہوں گے، غلط لفظ پر نشان لگے گا۔','Press ▶ and recite. Correct words appear; a wrong word is marked.')),...vcheck(a,a,SBV.cold,LL('بغیر دیکھے','from memory'),adv));
+        else{const [h,pk]=hidden([a]);box.append(el('p',{class:'meta'},LL('اٹکیں تو ایک نظر دیکھیں اور گنتی دوبارہ شروع کریں۔','If you stumble, peek once and the count restarts.')),h,pk,cnt(SBREP.cold,LL('بغیر دیکھے','from memory'),adv))}}
+      else{box.append(el('p',{class:'def'},LL('اب شروع سے یہاں تک جوڑ کر سنائیں۔ ایک آیت کے آخری لفظ سے اگلی آیت کے پہلے لفظ پر خاص دھیان دیں۔','Now join from the start up to here. Pay attention to the last word of one ayah into the first word of the next.')),modeSw());
+        if(voice())box.append(...vcheck(A[0],a,SBV.join,LL('جوڑ کر','joined'),adv));
+        else{const [h,pk]=hidden(A.slice(0,st.i+1));box.append(h,pk,cnt(SBREP.join,LL('جوڑ کر','joined'),adv))}}
       box.append(el('button',{class:'lnk sm',onclick:adv},LL('یہ قدم چھوڑیں','Skip this step')));
     }else if(st.p===3){
-      const [h,pk]=hidden(A);
-      box.append(el('p',{class:'def'},LL('پورا سبق بغیر دیکھے ٣ بار صاف سنائیں۔ پھر اگلی نماز میں پڑھیں۔','Recite the whole lesson cleanly from memory 3 times. Then recite it in your next salah.')),h,pk,cnt(SBREP.whole,LL('پورا سبق','whole lesson'),nextP));
+      box.append(el('p',{class:'def'},LL('پورا سبق بغیر دیکھے صاف سنائیں۔ پھر اگلی نماز میں پڑھیں۔','Recite the whole lesson cleanly from memory. Then recite it in your next salah.')),modeSw());
+      if(voice())box.append(...vcheck(A[0],A[A.length-1],SBV.whole,LL('پورا سبق','whole lesson'),nextP));
+      else{const [h,pk]=hidden(A);box.append(h,pk,cnt(SBREP.whole,LL('پورا سبق','whole lesson'),nextP))}
+      box.append(el('button',{class:'lnk sm',onclick:nextP},LL('یہ قدم چھوڑیں','Skip this step')));
     }else{
       box.append(el('p',{class:'def'},LL('ماشاءاللہ! سبق مکمل کریں تو یہ کل کی سبقی میں آ جائے گا اور اگلا سبق یہاں سے آگے شروع ہو گا۔','MashaAllah! Finishing puts this into tomorrow’s sabqi, and the next lesson starts after it.')),
         el('ul',{class:'sbtips'},el('li',{},LL('سونے سے پہلے ایک بار پھر سنائیں۔','Recite it once more before sleep.')),el('li',{},LL('کل صبح نیا سبق شروع کرنے سے پہلے کسی کو سنائیں۔','Tomorrow morning, recite it to a listener before new lines.')),el('li',{},LL('صفحے کی تصویر یاد رکھیں: کون سی آیت کس سطر پر ہے۔','Remember the page picture: which ayah sits on which line.'))),
