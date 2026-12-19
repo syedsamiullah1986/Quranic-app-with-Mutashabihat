@@ -11,7 +11,7 @@
 .rceng{flex-direction:row;border:0;border-radius:999rem;padding:.25rem .8rem;gap:.35rem;background:none}
 .rceng.on{border:0;background:var(--accent);color:#fff}.rceng small{display:none}
 .rcbar{gap:.3rem .4rem;font-size:.9rem}.rcsel{max-width:9.5rem}.rcay{width:3.6rem}
-.rcbtns{margin:.3rem 0}.rcbtns button{padding:.3rem .8rem}
+.rcbtns{margin:.3rem 0}.rcbtns button{padding:.3rem .8rem}.rcbtns button.rcright-b{color:#1f8f3a!important;font-weight:700}
 
 .zreset.zfit{left:auto;right:.5rem;font-size:1.1rem}
 .rcmini{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.3rem 0 .5rem;font-size:.9rem;color:var(--muted)}
@@ -2238,7 +2238,12 @@ const rcSens=()=>RCS[store.get('hz.sens','easy')]||RCS.easy;
 const rcSk=x=>x.replace(/^ال/,'').replace(/ن(?=ب)/g,'م').replace(/(?!^)[وي]/g,'').replace(/[ذزظدض]/g,'د').replace(/[ثسص]/g,'س').replace(/[تط]/g,'ت').replace(/[هحخغ]/g,'ه').replace(/[قك]/g,'ك').replace(/[عء]/g,'').replace(/(?!^)[هن]$/,'');
 function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return false;const vs=[r];if(nx&&r.length>2&&r.endsWith(nx[0]))vs.push(r.slice(0,-1)); /* idgham: next word's first letter heard at the end */
   return vs.some(v=>{const a=rcSk(v);if(!a)return false;const d=rcLev(a,b),L=Math.max(a.length,b.length);return d<=(L<=4?1:Math.ceil(L*.3))})}
-function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
+/* auto-learning: how the recogniser mishears this reciter's voice («اَنْقُصْ» heard as «قسم») — learned pairs are accepted from then on (not in strict) */
+let RCL=store.get('hz.learn',{});
+const rcLearnable=(heard,exp)=>{const x=rcSk(heard),y=rcSk(exp);return !!(x&&y&&rcLev(x,y)<=Math.max(2,Math.ceil(Math.max(x.length,y.length)*.6)))};
+function rcLearn(heard,exp){const h=rcN(heard);if(!h||!exp||h===exp)return false;RCL[exp+'|'+h]=Date.now();const k=Object.keys(RCL);if(k.length>800)k.sort((a,b)=>RCL[a]-RCL[b]).slice(0,k.length-800).forEach(x=>delete RCL[x]);store.set('hz.learn',RCL);return true}
+function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;
+  if(RCL[b+'|'+a]&&store.get('hz.sens','easy')!=='strict')return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
   if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;
     /* easy level only — ghunna (noon/meem said through the nose, ikhfa/idgham) and qalqala (echo on ق ط ب ج د, د heard as ت): ignore a middle ن/م and treat د/ت alike */
@@ -2289,6 +2294,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
    {const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
+   {const nL=Object.keys(RCL).length;if(nL)opt.append(el('div',{class:'rcsens'},el('span',{},LL(`آواز سے سیکھے الفاظ: ${ar(nL)}`,`Learned from your voice: ${nL}`)),el('button',{class:'rceng',onclick(){if(confirm(LL('سیکھے ہوئے سب الفاظ صاف کریں؟','Clear all learned words?'))){RCL={};store.set('hz.learn',RCL);renderHifz()}}},el('b',{},LL('صاف کریں','Clear')))))}
    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
   const btns=el('div',{class:'hzbtns rcbtns'});const stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'});const area=el('div',{class:'rcarea'});
@@ -2314,8 +2320,8 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
     if(ML.err)btns.append(el('div',{class:'rcstat bad'},LL('ماڈل لوڈ نہیں ہو سکا: ','Could not load the model: ')+ML.err));
   }else
   if(RC.run||RC.wait){btns.append(el('button',{class:'bad',onclick(){rcStop();rcDraw()}},LL('■ روکیں','■ Stop')));
-    if(RC.err)btns.append(el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
-  else if(RC.err){btns.append(el('button',{class:'pri',onclick(){RC.err=null;const w=RC.words[RC.pos];if(w)w.bad=false;rcStart()}},LL('↻ اسی لفظ سے دوبارہ','↻ Retry this word')),el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')))}
+    if(RC.err)btns.append(el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')),el('button',{class:'rcright-b',onclick:rcSaidRight},LL('✓ میں نے صحیح پڑھا','✓ I said it right')))}
+  else if(RC.err){btns.append(el('button',{class:'pri',onclick(){RC.err=null;const w=RC.words[RC.pos];if(w)w.bad=false;rcStart()}},LL('↻ اسی لفظ سے دوبارہ','↻ Retry this word')),el('button',{onclick(){const w=RC.words[RC.pos];if(w)w.hint=true;RC.pos++;RC.err=null;rcStart()}},LL('لفظ بتائیں اور آگے','Show word, go on')),el('button',{class:'rcright-b',onclick:rcSaidRight},LL('✓ میں نے صحیح پڑھا','✓ I said it right')))}
   else btns.append(el('button',{class:'pri',onclick(){rcStart()}},RC.pos?LL('▶ جاری رکھیں','▶ Continue'):LL('▶ شروع','▶ Start')));
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint&&!w.opt).length;
@@ -2439,8 +2445,17 @@ function rcApply(toks){RC.hold=false;
   if(pos>=W.length&&(RC.ls||RC.s)>=114&&RC.loadedTo>=M.surah[114][1]){RC.done=true;rcStop()}
   rcDraw()}
 /* mistake: beep, recite the correct word aloud, then listen again automatically from that word (no button needed) */
+/* the word was right after all: un-mark it, move on, keep listening */
+function rcAccept(w){if(RC.words[RC.pos]!==w)return;if(w.bad){w.bad=false;try{errAdd('n:'+w.s+':'+w.a,-1)}catch(e){}}w.hint=false;RC.err=null;RC.pos++;RC.flash=Date.now();
+  if(RC.run&&RC.rec){RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
+  rcStop();rcStart()}
+/* «I said it right» on a red word — learn this mishearing and carry on */
+function rcSaidRight(){const w=RC.words[RC.pos];if(!w||!RC.err)return;const h=RC.err;RC.auto=0;RC.wait=false;try{RC.sayAu&&RC.sayAu.pause()}catch(e){}
+  const ok=rcLearn(h,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);toast(ok?LL(`یاد کر لیا: «${h}» = «${w.t}»`,`Learned: «${h}» = «${w.t}»`):LL('ٹھیک ہے، آگے چلیں','OK, carry on'))}
 function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
   const fm=store.get('hz.failMode','say');
+  /* heard the same wrong way again right after the correct word was recited to the student: it's the recogniser, not the student — learn it, accept, carry on */
+  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict&&RC.failT&&rcN(t)===RC.failT&&rcLearnable(t,w.n)){rcLearn(t,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);return}
   /* the same word failing again right after a correction usually means the recogniser can't catch it (short words like «اَوْ») —
      don't get stuck: show/say it and carry on from the next word (it stays marked as a mistake) */
   if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict){RC.failAt=-1;w.hint=true;
@@ -2448,7 +2463,7 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
     if(fm!=='say'&&RC.run&&RC.rec){adv();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
     rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();rcStart()};
     setTimeout(()=>{if(RC.auto!==tk)return;rcSay(w,()=>setTimeout(go,200))},150);return}
-  RC.failAt=RC.pos;
+  RC.failAt=RC.pos;RC.failT=rcN(t);
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
