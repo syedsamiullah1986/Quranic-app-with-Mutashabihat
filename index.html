@@ -2110,6 +2110,8 @@ function sbpBar(){if(!SBP.on)return;let b=SBP.bar;if(!b){b=SBP.bar=el('div',{cla
       el('div',{class:'sbcount'},el('b',{},ar(SBP.c)+' / '+ar(SBP.need)),el('small',{},LL('صاف تلاوت','clean'))),
       B('plus',LL('خود گنیں','Count'),()=>{sbpCount()}),
       look?B('next',LL('اگلا قدم','Next step'),()=>sbpGo('hide'),'go'):B('done',LL('سبق مکمل','Lesson done'),sbpSave,'go')].filter(Boolean))}
+  if(SBP.ph!=='listen'&&voice){const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'sbchip'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);sbpBar()}},LL(u,e));
+    b.append(el('div',{class:'sbfm'},el('span',{},LL('غلطی پر:','On a mistake:')),fb('say','صحیح الفاظ سنائیں','Say the right words'),fb('beep','بیپ','Beep'),fb('silent','صرف نشان','Mark only')))}
   if(SBP.rec&&RC.ui)b.append(RC.ui.btns,RC.ui.stat,RC.ui.area);
   if(SBP.msg)b.append(el('div',{class:'sbmsg '+(SBP.msgOk?'ok':'no')},SBP.msg));
   requestAnimationFrame(sbpFit)}
@@ -2144,15 +2146,16 @@ const HZP={on:false};
 const HZB={kind:null,bar:null,wasText:false,q:null,hint:0,shown:false};
 function hzpOn(){HZP.on=true;if(view!=='read')setView('read');else hzpHeader()}
 function hzpOff(){HZP.on=false;hzbClose();hzSheetClose();if(SBP.on)sbpClose(true);hzpHeader()}
-function hzpHeader(){const on=HZP.on&&view==='read';$('#tools').hidden=view!=='read'||on;$('#hztools').hidden=!on;
+function hzpHeader(){const on=HZP.on&&(view==='read'||view==='hifz');$('#tools').hidden=view!=='read'||on;$('#hztools').hidden=!on;
   $('#v-read').setAttribute('aria-current',String(view==='read'&&!on));$('#v-hifz').setAttribute('aria-current',String(on||view==='hifz'));if(on)hzRow2()}
 const HZOPTS=()=>[['sb',LL('سبق','Lesson')],['pl',LL('تلاوت سنیں','Listen')],['rec',LL('تلاوت سنائیں','Recite')],['rev',LL('دہرائی','Revision')],['next',LL('اگلی آیت','Next ayah')],['mut',LL('متشابہات','Mutashabihat')],['err',LL('غلطیاں','Mistakes')],['set',LL('میرا حفظ','My hifz')]];
-function hzpActive(){return SBP.on?(SBP.startPh==='hide'?'rec':'sb'):(PL.bar&&!PL.quiet)?'pl':HZB.kind||(HZS.open?HZS.tab:null)}
+function hzpActive(){return view==='hifz'?'rec':SBP.on?'sb':(PL.bar&&!PL.quiet)?'pl':HZB.kind||(HZS.open?HZS.tab:null)}
 function hzRow2(){const r=$('#hztools');if(!r)return;r.textContent='';const a=hzpActive();
   r.append(el('div',{class:'seg',role:'group','aria-label':LL('حفظ','Hifz')},HZOPTS().map(([k,t])=>el('button',{'aria-pressed':String(a===k),onclick(){hzpGo(k)}},t))))}
-function hzpGo(k){if(!HZP.on){HZP.on=true}if(view!=='read')setView('read');
+function hzpGo(k){if(!HZP.on){HZP.on=true}if(view!=='read'&&k!=='rec')setView('read');
   hzSheetClose();if(k!=='rev'&&k!=='next')hzbClose();if(k!=='sb'&&k!=='rec'&&SBP.on)sbpClose();if(k!=='pl')plStop();
-  if(k==='sb')sbpOpen();else if(k==='rec')sbpOpen('hide');else if(k==='pl'){PL.quiet=false;window.plOpen&&plOpen()}
+  if(k==='rec'){hzTab='rec';store.set('hz.tab','rec');HZP.on=true;setView('hifz');return}
+  if(k==='sb')sbpOpen();else if(k==='pl'){PL.quiet=false;window.plOpen&&plOpen()}
   else if(k==='rev')hzbOpen('rev');else if(k==='next')hzbOpen('next');else hzSheet(k);
   hzpHeader()}
 window.hzpGo=hzpGo;
@@ -2280,7 +2283,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   const showB=el('label',{class:'rcshow'},(()=>{const c=el('input',{type:'checkbox',onchange(e){RC.show=e.target.checked;store.set('hz.recShow',RC.show);rcDraw()}});c.checked=RC.show;return c})(),LL(' متن ہلکا دکھائیں',' show text faintly'));
   opt.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
-   {const fm=store.get('hz.failMode','beep');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
+   {const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
   if(MOB&&RC.sumEl)RC.sumEl.textContent=`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`;
@@ -2416,7 +2419,7 @@ function rcApply(toks){RC.hold=false;
   rcDraw()}
 /* mistake: beep, recite the correct word aloud, then listen again automatically from that word (no button needed) */
 function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
-  const fm=store.get('hz.failMode','beep');
+  const fm=store.get('hz.failMode','say');
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
@@ -2533,8 +2536,8 @@ function hzRow(tabs){const r=$('#hztools');if(!r)return;r.textContent='';r.hidde
     el('button',{class:'hzrb',onclick(){window.plOpen&&plOpen()}},LL('تلاوت سنیں','Listen')))}
 function renderHifz(){if(HZS.open&&view!=='hifz'){if(hzTab!==HZS.tab&&(hzTab==='rev'||hzTab==='next')){const k=hzTab;hzSheetClose();hzpGo(k);return}hzSheetDraw();return}
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
-  const set=!HZ.juz.length;if(set&&hzTab!=='set'&&hzTab!=='sb')hzTab='set';
-  const tabs=HZT=HZTABS();hzRow(tabs);
+  const set=!HZ.juz.length;if(set&&hzTab!=='set'&&hzTab!=='sb'&&hzTab!=='rec')hzTab='set';
+  const tabs=HZT=HZTABS();
   Mn.append(el('div',{class:'nhead hzhead'},el('h1',{},LL('حفظ — دہرائی اور مشق','Hifz — revision and practice')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(hzTab===k),class:'nt',onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},el('b',{},a),el('small',{},b))))));
   const box=el('div',{class:'nbody hz'});Mn.append(box);
@@ -3241,9 +3244,10 @@ function setView(v,push=true){
   if(v!=='read'&&SBP.on)sbpClose(true);
   if(v!=='hifz'&&typeof rcStop==='function')rcStop();
   view=v;$('#v-read').setAttribute('aria-current',String(v==='read'));$('#v-index').setAttribute('aria-current',String(v==='index'));$('#v-nahw').setAttribute('aria-current',String(v==='nahw'));$('#v-hifz').setAttribute('aria-current',String(v==='hifz'));
-  if(v!=='read'&&HZP.on){HZP.on=false;hzbClose();hzSheetClose()}
+  if(v!=='read'&&!(v==='hifz'&&hzTab==='rec')&&HZP.on){HZP.on=false;hzbClose();hzSheetClose()}
+  if(v==='hifz'&&hzTab==='rec'){HZP.on=true;hzbClose();hzSheetClose()}
   $('#tools').hidden=v!=='read';$('#hztools').hidden=true;
-  if(v==='hifz'){view='read';hzpOn();return setView('read',push)}
+  if(v==='hifz'&&hzTab!=='rec'){view='read';hzpOn();return setView('read',push)}
   if(v==='read')renderRead();else if(v==='index')renderIndex();else if(v==='nahw')renderNahw();else if(v==='hifz')renderHifz();else renderZam();
   const h=v==='read'?'p'+page:v==='index'?'index':v==='nahw'?'nahw-'+grTab:v==='hifz'?'hifz':'z'+zpage;
   if(push&&location.hash!=='#'+h)history.replaceState(null,'','#'+h);
@@ -3562,6 +3566,8 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 .sbrate{flex:1 1 0;border:0;border-radius:999px;padding:.6rem .4rem;font:inherit;font-weight:700;cursor:pointer;background:#232726;color:#f3f3ef;margin:0 .15rem}.sbrate.bad{background:#5a2320;color:#ffd6d0}.sbrate.ok{background:#1f5a37;color:#d6ffe4}
 .sbsub{opacity:.75;margin-inline-start:.4rem}
 .sbon .tframe .w.hzn{background:color-mix(in srgb,#B7791F 12%,transparent);border-radius:.25em}
+.sbfm{display:flex;align-items:center;justify-content:center;gap:.3rem;flex-wrap:wrap;margin:.35rem 0 .1rem;font-size:.75rem;color:#cfd3cf}
+.sbchip{background:#232726;color:#e8e8e2;border:0;border-radius:999px;padding:.25rem .7rem;font:inherit;font-size:.75rem;cursor:pointer}.sbchip.on{background:#eeeeea;color:#151817;font-weight:700}
 /* lesson bar on the Quran page */
 .sbbar{position:fixed;z-index:37;left:0;right:0;bottom:0;background:#151817;color:#f3f3ef;border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -8px 28px #0006;padding:.45rem .9rem calc(.6rem + env(safe-area-inset-bottom,0px))}
 @media (max-width:47.99em){.sbbar{bottom:calc(4.1rem + env(safe-area-inset-bottom,0px));padding-bottom:.6rem}body.sbon #main{padding-bottom:calc(var(--sbh,10rem) + 5rem)}}
