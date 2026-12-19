@@ -35,7 +35,7 @@ $('load').onclick=async()=>{
 async function run(audio){
   $('out').textContent='…';t0=performance.now();
   try{
-    const r=await asr(audio,{language:'arabic',task:'transcribe',chunk_length_s:30,stride_length_s:5});
+    const r=await asr(audio,{chunk_length_s:30,stride_length_s:5});
     $('out').textContent=r.text;
     log('audio '+(audio.length/16000).toFixed(1)+' s, recognised in '+((performance.now()-t0)/1000).toFixed(1)+' s');
   }catch(e){log('RUN ERROR: '+e)}
