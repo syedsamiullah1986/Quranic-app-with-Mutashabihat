@@ -2367,7 +2367,13 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
     if(i==null){c+=(RC.words.length&&cmpId(id,RC.words[0].id)<0)?' pre':(RC.lim&&RC.words.length)?' post':''}
     else{const w=RC.words[i];c+=i<RC.pos?(w.hint?' hint':RC.lim&&w.bad?' was':' ok'):i===RC.pos&&RC.err?' err':i===RC.pos?' cur':''}
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
-  RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run){const r=cur.getBoundingClientRect(),H=innerHeight;if(r.top<H*.18||r.bottom>H*.55)scrollBy({top:r.top-H*.35,behavior:'smooth'})}}
+  RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&(RC.run||RC.err))rcScroll(cur)}
+/* scroll so the word being recited sits below the header and above the lesson/recite panel (which can cover the lower half) */
+function rcScroll(cur){const r=cur.getBoundingClientRect(),H=innerHeight,hi=H*.18;let lo=H*.55;
+  const pb=(SBP.on&&SBP.bar)||document.querySelector('.rcfloat');if(pb&&pb.isConnected){const t=pb.getBoundingClientRect().top;if(t>hi&&t<H)lo=Math.min(H*.8,t-24)}
+  if(lo<hi+r.height)lo=hi+r.height;if(r.top>=hi&&r.bottom<=lo)return;const dy=r.top-Math.max(hi,(hi+lo)/2-r.height);
+  let sc=cur.parentElement;while(sc&&sc!==document.body&&sc!==document.documentElement){const o=getComputedStyle(sc).overflowY;if(/auto|scroll/.test(o)&&sc.scrollHeight>sc.clientHeight+2)break;sc=sc.parentElement}
+  (sc&&sc!==document.body&&sc!==document.documentElement?sc:window).scrollBy({top:dy,behavior:'smooth'})}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
 function rcStop(){clearTimeout(RC.holdTm);RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
@@ -2396,6 +2402,7 @@ function rcApply(toks){RC.hold=false;
       if(back>=0){const nx=toks[i+1];if(!nx){RC.hold=k.t;break}if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
     if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
     if(i+1<toks.length&&(()=>{const x=rcN(k.t+toks[i+1].t),y=W[pos].n;return x===y||(y.length>=5&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})()){pos++;i++;continue}
+    if(pos+1<W.length&&W[pos].n.length<=2&&!W[pos+1].opt&&cand.some(c=>{const x=rcN(c);return [W[pos].n].some(pre=>x.length>pre.length+1&&x.startsWith(pre)&&rcEq(x.slice(pre.length),W[pos+1].n))})){pos+=2;continue} /* short word joined to the next one: «وزد» = «اَوْ زِدْ» */
     if(pos+1<W.length&&RCSKIP.has(W[pos].n)&&ok(W[pos+1].n)){pos+=2;continue}
     if(pos>0&&ok(W[pos-1].n))continue;
     if(pos===RC.start&&RC.start>0){let hit=false;for(let b=1;b<=12&&RC.start-b>=0;b++)if(ok(W[RC.start-b].n)){hit=true;break}if(hit)continue}
@@ -2432,6 +2439,14 @@ function rcApply(toks){RC.hold=false;
 /* mistake: beep, recite the correct word aloud, then listen again automatically from that word (no button needed) */
 function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
   const fm=store.get('hz.failMode','say');
+  /* the same word failing again right after a correction usually means the recogniser can't catch it (short words like «اَوْ») —
+     don't get stuck: show/say it and carry on from the next word (it stays marked as a mistake) */
+  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict){RC.failAt=-1;w.hint=true;
+    const adv=()=>{if(RC.words[RC.pos]===w){RC.pos++;RC.err=null}};
+    if(fm!=='say'&&RC.run&&RC.rec){adv();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
+    rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();rcStart()};
+    setTimeout(()=>{if(RC.auto!==tk)return;rcSay(w,()=>setTimeout(go,200))},150);return}
+  RC.failAt=RC.pos;
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
@@ -2466,7 +2481,7 @@ function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clear
   const hit=RCWB.get(url);(hit?Promise.resolve(hit):fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))))
     .then(buf=>{RCWB.set(url,buf);const src=C.createBufferSource(),g=C.createGain();g.gain.value=1.4;src.buffer=buf;src.connect(g);g.connect(C.destination);src.onended=end;src.start()}).catch(tag)}
 const RCWB=new Map();
-function rcStart(){rcUnlock();setTimeout(()=>{try{rcPrefetch()}catch(e){}},50);rcAutoLocal();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
+function rcStart(){if(RC.pos===0)RC.failAt=-1;rcUnlock();setTimeout(()=>{try{rcPrefetch()}catch(e){}},50);rcAutoLocal();rcStop();if(typeof ML!=="undefined")ML.retried=false;RC.done=false;RC.start=RC.pos;RC.run=true;RC.heard='';
   if(RC.eng==='ml')return mlStart();
   rcDraw();setTimeout(()=>{if(RC.run&&!RC.rec)rcWeb()},300)}
 function rcOffFill(){const row=RC.offRow;if(!row)return;const st=RC.localSt;row.textContent='';row.append(el('b',{},LL('براؤزر کی آواز آف لائن','Browser voice offline')));
