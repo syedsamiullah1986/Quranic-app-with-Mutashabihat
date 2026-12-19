@@ -2387,7 +2387,7 @@ function rcScroll(cur){const r=cur.getBoundingClientRect(),H=innerHeight,hi=H*.1
   (rcScroller(cur)||window).scrollBy({top:dy,behavior:'smooth'})}
 function rcScroller(n){let sc=n&&n.parentElement;while(sc&&sc!==document.body&&sc!==document.documentElement){const o=getComputedStyle(sc).overflowY;if(/auto|scroll/.test(o)&&sc.scrollHeight>sc.clientHeight+2)return sc;sc=sc.parentElement}return null}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
-function rcStop(){clearTimeout(RC.holdTm);RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
+function rcStop(){clearTimeout(RC.holdTm);clearInterval(RC.wd);RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
@@ -2539,7 +2539,12 @@ function rcWeb(){
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
   RC.finN=0;RC.skipK=0;
   const tk=(R,arr)=>{const alts=[...R].map(x=>rcNumW(x.transcript).trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
-  r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
+  /* Chrome's continuous recognition slows down and can go silent in a long session (hundreds of words) — refresh it often:
+     after ~20 finished phrases, or when nothing has come back for 7 s while listening */
+  RC.lastRes=Date.now();clearInterval(RC.wd);RC.wd=setInterval(()=>{if(!RC.run||RC.rec!==r){clearInterval(RC.wd);return}
+    if(!RC.wait&&!RC.err&&Date.now()-RC.lastRes>7000){RC.lastRes=Date.now();try{r.stop()}catch(e){}}},1000);
+  r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
+    if(e.results.length>=20&&e.results[e.results.length-1].isFinal&&!RC.err&&!RC.hold&&!RC.pend)setTimeout(()=>{if(RC.rec===r&&RC.run)try{r.stop()}catch(x){}},0);
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
     const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
