@@ -2428,7 +2428,7 @@ function rcApply(toks){RC.hold=false;const _p0=RC.pos;
         if(A.length>=4&&B.length>=4&&A.slice(0,2)===B.slice(0,2)&&rcLev(A,B)<=Math.max(1,Math.floor(Math.max(A.length,B.length)*(rcSens()===RCS.easy?.22:.15))))jm=[p0+wc,tc]}
       if(jm){pos=jm[0];i+=jm[1]-1;continue}}
     {let back=-1;const lim=Math.max(0,pos-60);for(let q=pos-1;q>=lim;q--){if(W[q].opt||!ok(W[q].n))continue;const nx=toks[i+1];if(!nx||(W[q+1]&&okT(nx,W[q+1].n))){back=q;break}}
-      if(back>=0){const nx=toks[i+1];if(!nx){RC.hold=k.t;break}if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
+      if(back>=0){const nx=toks[i+1];if(!nx){if(back>=pos-3)continue;RC.hold=k.t;break} /* (a repeat of one of the last few words at the end of a phrase is harmless — was held, then called a mistake 2.5 s later) */if(back+1>=pos){pos=back+2;i++;continue}rp=back+2;i++;if(rp>=pos)rp=-1;continue}}
     if(pos+1<W.length&&cand.some(c=>{const x=rcN(c),y=W[pos].n+W[pos+1].n;return x===y||(y.length>=6&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})){pos+=2;continue}
     if(i+1<toks.length&&(()=>{const x=rcN(k.t+toks[i+1].t),y=W[pos].n;return x===y||(y.length>=5&&Math.abs(x.length-y.length)<=1&&rcLev(x,y)<=1)})()){pos++;i++;continue}
     if(pos+1<W.length&&W[pos].n.length<=2&&!W[pos+1].opt&&cand.some(c=>{const x=rcN(c);return [W[pos].n].some(pre=>x.length>pre.length+1&&x.startsWith(pre)&&rcEq(x.slice(pre.length),W[pos+1].n))})){pos+=2;continue} /* short word joined to the next one: «وزد» = «اَوْ زِدْ» */
