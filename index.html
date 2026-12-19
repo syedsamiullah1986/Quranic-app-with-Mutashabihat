@@ -870,6 +870,7 @@ html:not(.en) #langbtn{font-family:var(--ui)}
     <button id="langbtn" type="button" class="langbtn" title="English / اردو" aria-label="Language">EN</button>
     <div class="legend" id="legend"></div>
   </div>
+  <div class="tools wrap" id="hztools" hidden></div>
 </header>
 
 <main class="wrap" id="main"></main>
@@ -2465,10 +2466,15 @@ function mlText(text,id){if(!RC.run)return;
   if(ML.len>16000*25||(ML.endSil&&ML.len>16000*2)){const a=mlAudio();let keep=0;ML.cutMid=false;
     if(!ML.endSil){let best=1e9,bi=a.length-24000;for(let s=a.length-48000;s<a.length-4000;s+=800){let e=0;for(let k=0;k<4000;k+=4){const v=a[s+k];e+=v*v}if(e<best){best=e;bi=s+2000}}keep=a.length-bi;ML.cutMid=true}
     const t=a.slice(a.length-keep);ML.buf=t.length?[t]:[];ML.len=t.length;ML.lastLen=0;RC.start=RC.pos}}
+/* desktop: Hifz sections as the header's second row, like the Quran view's buttons */
+function hzRow(tabs){const r=$('#hztools');if(!r)return;r.textContent='';r.hidden=view!=='hifz';
+  r.append(el('div',{class:'seg',role:'group','aria-label':LL('حفظ','Hifz')},tabs.map(([k,a,b])=>el('button',{'aria-pressed':String(hzTab===k),title:b,onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},a))),
+    el('button',{class:'hzrb',onclick(){sbpOpen()}},LL('صفحے پر سبق','Lesson on the page')),
+    el('button',{class:'hzrb',onclick(){window.plOpen&&plOpen()}},LL('تلاوت سنیں','Listen')))}
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
   const set=!HZ.juz.length;if(set&&hzTab!=='set'&&hzTab!=='sb')hzTab='set';
-  const tabs=HZT=HZTABS();
+  const tabs=HZT=HZTABS();hzRow(tabs);
   Mn.append(el('div',{class:'nhead hzhead'},el('h1',{},LL('حفظ — دہرائی اور مشق','Hifz — revision and practice')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(hzTab===k),class:'nt',onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},el('b',{},a),el('small',{},b))))));
   const box=el('div',{class:'nbody hz'});Mn.append(box);
@@ -3175,7 +3181,7 @@ function setView(v,push=true){
   if(v!=='read'&&SBP.on)sbpClose(true);
   if(v!=='hifz'&&typeof rcStop==='function')rcStop();
   view=v;$('#v-read').setAttribute('aria-current',String(v==='read'));$('#v-index').setAttribute('aria-current',String(v==='index'));$('#v-nahw').setAttribute('aria-current',String(v==='nahw'));$('#v-hifz').setAttribute('aria-current',String(v==='hifz'));
-  $('#tools').hidden=v!=='read';
+  $('#tools').hidden=v!=='read';$('#hztools').hidden=v!=='hifz';
   if(v==='read')renderRead();else if(v==='index')renderIndex();else if(v==='nahw')renderNahw();else if(v==='hifz')renderHifz();else renderZam();
   const h=v==='read'?'p'+page:v==='index'?'index':v==='nahw'?'nahw-'+grTab:v==='hifz'?'hifz':'z'+zpage;
   if(push&&location.hash!=='#'+h)history.replaceState(null,'','#'+h);
@@ -3482,6 +3488,9 @@ document.getElementById('updbtn').addEventListener('click',async function(){
 }
 @keyframes hzm{from{opacity:0;transform:translate(-50%,.5rem)}}
 
+#hztools .hzrb{border:0.0625rem solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999rem;padding:.35em 1em;min-height:2.125rem;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
+@media (min-width:48em){.hzhead{display:none!important}}
+@media (max-width:47.99em){#hztools{display:none!important}}
 /* lesson bar on the Quran page */
 .sbbar{position:fixed;z-index:37;left:0;right:0;bottom:0;background:#151817;color:#f3f3ef;border-radius:1.1rem 1.1rem 0 0;box-shadow:0 -8px 28px #0006;padding:.45rem .9rem calc(.6rem + env(safe-area-inset-bottom,0px))}
 @media (max-width:47.99em){.sbbar{bottom:calc(4.1rem + env(safe-area-inset-bottom,0px));padding-bottom:.6rem}body.sbon #main{padding-bottom:calc(var(--sbh,10rem) + 5rem)}}
