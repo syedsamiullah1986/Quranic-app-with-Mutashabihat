@@ -2158,7 +2158,9 @@ function hzRow2(){const r=$('#hztools');if(!r)return;r.textContent='';const a=hz
   r.append(el('div',{class:'seg',role:'group','aria-label':LL('حفظ','Hifz')},HZOPTS().map(([k,t])=>el('button',{'aria-pressed':String(a===k),onclick(){hzpGo(k)}},t))))}
 function hzpGo(k){if(!HZP.on){HZP.on=true}if(view!=='read'&&k!=='rec')setView('read');
   hzSheetClose();if(k!=='rev'&&k!=='next')hzbClose();if(k!=='sb'&&k!=='rec'&&SBP.on)sbpClose();if(k!=='pl')plStop();
-  if(k==='rec'){hzTab='rec';store.set('hz.tab','rec');HZP.on=true;setView('hifz');return}
+  /* opening «تلاوت سنائیں» never starts listening by itself (the lesson's mic or an earlier session could carry over) — only ▶ شروع does */
+  if(k==='rec'){if(SBP.on)sbpClose(true);rcStop();RC.err=null;hzTab='rec';store.set('hz.tab','rec');HZP.on=true;setView('hifz');return}
+  if(hzTab==='rec'&&RC.run&&!SBP.rec){rcStop()}
   if(k==='sb')sbpOpen();else if(k==='pl'){PL.quiet=false;window.plOpen&&plOpen()}
   else if(k==='rev')hzbOpen('rev');else if(k==='next')hzbOpen('next');else hzSheet(k);
   hzpHeader()}
