@@ -2443,7 +2443,11 @@ function rcApply(toks){RC.hold=false;
     if(ahead>0&&noise<rcSens().noise){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
-  if(RC.run&&pos<RC.pos&&RC.pos>RC.start){pos=RC.pos;bad=null;pend=null}
+  /* (the recogniser's final version can drop words the live version had — «ثم توليتم من بعد ذلك فلولا» vanished — then the rest of the phrase was lost and it got stuck;
+     re-sync: find 2 heard words in a row that match the words at (or just after) where we already are, and carry on from there) */
+  if(RC.run&&pos<RC.pos&&RC.pos>RC.start){if(!RC.resync&&rcSens()!==RCS.strict){const P=RC.pos;for(let d=0;d<=3;d++){const a=W[P+d],b=W[P+d+1];if(!a||!b||a.opt)break;
+      for(let t=0;t+1<toks.length;t++)if(okT(toks[t],a.n)&&okT(toks[t+1],b.n)){RC.resync=true;RC.start=P+d;try{rcApply(toks.slice(t))}finally{RC.resync=false}return}}}
+    pos=RC.pos;bad=null;pend=null}
   RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(!RC.lim&&pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
