@@ -2325,7 +2325,7 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
   if(RC.eng==='ml'&&RC.run){const lv=Math.min(100,Math.round((ML.lvl||0)*800));stat.append(el('div',{class:'rcdiag'},el('span',{class:'rclvl'},el('i',{style:`width:${lv}%`})),ML.mic?(ML.mic.ctx.state!=='running'?LL(' مائیک رکا ہوا ('+ML.mic.ctx.state+')',' mic paused ('+ML.mic.ctx.state+')'):LL(` مائیک چل رہا ہے · ${ar(ML.n||0)} بار جانچا`,` mic on · checked ${ML.n||0}×`)):LL(' مائیک شروع ہو رہا ہے…',' starting mic…')))}
   if(RC.eng==='ml'&&ML.err&&ML.ready)stat.append(el('div',{class:'rcstat bad'},ML.err));
-  if(RC.inplace)RC.inplace();else{const pv=rcPages();if(pv.parentNode!==area){area.textContent='';area.append(pv)}}rcMark();
+  if(RC.inplace)RC.inplace();else{const pv=rcPages();if(pv.parentNode!==area){const y=scrollY,sc=rcScroller(area),st=sc?sc.scrollTop:0;area.textContent='';area.append(pv);if(sc&&sc.scrollTop!==st)sc.scrollTop=st;if(scrollY!==y)scrollTo(0,y)}}rcMark();
 }
 
 /* 15-line mushaf pages for the recite view; words are hidden until recited */
@@ -2372,8 +2372,8 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
 function rcScroll(cur){const r=cur.getBoundingClientRect(),H=innerHeight,hi=H*.18;let lo=H*.55;
   const pb=(SBP.on&&SBP.bar)||document.querySelector('.rcfloat');if(pb&&pb.isConnected){const t=pb.getBoundingClientRect().top;if(t>hi&&t<H)lo=Math.min(H*.8,t-24)}
   if(lo<hi+r.height)lo=hi+r.height;if(r.top>=hi&&r.bottom<=lo)return;const dy=r.top-Math.max(hi,(hi+lo)/2-r.height);
-  let sc=cur.parentElement;while(sc&&sc!==document.body&&sc!==document.documentElement){const o=getComputedStyle(sc).overflowY;if(/auto|scroll/.test(o)&&sc.scrollHeight>sc.clientHeight+2)break;sc=sc.parentElement}
-  (sc&&sc!==document.body&&sc!==document.documentElement?sc:window).scrollBy({top:dy,behavior:'smooth'})}
+  (rcScroller(cur)||window).scrollBy({top:dy,behavior:'smooth'})}
+function rcScroller(n){let sc=n&&n.parentElement;while(sc&&sc!==document.body&&sc!==document.documentElement){const o=getComputedStyle(sc).overflowY;if(/auto|scroll/.test(o)&&sc.scrollHeight>sc.clientHeight+2)return sc;sc=sc.parentElement}return null}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
 function rcStop(){clearTimeout(RC.holdTm);RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
@@ -3327,8 +3327,8 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   let reloading=false;const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!hadController||reloading)return;reloading=true;
-    try{sessionStorage.setItem('q.updated','1')}catch(e){}
-    location.reload();});
+    const busy=()=>{try{return (typeof RC!=='undefined'&&(RC.run||RC.wait))||(typeof PL!=='undefined'&&PL.on)||(typeof SBP!=='undefined'&&SBP.rec)}catch(e){return false}};
+    const go=()=>{if(busy())return setTimeout(go,3000);try{sessionStorage.setItem('q.updated','1')}catch(e){}location.reload()};go();});
   try{if(sessionStorage.getItem('q.updated')){sessionStorage.removeItem('q.updated');show('✓ ایپ اپ ڈیٹ ہو گئی',2500)}}catch(e){}
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     const check=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
