@@ -2161,7 +2161,7 @@ function hzpGo(k){if(!HZP.on){HZP.on=true}if(view!=='read'&&k!=='rec')setView('r
   /* opening «تلاوت سنائیں» never starts listening by itself (the lesson's mic or an earlier session could carry over) — only ▶ شروع does */
   if(k==='rec'){if(SBP.on)sbpClose(true);rcStop();RC.err=null;hzTab='rec';store.set('hz.tab','rec');HZP.on=true;setView('hifz');return}
   if(hzTab==='rec'&&RC.run&&!SBP.rec){rcStop()}
-  if(k==='sb')sbpOpen();else if(k==='pl'){PL.quiet=false;window.plOpen&&plOpen()}
+  if(k==='sb')sbpOpen();else if(k==='pl'){PL.quiet=false;if(view!=='read')setView('read');plBar()} /* «تلاوت سنیں» opens the player only — playback starts with its ▶ button */
   else if(k==='rev')hzbOpen('rev');else if(k==='next')hzbOpen('next');else hzSheet(k);
   hzpHeader()}
 window.hzpGo=hzpGo;
