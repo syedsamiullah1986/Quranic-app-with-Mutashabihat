@@ -2447,6 +2447,7 @@ function rcApply(toks){RC.hold=false;
       if(jm){pos+=jm[0];i=jm[1]-1;continue}}
     let ahead=-1;for(let j=i+1;j<=i+rcSens().noise&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<rcSens().noise){noise++;i=ahead-1;continue}
+    if(/^ل?ي[هت]$/.test(rcN(k.t))&&i>=toks.length-2){RC.hold=k.t;break} /* «الآية…» may be the start of a voice command — wait for the next word */
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
   /* never go backwards: a later re-read of the same speech can match less than before (recogniser revises words) — keep the progress already made */
   /* (the recogniser's final version can drop words the live version had — «ثم توليتم من بعد ذلك فلولا» vanished — then the rest of the phrase was lost and it got stuck;
@@ -2566,8 +2567,9 @@ function rcWeb(){
     if(!RC.wait&&!RC.err&&Date.now()-RC.lastRes>7000){RC.lastRes=Date.now();try{r.stop()}catch(e){}}},1000);
   r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();
     /* voice commands (Arabic, not words of the Quran): «الآية السابقة» → recite the previous ayah and start again from it; «كرر الآية» → this ayah again */
-    {const L=e.results[e.results.length-1];const j=' '+rcNumW((L&&L[0].transcript)||'').trim().split(/\s+/).map(rcN).join(' ')+' ';
-      const k=/ل?يه لسبقه /.test(j)?'prev':/ كر ل?يه /.test(j)?'this':null;if(k){if(Date.now()-(RC.cmdAt||0)>4000){RC.cmdAt=Date.now();rcCmd(k)}return}}if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
+    {const R=e.results,tx=[R[R.length-2],R[R.length-1]].filter(Boolean).map(x=>x[0].transcript).join(' ');const j=' '+rcNumW(tx).trim().split(/\s+/).map(rcN).join(' ')+' ';
+      /* «الآية» is often heard as «الايات» — the word «السابقة» alone is enough (it is not a word of the Quran); «كرر» likewise */
+      const k=/ ل?سبقه /.test(j)?'prev':/ كر /.test(j)?'this':null;if(k){if(Date.now()-(RC.cmdAt||0)>4000){RC.cmdAt=Date.now();rcCmd(k)}return}}if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
     if(e.results.length>=20&&e.results[e.results.length-1].isFinal&&!RC.err&&!RC.hold&&!RC.pend)setTimeout(()=>{if(RC.rec===r&&RC.run)try{r.stop()}catch(x){}},0);
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
