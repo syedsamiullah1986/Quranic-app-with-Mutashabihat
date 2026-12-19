@@ -1739,7 +1739,11 @@ function plToggle(){if(PL.on){PL.au.pause();PL.on=false;cancelAnimationFrame(PL.
 function plStop(){PL.lim=null;PL.au.pause();PL.on=false;cancelAnimationFrame(PL.raf);if(PL.bar){PL.bar.remove();PL.bar=null}}
 const plFmt=t=>{t=Math.max(0,t|0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;if(SBP.on)sbpBar();return}let b=PL.bar;if(!b){b=PL.bar=el('div',{class:'plbar',role:'region','aria-label':LL('تلاوت سنیں','Listen')});document.body.append(b)}
-  b.textContent='';const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
+  const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
+  /* same controls as before (only the ayah moved on): update the title, keep the buttons and the open menu as they are */
+  const sig=[PL.on,PL.rid,PL.sp,PL.rep,PL.loading,PL.menu,PL.s,EN].join('|');
+  if(b.dataset.sig===sig&&b.querySelector('.pltitle')){const tt=b.querySelector('.pltitle');tt.textContent='';tt.append(el('b',{},LL(rec[1],rec[2])),' ',PL.s?el('span',{},`${SURAH_UR(PL.s)} (${ar(PL.a)}/${ar(M.surah[PL.s][1])})`):'');plMedia();plProg();return}
+  b.dataset.sig=sig;b.textContent='';
   const menu=el('div',{class:'plmenu',hidden:!PL.menu});
   const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rid=+e.target.value;store.set('pl.rid',PL.rid);if(PL.s){const a=PL.a,s=PL.s;PL.ts=null;plGo(s,a)}else plBar()}},PL_REC.map(([v,u,en])=>el('option',{value:String(v)},LL(u,en))));rs.value=String(PL.rid);
   menu.append(el('label',{},LL('قاری','Reciter'),rs));
