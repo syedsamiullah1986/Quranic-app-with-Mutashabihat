@@ -2296,6 +2296,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
    {const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
     {const sf=store.get('hz.sayFrom','w');const xb=(k,u,e)=>el('button',{class:'rceng'+(sf===k?' on':''),onclick(){store.set('hz.sayFrom',k);renderHifz()}},el('b',{},LL(u,e)));
+     opt.append(el('div',{class:'rcsens rccmd'},el('span',{},LL('آواز سے حکم: «الآیۃ السابقۃ» = پچھلی آیت سنائیں · «کرّر الآیۃ» = یہی آیت دوبارہ','Voice commands: «الآية السابقة» = previous ayah · «كرر الآية» = this ayah again'))));
      opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر کتنا سنائیں','How much to recite back')),el('div',{class:'rcengs'},xb('w','۲–۳ لفظ','2–3 words'),xb('ayah','آیت شروع سے','Ayah from start'),xb('prev','پچھلی آیت سے','From previous ayah'))))}
     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
    {const nL=Object.keys(RCL).length;if(nL)opt.append(el('div',{class:'rcsens'},el('span',{},LL(`آواز سے سیکھے الفاظ: ${ar(nL)}`,`Learned from your voice: ${nL}`)),el('button',{class:'rceng',onclick(){if(confirm(LL('سیکھے ہوئے سب الفاظ صاف کریں؟','Clear all learned words?'))){RCL={};store.set('hz.learn',RCL);renderHifz()}}},el('b',{},LL('صاف کریں','Clear')))))}
@@ -2468,6 +2469,13 @@ function rcApply(toks){RC.hold=false;
 function rcAccept(w){if(RC.words[RC.pos]!==w)return;if(w.bad){w.bad=false;try{errAdd('n:'+w.s+':'+w.a,-1)}catch(e){}}w.hint=false;RC.err=null;RC.pos++;RC.flash=Date.now();
   if(RC.run&&RC.rec){RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
   rcStop();rcStart()}
+/* voice command: recite the previous (or this) ayah aloud, then listen again from its first word */
+function rcCmd(k){const W=RC.words;let w=W[RC.pos]||W[RC.pos-1];if(w&&w.opt)w=W.find((x,i)=>i>=RC.pos&&!x.opt);if(!w||!/^\d+:\d+:\d+$/.test(w.id))return;
+  const [s,a]=w.id.split(':').map(Number),ta=k==='prev'&&a>1?a-1:a;
+  rcStop();RC.err=null;const tk=RC.auto=Date.now();RC.wait=true;rcDraw();toast(k==='prev'?LL(`پچھلی آیت (${ar(ta)}) سنائی جا رہی ہے…`,`Reciting the previous ayah (${ta})…`):LL(`آیت ${ar(ta)} دوبارہ…`,`Ayah ${ta} again…`));
+  const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;let i=W.findIndex(x=>x.s===s&&x.a===ta&&!x.opt);if(i<0)i=W.findIndex(x=>x.s===s&&x.a===a&&!x.opt);
+    if(i>=0){W.forEach((x,q)=>{if(q>=i&&q<RC.pos){x.bad=false}});RC.pos=i}RC.afterSay=false;rcStart()};
+  rcUnlockMedia();rcTimings(s,ta).then(T=>{const ks=Object.keys(T.m).map(Number);if(!ks.length)throw 0;rcSayJoinedEl([{id:`${s}:${ta}:${Math.min(...ks)}`},{id:`${s}:${ta}:${Math.max(...ks)}`}],()=>setTimeout(go,250),go)}).catch(go)}
 /* «I said it right» on a red word — learn this mishearing and carry on */
 function rcSaidRight(){const w=RC.words[RC.pos];if(!w||!RC.err)return;const h=RC.err;RC.auto=0;RC.wait=false;try{RC.sayAu&&RC.sayAu.pause()}catch(e){}
   const ok=rcLearn(h,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);toast(ok?LL(`یاد کر لیا: «${h}» = «${w.t}»`,`Learned: «${h}» = «${w.t}»`):LL('ٹھیک ہے، آگے چلیں','OK, carry on'))}
@@ -2556,7 +2564,10 @@ function rcWeb(){
      after ~20 finished phrases, or when nothing has come back for 7 s while listening */
   RC.lastRes=Date.now();clearInterval(RC.wd);RC.wd=setInterval(()=>{if(!RC.run||RC.rec!==r){clearInterval(RC.wd);return}
     if(!RC.wait&&!RC.err&&Date.now()-RC.lastRes>7000){RC.lastRes=Date.now();try{r.stop()}catch(e){}}},1000);
-  r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
+  r.onresult=e=>{RC.lastE=e;RC.lastRes=Date.now();
+    /* voice commands (Arabic, not words of the Quran): «الآية السابقة» → recite the previous ayah and start again from it; «كرر الآية» → this ayah again */
+    {const L=e.results[e.results.length-1];const j=' '+rcNumW((L&&L[0].transcript)||'').trim().split(/\s+/).map(rcN).join(' ')+' ';
+      const k=/ل?يه لسبقه /.test(j)?'prev':/ كر ل?يه /.test(j)?'this':null;if(k){if(Date.now()-(RC.cmdAt||0)>4000){RC.cmdAt=Date.now();rcCmd(k)}return}}if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
     if(e.results.length>=20&&e.results[e.results.length-1].isFinal&&!RC.err&&!RC.hold&&!RC.pend)setTimeout(()=>{if(RC.rec===r&&RC.run)try{r.stop()}catch(x){}},0);
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
