@@ -2281,7 +2281,8 @@ function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!
   document.body.append(m);setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target.closest('#v-hifz')==null){m.remove()}document.removeEventListener('click',h)},{once:false}),0)}
 function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   if(RC.lim){RC.lim=null;RC.words=[];RC.pos=0;RC.err=null;RC.done=false;RC.view=null}
-  if(!RC.s){const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}
+  if(!RC.s){const sv=store.get('hz.rcAt',null); /* carry on where the last recitation stopped (was: the page open in the reader) */
+    if(sv&&M.surah[sv[0]]){RC.s=sv[0];RC.a=Math.min(sv[1]||1,M.surah[sv[0]][1])}else{const f=(M.first[page]||'1:1').split(':').map(Number);RC.s=f[0];RC.a=f[1]||1}}
   const MOB=matchMedia('(max-width: 760px)').matches,opt=el('div',{class:'rcopt'});
   opt.append(el('p',{class:'def'},LL('زبانی تلاوت کریں — صحیح لفظ ظاہر ہوگا۔ غلطی پر بیپ اور صحیح لفظ سنایا جائے گا؛ درست کر کے آگے پڑھتے رہیں۔','Recite from memory — correct words appear. A mistake beeps and the correct word is recited; correct it and keep going.')));
   const engB=(k,u,e2,sub)=>el('button',{class:'rceng'+(RC.eng===k?' on':''),onclick(){rcStop();RC.eng=k;store.set('hz.recEng',k);renderHifz()}},el('b',{},LL(u,e2)),el('small',{},sub));
@@ -2291,7 +2292,7 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   rcOptPlace(box,opt,MOB);
   if(RC.eng==='web'&&!SRx){box.append(el('div',{class:'empty'},LL('اس براؤزر میں آواز پہچاننے کی سہولت نہیں۔ کمپیوٹر پر Chrome، آئی فون پر Safari، یا اینڈرائیڈ کی نئی ایپ استعمال کریں۔','This browser has no speech recognition. Use Chrome on a computer, Safari on iPhone, or the new Android app.')));return}
   if(RC.eng==='ml'&&!ML.ready&&store.get('hz.mlOK.'+ML.model,false)&&!ML.prog)mlLoad();
-  const sel=el('select',{class:'rcsel',onchange(e){rcStop();RC.s=+e.target.value;RC.a=1;renderHifz()}});
+  const sel=el('select',{class:'rcsel',onchange(e){rcStop();RC.s=+e.target.value;RC.a=1;store.set('hz.rcAt',[RC.s,1]);renderHifz()}});
   for(let s=1;s<=114;s++)sel.append(el('option',{value:s},`${ar(s)}. ${SURAH_UR(s)}`));sel.value=String(RC.s);
   const ay=el('input',{class:'rcay',type:'number',min:1,max:M.surah[RC.s][1],value:RC.a,onchange(e){rcStop();RC.a=Math.max(1,Math.min(M.surah[RC.s][1],+e.target.value||1));renderHifz()}});
   const showB=el('label',{class:'rcshow'},(()=>{const c=el('input',{type:'checkbox',onchange(e){RC.show=e.target.checked;store.set('hz.recShow',RC.show);rcDraw()}});c.checked=RC.show;return c})(),LL(' متن ہلکا دکھائیں',' show text faintly'));
@@ -2473,7 +2474,7 @@ function rcApply(toks){RC.hold=false;const _p0=RC.pos;
       rcLog('CATCH-UP from',W[pos]&&W[pos].t,'to',W[q+3]&&W[q+3].t);for(let x=pos;x<q;x++)if(!W[x].opt)W[x].hint=true;pos=q+3;bad=null;pend=null;RC.err=null;RC.hold=false;RC.start=pos;RC.lastAdvPos=pos;RC.lastAdv=Date.now();
       if(RC.lastE){const E=RC.lastE;let c=0;for(let z=RC.finN;z<E.results.length;z++)c+=(E.results[z][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.caught=true;break}}}
   if(pos!==_p0)rcLog('→',RC.words[pos-1]?RC.words[pos-1].id+' '+RC.words[pos-1].t:'',bad?'BAD '+bad:'');else if(bad)rcLog('✗ at',W[pos]&&W[pos].t,'heard',bad);
-  RC.pos=pos;try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(!RC.lim&&pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
+  RC.pos=pos;{const w=W[pos]||W[pos-1];if(w&&!w.opt&&!RC.lim&&(RC.atS!==w.s||RC.atA!==w.a)){RC.atS=w.s;RC.atA=w.a;store.set('hz.rcAt',[w.s,w.a])}}try{rcPrefetch()}catch(e){}const LS=RC.ls||RC.s;if(!RC.lim&&pos>=W.length-12&&!RC.loading&&(RC.loadedTo<M.surah[LS][1]||LS<114)){RC.loading=true;const nx=RC.loadedTo<M.surah[LS][1]?rcLoad(LS,RC.loadedTo+1):rcLoad(LS+1,1);nx.then(()=>{RC.loading=false;const e=RC.refeed;RC.refeed=null;if(e&&RC.run&&RC.rec&&RC.rec.onresult)RC.rec.onresult(e);else rcDraw()})}
   /* a wrong word that stays unchanged in the live (interim) result for 0.7 s also counts — no need to wait for the recogniser to finalise */
   if(!bad&&pend&&RC.run&&RC.eng!=='ml'){const key=pend.pos+'|'+pend.t;if(!RC.pend||RC.pend.key!==key){clearTimeout(RC.pend&&RC.pend.tm);RC.pend={key,tm:setTimeout(()=>{if(RC.run&&RC.pend&&RC.pend.key===key&&RC.pos===pend.pos){RC.pend=null;rcFail(pend.t)}},rcSens().pend)}}}
   else if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}
