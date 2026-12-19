@@ -2397,6 +2397,10 @@ function rcApply(toks){RC.hold=false;
   /* بسم اللہ / اعوذ باللہ said before starting: skip it (unless the ayah itself starts with it) */
   if(pos===RC.start){let i0=0;while(i0<toks.length){const n=rcN(toks[i0].t);if(!RCPRE.includes(n)||n===W[pos].n)break;i0++}if(i0)toks=toks.slice(i0)}
   let rp=-1;const okT=(t,x)=>t&&[t.t,...(t.alt||[])].some(c=>rcEq(c,x));
+  /* right after the correct words were recited back the mic was off — a reciter who carried on may already be a few words ahead: if 3 heard words line up with 3 words further on (up to ~30), catch up there */
+  if(RC.afterSay&&pos===RC.start&&rcSens()!==RCS.strict){const t0=toks.filter(x=>rcN(x.t));if(t0.length>=3&&!okT(t0[0],W[pos].n)){for(let d=1;d<=30&&pos+d+2<W.length;d++){if(W.slice(pos,pos+d+3).some(w=>w.opt))break;
+      if(okT(t0[0],W[pos+d].n)&&okT(t0[1],W[pos+d+1].n)&&okT(t0[2],W[pos+d+2].n)){const w0=W[pos];if(w0&&w0.bad&&RC.err)w0.hint=true;RC.err=null;pos+=d;RC.start=pos;toks=toks.slice(toks.indexOf(t0[0]));break}}}
+    if(t0.length>=3)RC.afterSay=false}
   for(let i=0;i<toks.length&&pos<W.length;i++){const k=toks[i],cand=[k.t,...(k.alt||[])];if(!rcN(k.t))continue;const ok=x=>cand.some(c=>rcEq(c,x));
     /* reciter went back (repeated earlier words) — follow along silently until he reaches where he was */
     if(rp>=0){if(ok(W[rp].n)){rp++;if(rp>=pos)rp=-1;continue}rp=-1}
@@ -2467,13 +2471,13 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
   if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict){RC.failAt=-1;w.hint=true;
     const adv=()=>{if(RC.words[RC.pos]===w){RC.pos++;RC.err=null}};
     if(fm!=='say'&&RC.run&&RC.rec){adv();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
-    rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();rcStart()};
+    rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();RC.afterSay=true;rcStart()};
     setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const dn=()=>{if(RC.auto===tk)setTimeout(go,200)};if(!ws.length)return go();rcSayCtx(ws,dn,()=>rcSay(w,dn))},150);return}
   RC.failAt=RC.pos;RC.failT=rcN(t);
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
-  const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
+  const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;RC.afterSay=true;rcStart()};
   setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayCtx(ws,()=>{if(RC.auto===tk)setTimeout(go,200)},()=>nx(0))},150)}
 /* say 2–3 words joined, as recited: cut the span out of the surah recitation (quran.com word timings) */
 const RCT={};
