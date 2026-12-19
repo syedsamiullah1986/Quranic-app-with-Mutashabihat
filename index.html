@@ -2238,13 +2238,16 @@ function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;le
 const RCS={easy:{f:.45,pend:1600,noise:3,sub:1},normal:{f:.34,pend:900,noise:2,sub:2},strict:{f:.25,pend:700,noise:1,sub:0}};
 const rcSens=()=>RCS[store.get('hz.sens','easy')]||RCS.easy;
 const rcSk=x=>x.replace(/^ال/,'').replace(/ن(?=ب)/g,'م').replace(/(?!^)[وي]/g,'').replace(/[ذزظدض]/g,'د').replace(/[ثسص]/g,'س').replace(/[تط]/g,'ت').replace(/[هحخغ]/g,'ه').replace(/[قك]/g,'ك').replace(/[عء]/g,'').replace(/(?!^)[هن]$/,'');
-function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return false;const vs=[r];if(nx&&r.length>2&&r.endsWith(nx[0]))vs.push(r.slice(0,-1)); /* idgham: next word's first letter heard at the end */
+function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return false;if(rcClash(r,exp))return false;const vs=[r];if(nx&&r.length>2&&r.endsWith(nx[0]))vs.push(r.slice(0,-1)); /* idgham: next word's first letter heard at the end */
   return vs.some(v=>{const a=rcSk(v);if(!a)return false;const d=rcLev(a,b),L=Math.max(a.length,b.length);return d<=(L<=4?1:Math.ceil(L*.3))})}
 /* auto-learning: how the recogniser mishears this reciter's voice («اَنْقُصْ» heard as «قسم») — learned pairs are accepted from then on (not in strict) */
 let RCL=store.get('hz.learn',{});
 const rcLearnable=(heard,exp)=>{const x=rcSk(heard),y=rcSk(exp);return !!(x&&y&&rcLev(x,y)<=Math.max(2,Math.ceil(Math.max(x.length,y.length)*.6)))};
 function rcLearn(heard,exp){const h=rcN(heard);if(!h||!exp||h===exp)return false;RCL[exp+'|'+h]=Date.now();const k=Object.keys(RCL);if(k.length>800)k.sort((a,b)=>RCL[a]-RCL[b]).slice(0,k.length-800).forEach(x=>delete RCL[x]);store.set('hz.learn',RCL);return true}
-function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;
+/* small words that decide the meaning (and are typical mutashabihat slips: «وَلَنْ يَّتَمَنَّوْهُ» vs «وَلَا يَتَمَنَّوْنَهٗ») — never treated as near enough; (normalised: alif dropped, so لا = «ل», ما = «م», إن/أن = «ن») */
+const RCFN=new Set(['ل','لن','لم','لو','م','من','ن','ول','ولن','ولم','ولو','فل','فلن','فلم','فلو','وم','فم','ولكن','لكن','بل','ثم']);
+const rcClash=(a,b)=>a!==b&&RCFN.has(a)&&RCFN.has(b);
+function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;if(rcClash(a,b))return false;
   if(RCL[b+'|'+a]&&store.get('hz.sens','easy')!=='strict')return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
   if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;
@@ -2408,6 +2411,8 @@ function rcApply(toks){RC.hold=false;
     /* optional بسم اللہ between surahs */
     if(W[pos].opt){if(ok(W[pos].n)){pos++;continue}let q=pos;while(q<W.length&&W[q].opt)q++;pos=q;if(pos>=W.length)break}
     if(ok(W[pos].n)){pos++;continue}
+    /* a different small word where one is expected (لا for لن…) is a real mistake — none of the mishearing allowances below apply */
+    {const cl=cand.some(c=>rcClash(rcN(c),W[pos].n));if(cl&&!(pos>0&&ok(W[pos-1].n))){if(i+1<toks.length){bad=k.t;break}pend={pos,t:rcN(k.t)};break}}
     /* wasl / joined words: «مِنْهُ اثْنَتَا» heard as «من حسن» — compare 1–3 heard words against 1–3 expected words joined together */
     /* (at a restart / correction the reciter often goes back 1–3 words — allow the joined span to begin a little before the current word) */
     if(rcSens()!==RCS.strict){let jm=null;const maxB=(pos===RC.start&&pos>0)?Math.min(3,pos):0;
