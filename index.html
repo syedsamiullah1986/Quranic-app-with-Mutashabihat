@@ -2500,11 +2500,17 @@ function rcAutoLocal(){try{if(!SRx||!SRx.available||!SRx.install||window.__NATIV
 function rcLocalCheck(cb){if(!SRx||!SRx.available||window.__NATIVE_SR){RC.localSt='no';cb&&cb();return}
   SRx.available({langs:['ar-SA'],processLocally:true}).then(v=>{RC.localSt=v;RC.local=v==='available';store.set('hz.localOK',RC.local);cb&&cb()}).catch(()=>{RC.localSt='no';cb&&cb()})}
 function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({langs:['ar-SA'],processLocally:true}).then(ok=>{if(!ok){RC.localSt='fail';rcOffFill()}else rcLocalCheck(rcOffFill)}).catch(()=>{RC.localSt='fail';rcOffFill()})}
+/* the recogniser writes numbers as digits («تِسْعَةَ عَشَرَ» → "19") — turn them back into Arabic words before matching */
+function rcNumW(t){const O=['','واحد','اثنان','ثلاثة','اربعة','خمسة','ستة','سبعة','ثمانية','تسعة'],T=['','عشرة','عشرون','ثلاثون','اربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const w=n=>{if(n<10)return O[n];if(n===10)return 'عشرة';if(n===11)return 'احد عشر';if(n===12)return 'اثنا عشر';if(n<20)return O[n-10]+' عشر';
+    if(n<100)return (n%10?O[n%10]+' و':'')+T[Math.floor(n/10)];if(n<1000){const h=Math.floor(n/100),r=n%100;return (h===1?'مائة':h===2?'مائتان':O[h]+'مائة')+(r?' و'+w(r):'')}
+    const k=Math.floor(n/1000),r=n%1000;return (k===1?'الف':k===2?'الفان':k<11?O[k]+' آلاف':w(k)+' الف')+(r?' و'+w(r):'')};
+  return String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\d+/g,m=>{const n=+m;return n>0&&n<1e6?' '+w(n)+' ':m})}
 function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
   RC.finN=0;RC.skipK=0;
-  const tk=(R,arr)=>{const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
+  const tk=(R,arr)=>{const alts=[...R].map(x=>rcNumW(x.transcript).trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
   r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
