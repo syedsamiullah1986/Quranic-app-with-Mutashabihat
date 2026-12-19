@@ -1682,10 +1682,34 @@ const PL_REC=[[2,'عبد الباسط (مرتل)','Abdul Basit (Murattal)'],[6,'
 const PL_SP=[.75,1,1.25,1.5,2];
 const PL={on:false,s:0,a:1,rid:+store.get('pl.rid',2),rep:store.get('pl.rep',1),sp:store.get('pl.sp',1),k:0,au:new Audio(),bar:null,ts:null,cur:'',raf:0,loading:false};
 if(!PL_REC.some(r=>r[0]===PL.rid))PL.rid=2;
+/* offline downloads: surah audio + its timings kept in the 'quran-audio' cache (per reciter) */
+const PLC='quran-audio';
+const plApi=(rid,s)=>`https://api.quran.com/api/v4/chapter_recitations/${rid}/${s}?segments=true`;
+async function plCache(){try{return await caches.open(PLC)}catch(e){return null}}
+async function plJson(rid,s){const c=await plCache();const u=plApi(rid,s);const h=c&&await c.match(u);if(h)return h.json();const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function plHas(rid,s){const c=await plCache();if(!c)return false;const h=await c.match(plApi(rid,s));if(!h)return false;try{const j=await h.json();return !!(await c.match(j.audio_file.audio_url))}catch(e){return false}}
+async function plSave(rid,s){const c=await plCache();if(!c)throw new Error('nocache');const u=plApi(rid,s);
+  const r=await fetch(u);if(!r.ok)throw new Error('http');const j=await r.clone().json();const au=j.audio_file.audio_url;
+  if(!(await c.match(au))){const a=await fetch(au,{mode:'cors'});if(!a.ok)throw new Error('audio');await c.put(au,a)}
+  await c.put(u,r)}
+const DL={on:false,stop:false,done:0,total:0,fail:0,msg:'',have:null};
+function dlLine(){const t=DL.on?LL(`ڈاؤن لوڈ ہو رہا ہے… ${ar(DL.done)}/${ar(DL.total)}`+(DL.fail?` (${ar(DL.fail)} ناکام)`:''),`Downloading… ${DL.done}/${DL.total}`+(DL.fail?` (${DL.fail} failed)`:'')):DL.msg;
+  document.querySelectorAll('.pldlmsg').forEach(x=>x.textContent=t)}
+async function plCount(){let n=0;for(let s=1;s<=114;s++)if(await plHas(PL.rid,s))n++;DL.have=n;DL.msg=LL(`اس قاری کی ${ar(n)}/١١٤ سورتیں آف لائن محفوظ ہیں`,`${n}/114 surahs of this reciter saved offline`);dlLine()}
+async function plDownload(list){if(DL.on)return;try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist()}catch(e){}
+  const rid=PL.rid;const todo=[];for(const s of list)if(!(await plHas(rid,s)))todo.push(s);
+  Object.assign(DL,{on:true,stop:false,done:0,total:todo.length,fail:0});dlLine();let cors=false;
+  for(const s of todo){if(DL.stop)break;try{await plSave(rid,s)}catch(e){DL.fail++;if(e&&e.message!=='http')cors=true}DL.done++;dlLine()}
+  DL.on=false;await plCount();
+  if(DL.fail)DL.msg+=' — '+(cors&&!navigator.onLine?LL('انٹرنیٹ نہیں','no internet'):LL(`${ar(DL.fail)} سورتیں محفوظ نہ ہو سکیں، دوبارہ کوشش کریں`,`${DL.fail} could not be saved, try again`));
+  dlLine();toast(DL.msg)}
+async function plRemoveAll(){if(!confirm(LL('اس قاری کی تمام محفوظ سورتیں حذف کریں؟','Delete all saved surahs of this reciter?')))return;const c=await plCache();if(!c)return;
+  for(let s=1;s<=114;s++){const u=plApi(PL.rid,s);const h=await c.match(u);if(h){try{const j=await h.json();await c.delete(j.audio_file.audio_url)}catch(e){}await c.delete(u)}}await plCount()}
 async function plLoad(s){PL.loading=true;plBar();
-  const r=await fetch(`https://api.quran.com/api/v4/chapter_recitations/${PL.rid}/${s}?segments=true`);if(!r.ok)throw new Error('http '+r.status);
-  const j=await r.json();const f=j.audio_file;PL.s=s;PL.ts=f.timestamps.map(t=>({a:+t.verse_key.split(':')[1],f:t.timestamp_from/1000,t:t.timestamp_to/1000,seg:(t.segments||[]).filter(x=>x.length>=3).map(x=>[x[0],x[1]/1000,x[2]/1000])}));
-  PL.key=PL.rid+':'+s;PL.au.src=f.audio_url;PL.au.playbackRate=PL.sp;PL.loading=false}
+  const j=await plJson(PL.rid,s);const f=j.audio_file;PL.s=s;PL.ts=f.timestamps.map(t=>({a:+t.verse_key.split(':')[1],f:t.timestamp_from/1000,t:t.timestamp_to/1000,seg:(t.segments||[]).filter(x=>x.length>=3).map(x=>[x[0],x[1]/1000,x[2]/1000])}));
+  PL.key=PL.rid+':'+s;let src=f.audio_url;const c=await plCache();const hit=c&&await c.match(src);
+  if(hit){try{const b=await hit.blob();if(PL.blob)URL.revokeObjectURL(PL.blob);PL.blob=URL.createObjectURL(b);src=PL.blob}catch(e){}}
+  PL.au.src=src;PL.au.playbackRate=PL.sp;PL.loading=false}
 /* lesson mode: play only ayat a1..a2 of surah s, `times` times, then pause */
 function plLimLoop(){const L=PL.lim;L.k++;if(L.cb)try{L.cb(L.k)}catch(e){}
   if(L.k<L.times){const f=PL.ts.find(x=>x.a===L.a1);PL.au.currentTime=L.a1===1?0:f.f;PL.a=L.a1;PL.k=0;PL.cur='';if(PL.au.paused)PL.au.play().catch(()=>{});PL.raf=requestAnimationFrame(plTick);plBar();return true}
@@ -1719,6 +1743,16 @@ function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;
   const menu=el('div',{class:'plmenu',hidden:true});
   const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rid=+e.target.value;store.set('pl.rid',PL.rid);if(PL.s){const a=PL.a,s=PL.s;PL.ts=null;plGo(s,a)}else plBar()}},PL_REC.map(([v,u,en])=>el('option',{value:String(v)},LL(u,en))));rs.value=String(PL.rid);
   menu.append(el('label',{},LL('قاری','Reciter'),rs));
+  const dlS=PL.s||+(selAyah||(M.first[page]||'1:1:1')).split(':')[0];
+  menu.append(el('div',{class:'pldl'},
+    el('b',{},LL('آف لائن سننے کے لیے','Listen offline')),
+    el('div',{class:'pldlbtns'},
+      el('button',{onclick(){plDownload([dlS])}},LL(`⬇ ${SURAH_UR(dlS)}`,`⬇ This surah`)),
+      el('button',{onclick(){if(confirm(LL('پورا قرآن اس قاری کی آواز میں ڈاؤن لوڈ کریں؟ تقریباً ٥٠٠ ایم بی سے ١ جی بی جگہ لے گا — وائی فائی پر کریں، اور ڈاؤن لوڈ کے دوران ایپ کھلی رکھیں۔','Download the whole Quran in this reciter\'s voice? About 500 MB–1 GB — use Wi-Fi and keep the app open while it downloads.')))plDownload(Array.from({length:114},(_,i)=>i+1))}},LL('⬇ پورا قرآن','⬇ Whole Quran')),
+      el('button',{onclick(){DL.stop=true}},LL('■ روکیں','■ Stop')),
+      el('button',{onclick:plRemoveAll},LL('🗑 حذف','🗑 Delete'))),
+    el('div',{class:'pldlmsg muted'},'')));
+  setTimeout(()=>{if(DL.on)dlLine();else plCount()},0);
   const tot=PL.s?M.surah[PL.s][1]:0;
   const title=el('div',{class:'pltitle'},el('b',{},LL(rec[1],rec[2])),' ',PL.s?el('span',{},`${SURAH_UR(PL.s)} (${ar(PL.a)}/${ar(tot)})`):'',PL.loading?' …':'');
   const cur=el('span',{class:'pltime'},'0:00'),rem=el('span',{class:'pltime'},'-0:00');
@@ -1733,7 +1767,11 @@ function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;
     el('div',{class:'plrow plctl'},rp,el('button',{'aria-label':LL('پچھلی آیت','Previous ayah'),onclick:plPrev},'⏮'),
       el('button',{class:'plpp','aria-label':PL.on?LL('روکیں','Pause'):LL('چلائیں','Play'),onclick:plToggle},PL.on?'❚❚':'▶'),
       el('button',{'aria-label':LL('اگلی آیت','Next ayah'),onclick:plNext},'⏭'),sp));
-  plProg()}
+  plMedia();plProg()}
+function plMedia(){if(!('mediaSession' in navigator)||!PL.s)return;try{const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
+  navigator.mediaSession.metadata=new MediaMetadata({title:SURAH_UR(PL.s)+' '+ar(PL.a),artist:LL(rec[1],rec[2]),album:LL('القرآن','Quran'),artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!PL.on)plToggle()});ms.setActionHandler('pause',()=>{if(PL.on)plToggle()});
+  ms.setActionHandler('previoustrack',plPrev);ms.setActionHandler('nexttrack',plNext)}catch(e){}}
 function plProg(){const u=PL.ui;if(!u)return;const d=PL.au.duration||0,t=PL.au.currentTime||0;u.cur.textContent=plFmt(t);u.rem.textContent="-"+plFmt(d-t);if(d&&document.activeElement!==u.sl)u.sl.value=String(Math.round(t/d*1000))}
 PL.au.addEventListener('timeupdate',plProg);
 window.plStart=plStart;window.plOpen=()=>{if(view!=='read')setView('read');plBar();if(!PL.on)plStart()};
@@ -3770,6 +3808,10 @@ body:has(.plbar) #offbar,body:has(.rcfloat) #offbar{bottom:calc(10rem + env(safe
 .plbar .plmenu{background:#232726;border-radius:.8rem;padding:.5rem .7rem;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.6rem;font-size:.85rem}
 .plbar .plmenu[hidden]{display:none}
 .plbar .plmenu label{display:flex;align-items:center;gap:.5rem}
+.plbar .pldl{width:100%;display:flex;flex-direction:column;gap:.35rem;border-top:1px solid #3a403e;padding-top:.45rem}
+.plbar .pldlbtns{display:flex;flex-wrap:wrap;gap:.4rem}
+.plbar .pldlbtns button{background:#151817;color:#f3f3ef;border:1px solid #3a403e;border-radius:.6rem;padding:.3rem .65rem;font:inherit;font-size:.85rem!important}
+.plbar .pldlmsg{font-size:.8rem}
 .plbar .plmenu select{background:#151817;color:#f3f3ef;border:1px solid #3a403e;border-radius:.6rem;padding:.3rem .5rem;font:inherit}
 body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 /* recite bar — same docked dark style */

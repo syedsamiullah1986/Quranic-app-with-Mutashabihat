@@ -1,4 +1,4 @@
-const SHELL='quran-shell-v212', DATA='quran-data-v2';
+const SHELL='quran-shell-v213', DATA='quran-data-v2';
 const DATAREV = '39';
 const SHELLFILES=['./','index.html','manifest.json'];
 const CORE=["./", "index.html", "fonts.css", "manifest.json", "meta.json", "ix.json", "zlinks.json", "icon-192.png", "apple-touch-icon.png", "fonts/amiri-quran-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2", "fonts/noto-naskh-arabic-arabic-600-normal.woff2", "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "fonts/noto-nastaliq-urdu-arabic-600-normal.woff2"];
@@ -10,7 +10,7 @@ self.addEventListener('install',e=>{e.waitUntil((async()=>{
   await self.skipWaiting();})())});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   const ks=await caches.keys();const d=await caches.open(DATA);
-  for(const k of ks){if(k===SHELL||k===DATA)continue;
+  for(const k of ks){if(k===SHELL||k===DATA||k==='quran-audio')continue;
     if(!k.startsWith('quran-shell')){const old=await caches.open(k);for(const r of await old.keys()){if(r.url.includes('/c/'))continue;if(!(await d.match(r)))await d.put(r,await old.match(r))}}
     await caches.delete(k)}
   // word-position data changed: drop old copies so they are downloaded again
