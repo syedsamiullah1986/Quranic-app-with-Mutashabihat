@@ -806,6 +806,12 @@ html:not(.en) #langbtn{font-family:var(--ui)}
 .rctext.faint .rcw{color:color-mix(in srgb,var(--ink) 18%,transparent)}
 .rcw.ok{color:var(--ink);background:none}.rcw.hint{color:#c27c0e;background:none}.rcw.cur{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
 .rcw.err{background:color-mix(in srgb,#B33A3A 18%,transparent)}.rctext.faint .rcw.err{color:#B33A3A}.rcend{font-family:var(--ui);font-size:.6em;color:var(--muted);margin:0 .25em}
+.sbcard{border:0.0625rem solid var(--line);border-radius:.9rem;padding:.6rem .8rem;margin:.5rem 0;background:var(--surface)}.sbcard.ok{border-color:#2E7D4F}.sbcard.ok .sbct b{color:#2E7D4F}
+.sbct{display:flex;flex-direction:column;gap:.1rem;margin-bottom:.3rem}.sbct b{font-size:1rem}.sbct small{color:var(--muted);font-size:.82rem}
+.sbsteps{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;padding:0;margin:.4rem 0}.sbsteps li{font-size:.75rem;padding:.15rem .6rem;border-radius:999rem;border:0.0625rem solid var(--line);color:var(--muted)}.sbsteps li.on{background:var(--accent);border-color:var(--accent);color:#fff}.sbsteps li.done{border-color:#2E7D4F;color:#2E7D4F}
+.sbcnt{display:flex;flex-direction:column;align-items:center;margin:.6rem auto;min-width:9rem;min-height:5.5rem;justify-content:center;border:0.125rem solid var(--accent);border-radius:1.2rem;background:var(--surface2);color:var(--ink);cursor:pointer;font:inherit}.sbcnt b{font-size:1.8rem}.sbcnt small{color:var(--muted)}
+.sbhide .hzayah{filter:blur(.55rem);opacity:.35;user-select:none}.sbhide.peek .hzayah{filter:none;opacity:1}
+.sbtr{line-height:1.9;margin:.3rem 0}.sbtips{margin:.3rem 0;padding-inline-start:1.2rem;font-size:.88rem;line-height:1.7}
 .hzbtns{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}.hzn{font-weight:700;color:#B33A3A}
 .hzayah{font-size:1.7rem;line-height:2.1;direction:rtl;text-align:center;margin:.3rem 0}.hzayah.faint{color:var(--ink)}.hzayah .hzmark{background:color-mix(in srgb,#B7791F 22%,transparent);border-radius:.3rem}.hzayah.diff .hzmark{background:none;color:#B7791F;text-decoration:underline;text-underline-offset:.35em}.hzayah .hzsame{background:color-mix(in srgb,#B7791F 14%,transparent);border-radius:.3rem}.hzayah .hzfar{color:var(--muted);font-size:.85em}
 .hzhint{font-size:1.5rem;text-align:center;color:var(--muted);min-height:1rem}.hzhide{border-top:0.0625rem dashed var(--line);margin-top:.5rem;padding-top:.4rem;text-align:center}
@@ -2097,7 +2103,7 @@ function rcBeep(){try{navigator.vibrate&&navigator.vibrate([90,50,140])}catch(e)
 async function rcLoad(s,a,count=15){const n=M.surah[s][1];
   if(a===1&&RC.words.length&&s!==1&&s!==9)['بِسْمِ','اللّٰهِ','الرَّحْمٰنِ','الرَّحِیْمِ'].forEach(t=>RC.words.push({id:'b:'+s,s,a:0,t,n:rcN(t),opt:true}));
   for(let k=a;k<=Math.min(n,a+count-1);k++){const W=await ayahWords(s,k);W.forEach(([id,w],i)=>RC.words.push({id,s,a:k,t:(w[8]||w[0]).replace(/[-]/g,'').trim(),n:rcN(w[0]),end:i===W.length-1}))}RC.ls=s;RC.loadedTo=Math.min(n,a+count-1)}
-const HZTABS=()=>[['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
+const HZTABS=()=>[['sb',LL('آج کا سبق','Today'),LL('سبق، سبقی، منزل','sabaq, sabqi, manzil')],['rev',LL('دہرائی','Revision'),LL('آج کے صفحات','today’s pages')],['rec',LL('تلاوت سنائیں','Recite'),LL('آواز سے جانچ','checked by voice')],['next',LL('اگلی آیت','Next ayah'),LL('آگے سنائیں','recite on')],['mut',LL('متشابہات','Mutashabihat'),LL('فرق پہچانیں','spot the difference')],['err',LL('غلطیاں','Mistakes'),LL('کمزور مقامات','weak places')],['set',LL('میرا حفظ','My hifz'),LL('پارے منتخب کریں','choose paras')]];
 let HZT=[];const PHONE=()=>matchMedia('(max-width:47.99em)').matches;
 function hzMenu(force){let m=document.getElementById('hzmenu');const open=force!=null?force:!m;if(m)m.remove();if(!open)return;
   if(!HZT.length)HZT=HZTABS();
@@ -2367,13 +2373,13 @@ function mlText(text,id){if(!RC.run)return;
     const t=a.slice(a.length-keep);ML.buf=t.length?[t]:[];ML.len=t.length;ML.lastLen=0;RC.start=RC.pos}}
 function renderHifz(){
   const Mn=$('#main');Mn.textContent='';$('#where').textContent=LL('حفظ','Hifz');
-  const set=!HZ.juz.length;if(set&&hzTab!=='set')hzTab='set';
+  const set=!HZ.juz.length;if(set&&hzTab!=='set'&&hzTab!=='sb')hzTab='set';
   const tabs=HZT=HZTABS();
   Mn.append(el('div',{class:'nhead hzhead'},el('h1',{},LL('حفظ — دہرائی اور مشق','Hifz — revision and practice')),
     el('div',{class:'ntabs',role:'tablist'},tabs.map(([k,a,b])=>el('button',{role:'tab','aria-selected':String(hzTab===k),class:'nt',onclick(){hzTab=k;store.set('hz.tab',k);renderHifz()}},el('b',{},a),el('small',{},b))))));
   const box=el('div',{class:'nbody hz'});Mn.append(box);
   if(hzTab!=='rec')rcStop();
-  ({rev:hzRev,rec:hzRec,next:hzNext,mut:hzMut,err:hzErr,set:hzSet})[hzTab](box);
+  ({sb:hzSabaq,rev:hzRev,rec:hzRec,next:hzNext,mut:hzMut,err:hzErr,set:hzSet})[hzTab](box);
 }
 /* my hifz: choose memorised paras */
 function hzSet(box){
@@ -2383,7 +2389,89 @@ function hzSet(box){
   for(let j=1;j<=30;j++)grid.append(el('button',{class:'chip'+(J.has(j)?' on':''),onclick(e){J.has(j)?J.delete(j):J.add(j);HZ.juz=[...J].sort((a,b)=>a-b);e.currentTarget.classList.toggle('on');cnt()}},el('b',{},ar(j)),el('small',{class:'ar'},JUZ_UR[j-1])));
   const info=el('p',{class:'meta'});const cnt=()=>{const n=HZ.juz.length;info.textContent=n?LL(`${ar(n)} پارے منتخب`,`${n} paras chosen`):LL('ابھی کوئی پارہ منتخب نہیں','No para chosen yet')};cnt();
   box.append(el('div',{class:'hzq'},el('button',{class:'lnk',onclick(){HZ.juz=[30];renderHifz()}},LL('صرف پارہ ۳۰','Para 30 only')),el('button',{class:'lnk',onclick(){HZ.juz=Array.from({length:30},(_,i)=>i+1);renderHifz()}},LL('پورا قرآن','Whole Quran')),el('button',{class:'lnk',onclick(){HZ.juz=[];renderHifz()}},LL('صاف کریں','Clear'))),grid,info,
-    el('button',{class:'hzgo',onclick(){if(HZ.juz.length){hzTab='rev';store.set('hz.tab','rev');renderHifz()}}},LL('شروع کریں ←','Start →')));
+    el('button',{class:'hzgo',onclick(){if(HZ.juz.length){hzTab='rev';store.set('hz.tab','rev');renderHifz()}}},LL('شروع کریں ←','Start →')),
+    el('p',{class:'meta'},LL('ابھی کچھ یاد نہیں؟ ','Nothing memorised yet? '),el('button',{class:'lnk',onclick(){hzTab='sb';store.set('hz.tab','sb');renderHifz()}},LL('نیا سبق شروع کریں','Start a new lesson'))));
+}
+/* today's lesson: sabaq (new) + sabqi (recent) + manzil (old), with a guided step-by-step sabaq */
+const SBK={get(){return store.get('hz.sb',{s:0,a:1,n:3,log:[]})},set(v){store.set('hz.sb',v)}};
+const SBREP={look:10,cold:10,join:5,whole:3};
+function sbRange(o){const n=M.surah[o.s][1],a2=Math.min(n,o.a+o.n-1);const out=[];for(let a=o.a;a<=a2;a++)out.push(a);return out}
+function sbSetup(box,o,again){
+  const sel=el('select',{class:'rcsel'});for(let s=1;s<=114;s++)sel.append(el('option',{value:String(s)},`${ar(s)}. ${SURAH_UR(s)}`));sel.value=String(o.s||1);
+  const ay=el('input',{class:'rcay',type:'number',min:1,value:o.a||1});
+  const amt=el('div',{class:'hzq'});let n=o.n||3;
+  const ab=()=>{amt.textContent='';[1,2,3,5,7].forEach(k=>amt.append(el('button',{class:'rceng'+(n===k?' on':''),onclick(){n=k;ab()}},el('b',{},LL(`${ar(k)} آیات`,`${k} ayat`)))))};ab();
+  box.append(el('p',{class:'def'},LL('نیا سبق کہاں سے شروع کریں اور روزانہ کتنا؟ تھوڑا مگر روزانہ، زیادہ مگر کبھی کبھی سے بہتر ہے۔','Where should new lessons start, and how much a day? A little every day beats a lot now and then.')),
+    el('div',{class:'hzq'},sel,ay),el('p',{class:'meta'},LL('روزانہ نیا سبق','New lesson each day')),amt,
+    el('button',{class:'hzgo',onclick(){const s=+sel.value,a=Math.max(1,Math.min(M.surah[s][1],+ay.value||1));const v=SBK.get();v.s=s;v.a=a;v.n=n;v.st=null;SBK.set(v);renderHifz()}},LL('محفوظ کریں','Save')),
+    ...(again?[el('button',{class:'lnk',onclick(){renderHifz()}},LL('واپس','Back'))]:[]));
+}
+async function hzSabaq(box){
+  const o=SBK.get(),t=today();
+  if(!o.s)return sbSetup(box,o);
+  const doneToday=o.log.find(x=>x.d===t);
+  const sabqi=o.log.filter(x=>x.d<t&&x.d>=t-20).sort((a,b)=>b.d-a.d);
+  const R=HZ.rev,due=poolPages().filter(p=>!R[p]||R[p].d<=t).length;
+  const sqDone=store.get('hz.sbq',0)===t;
+  const card=(k,title,sub,body)=>el('div',{class:'sbcard'+(k?' ok':'')},el('div',{class:'sbct'},el('b',{},(k?'✓ ':'')+title),el('small',{},sub)),body);
+  /* 1. sabqi */
+  const sqList=el('div',{class:'hzlist'});
+  for(const x of sabqi.slice(0,20))sqList.append(el('div',{class:'hzrow'},el('div',{class:'hzpg'},el('b',{},`${refLbl(x.s,x.a1)}${x.a2>x.a1?'–'+ar(x.a2):''}`),el('small',{},LL(`${ar(t-x.d)} دن پہلے`,`${t-x.d} days ago`))),el('button',{class:'lnk',onclick(){gotoAyah(x.s,x.a1)}},LL('کھولیں','Open'))));
+  box.append(el('p',{class:'def'},LL('روزانہ تین حصے: پہلے سبقی (پچھلے دنوں کا سبق)، پھر نیا سبق، اور دن بھر میں منزل (پرانا حفظ)۔ دہرائی ہمیشہ نئے سبق سے زیادہ وقت لیتی ہے۔','Three parts every day: first sabqi (recent lessons), then the new sabaq, and manzil (old hifz) through the day. Revision always gets more time than new lines.')));
+  box.append(card(sqDone||!sabqi.length,LL('١. سبقی','1. Sabqi'),sabqi.length?LL(`پچھلے ٢٠ دن کے ${ar(sabqi.length)} سبق — زبانی سنائیں`,`${sabqi.length} lessons from the last 20 days — recite from memory`):LL('ابھی کوئی پچھلا سبق نہیں','No recent lessons yet'),
+    sabqi.length?el('div',{},sqList,sqDone?null:el('div',{class:'hzbtns'},el('button',{class:'ok',onclick(){store.set('hz.sbq',t);renderHifz()}},LL('✓ سبقی صاف سنائی','✓ Recited cleanly')),el('button',{class:'bad',onclick(){store.set('hz.sbq',t);const v=SBK.get();v.hold=t+1;SBK.set(v);toast(LL('کل نیا سبق نہیں — پہلے سبقی پکی کریں','No new lesson tomorrow — strengthen sabqi first'));renderHifz()}},LL('٣ سے زیادہ غلطیاں','More than 3 mistakes')))):null));
+  /* 2. sabaq */
+  const hold=o.hold===t;
+  const sb=el('div');
+  box.append(card(!!doneToday,LL('٢. نیا سبق','2. New sabaq'),doneToday?LL('آج کا سبق ہو گیا۔ سونے سے پہلے ایک بار اور، کل صبح سنائیں۔','Done for today. Once more before sleep; recite it to your listener tomorrow morning.'):hold?LL('آج نیا سبق نہیں — کل کی سبقی کمزور تھی، اسے پکا کریں۔','No new lesson today — yesterday’s sabqi was weak, strengthen it.'):`${refLbl(o.s,o.a)}${o.n>1?'–'+ar(sbRange(o).slice(-1)[0]):''}`,sb));
+  /* 3. manzil */
+  box.append(card(poolPages().length&&!due,LL('٣. منزل','3. Manzil'),HZ.juz.length?LL(`آج ${ar(due)} صفحات دہرانے ہیں`,`${due} pages due today`):LL('"میرا حفظ" میں یاد شدہ پارے منتخب کریں','Choose memorised paras in "My hifz"'),
+    el('div',{class:'hzbtns'},el('button',{onclick(){hzTab=HZ.juz.length?'rev':'set';store.set('hz.tab',hzTab);renderHifz()}},HZ.juz.length?LL('دہرائی کھولیں','Open revision'):LL('میرا حفظ','My hifz')))));
+  box.append(el('div',{class:'hzq'},el('button',{class:'lnk',onclick(){box.textContent='';sbSetup(box,o,true)}},LL('سبق کی جگہ / مقدار بدلیں','Change lesson start / amount'))));
+  if(doneToday||hold)return;
+  if(sabqi.length&&!sqDone)sb.append(el('p',{class:'meta'},LL('پہلے سبقی سنائیں، پھر نیا سبق۔','Recite sabqi first, then the new lesson.')));
+  await sbSteps(sb,o);
+}
+async function sbSteps(box,o){
+  const A=sbRange(o),key=o.s+':'+o.a+':'+o.n;
+  let st=o.st&&o.st.k===key?o.st:{k:key,p:0,i:0,c:0};
+  const save=()=>{const v=SBK.get();v.st=st;SBK.set(v)};
+  const W={};for(const a of A)W[a]=await ayahWords(o.s,a);
+  /* phases: 0 listen · 1 read+meaning · 2 per ayah (look, cold, join) · 3 whole · 4 finish */
+  const steps=[LL('سنیں','Listen'),LL('پڑھیں اور سمجھیں','Read & understand'),LL('آیت بہ آیت','Ayah by ayah'),LL('پورا سبق','Whole lesson'),LL('مکمل','Finish')];
+  const rr=()=>{box.textContent='';draw()};
+  const nextP=()=>{st={k:key,p:st.p+1,i:0,c:0,ph:'look'};save();rr()};
+  const draw=()=>{
+    box.append(el('ol',{class:'sbsteps'},steps.map((x,i)=>el('li',{class:i<st.p?'done':i===st.p?'on':''},x))));
+    const cnt=(n,lbl,onFull)=>{const b=el('button',{class:'sbcnt',onclick(){st.c++;save();if(st.c>=n){onFull()}else{b.firstChild.textContent=ar(st.c)+' / '+ar(n)}}},el('b',{},ar(st.c)+' / '+ar(n)),el('small',{},lbl));return b};
+    const hidden=(ays)=>{const h=el('div',{class:'sbhide'},ays.map(a=>ayahEl(W[a])));const pk=el('button',{class:'lnk',onclick(){h.classList.toggle('peek');if(h.classList.contains('peek')){st.c=0;save();setTimeout(rr,2500)}}},LL('ایک نظر دیکھیں (گنتی صفر ہو گی)','Peek (count restarts)'));return [h,pk]};
+    if(st.p===0){
+      box.append(el('p',{class:'def'},LL('صفحے کو دیکھتے ہوئے قاری سے یہ آیات ٣ سے ٥ بار سنیں۔ ہمیشہ ایک ہی قاری رکھیں۔','Listen to these ayat 3 to 5 times while looking at the page. Keep the same reciter every time.')),
+        ...A.map(a=>ayahEl(W[a])),
+        el('div',{class:'hzbtns'},el('button',{onclick(){if(typeof plGo==='function'){PL.rep=Math.max(PL.rep,3);plGo(o.s,o.a)}}},LL('▶ قاری سے سنیں','▶ Play reciter')),el('button',{class:'pri',onclick(){if(typeof plStop==='function')plStop();nextP()}},LL('اگلا مرحلہ ←','Next step →'))));
+    }else if(st.p===1){
+      box.append(el('p',{class:'def'},LL('ہر آیت ٣ بار مصحف سے آہستہ تجوید کے ساتھ پڑھیں۔ پھر ترجمہ پڑھیں اور الفاظ پر ٹیپ کر کے ان کی شکل اور معنی دیکھیں: کون بول رہا ہے اور کس سے؟','Read each ayah 3 times slowly from the mushaf with tajweed. Then read the translation and tap the words for their form and meaning: who is speaking, and to whom?')),
+        ...A.map(a=>el('div',{class:'hzcmp'},el('div',{class:'meta'},refLbl(o.s,a),' ',el('button',{class:'lnk sm',onclick(){gotoAyah(o.s,a)}},LL('مصحف میں (الفاظ ٹیپ کریں)','in Mushaf (tap words)'))),ayahEl(W[a]),el('div',{class:'ur sbtr'},TR(o.s+':'+a)),el('small',{class:'meta'},TRS()))),
+        el('div',{class:'hzbtns'},el('button',{class:'pri',onclick:nextP},LL('اگلا مرحلہ ←','Next step →'))));
+    }else if(st.p===2){
+      const a=A[st.i],ph=st.ph||'look';
+      const adv=()=>{if(ph==='look')st.ph='cold';else if(ph==='cold'&&st.i>0)st.ph='join';else{st.i++;st.ph='look';if(st.i>=A.length){st.p=3;st.i=0;st.ph=null}}st.c=0;save();rr()};
+      box.append(el('div',{class:'meta'},LL(`آیت ${ar(st.i+1)} از ${ar(A.length)}`,`Ayah ${st.i+1} of ${A.length}`)));
+      if(ph==='look')box.append(el('p',{class:'def'},LL('دیکھ کر پڑھیں۔ ہر بار پڑھ کر گنتی دبائیں۔','Read it looking. Tap the counter after each reading.')),ayahEl(W[a]),cnt(SBREP.look,LL('دیکھ کر','looking'),adv));
+      else if(ph==='cold'){const [h,pk]=hidden([a]);box.append(el('p',{class:'def'},LL('اب بغیر دیکھے سنائیں۔ اٹکیں تو ایک نظر دیکھیں اور گنتی دوبارہ شروع کریں۔','Now recite without looking. If you stumble, peek once and the count restarts.')),h,pk,cnt(SBREP.cold,LL('بغیر دیکھے','from memory'),adv))}
+      else{const [h,pk]=hidden(A.slice(0,st.i+1));box.append(el('p',{class:'def'},LL('اب شروع سے یہاں تک جوڑ کر سنائیں۔ ایک آیت کے آخری لفظ سے اگلی آیت کے پہلے لفظ پر خاص دھیان دیں۔','Now join from the start up to here. Pay attention to the last word of one ayah into the first word of the next.')),h,pk,cnt(SBREP.join,LL('جوڑ کر','joined'),adv))}
+      box.append(el('button',{class:'lnk sm',onclick:adv},LL('یہ قدم چھوڑیں','Skip this step')));
+    }else if(st.p===3){
+      const [h,pk]=hidden(A);
+      box.append(el('p',{class:'def'},LL('پورا سبق بغیر دیکھے ٣ بار صاف سنائیں۔ پھر اگلی نماز میں پڑھیں۔','Recite the whole lesson cleanly from memory 3 times. Then recite it in your next salah.')),h,pk,cnt(SBREP.whole,LL('پورا سبق','whole lesson'),nextP));
+    }else{
+      box.append(el('p',{class:'def'},LL('ماشاءاللہ! سبق مکمل کریں تو یہ کل کی سبقی میں آ جائے گا اور اگلا سبق یہاں سے آگے شروع ہو گا۔','MashaAllah! Finishing puts this into tomorrow’s sabqi, and the next lesson starts after it.')),
+        el('ul',{class:'sbtips'},el('li',{},LL('سونے سے پہلے ایک بار پھر سنائیں۔','Recite it once more before sleep.')),el('li',{},LL('کل صبح نیا سبق شروع کرنے سے پہلے کسی کو سنائیں۔','Tomorrow morning, recite it to a listener before new lines.')),el('li',{},LL('صفحے کی تصویر یاد رکھیں: کون سی آیت کس سطر پر ہے۔','Remember the page picture: which ayah sits on which line.'))),
+        el('div',{class:'hzbtns'},el('button',{class:'pri',onclick(){const v=SBK.get(),t=today(),last=A[A.length-1];v.log=v.log.filter(x=>x.d!==t);v.log.push({d:t,s:o.s,a1:o.a,a2:last});if(v.log.length>400)v.log=v.log.slice(-400);
+          if(last>=M.surah[o.s][1]){v.s=o.s<114?o.s+1:1;v.a=1}else v.a=last+1;v.st=null;SBK.set(v);renderHifz()}},LL('✓ سبق مکمل','✓ Lesson done'))));
+    }
+  };
+  draw();
 }
 /* daily revision: spaced pages */
 function hzRev(box){
