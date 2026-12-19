@@ -552,7 +552,7 @@ main{width:100%;max-width:80rem;margin:0 auto;padding-block:1rem 2.5rem}
 footer{width:100%;max-width:80rem;margin:0 auto;padding-block:1.25rem 1.875rem;color:var(--muted);font-size:0.75rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;border-top:0.0625rem solid var(--line)}
 .zview .pageframe{max-width:38.75rem}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1.125rem + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:0.375rem 1rem;border-radius:999rem;font-size:0.8125rem;z-index:50}
-@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(1.5rem);opacity:.6}}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(1.25rem);opacity:0}}.scrim{animation:fdin .2s ease-out}@keyframes fdin{from{opacity:0}}#srch{animation:fdin .18s ease-out}#srch .srbox{animation:srin .22s cubic-bezier(.2,.8,.2,1)}@keyframes srin{from{transform:translateY(-.75rem);opacity:0}}.sheet.closing{animation:dn .16s ease-in forwards}@keyframes dn{to{transform:translateY(1.25rem);opacity:0}}.scrim.closing,#srch.closing{animation:fdout .16s ease-in forwards}@keyframes fdout{to{opacity:0}}#srch.closing .srbox{animation:srout .16s ease-in forwards}@keyframes srout{to{transform:translateY(-.75rem);opacity:0}}}.closing{pointer-events:none}
 
 /* responsive */
 @media (min-width:37.5em) and (max-width:40em){.sheet{max-width:40rem;margin:0 auto}}
@@ -1413,7 +1413,7 @@ const enDig=t=>t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replac
 const lcE=t=>t.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
 function loadSearch(){if(!SRCHP)SRCHP=Promise.all([fetch('search1.json').then(r=>{if(!r.ok)throw 0;return r.json()}),EN?loadKen():null]).then(([d,K])=>{SRCH=d.map(([su,a,t,u])=>{if(EN)u=K[su+':'+a]||u;const n=nzA(t);return{s:su,a,t,u,n:' '+n+' ',k:' '+skA(n)+' ',un:' '+(EN?lcE(u):nzA(u))+' '}});return SRCH}).catch(e=>{SRCHP=null;throw e});return SRCHP}
 function openSearch(){
-  closeSheet();let ov=$('#srch');if(ov){ov.hidden=false;ov.querySelector('input').focus();ov.querySelector('input').select();return}
+  closeSheet();let ov=$('#srch');if(ov){clearTimeout(ov._t);ov.classList.remove('closing');ov.hidden=false;ov.querySelector('input').focus();ov.querySelector('input').select();return}
   const inp=el('input',{type:'search',dir:EN?'auto':'rtl',placeholder:'کوئی لفظ، آیت کا حصہ، ترجمہ، یا ٢:٢٥٥ لکھیں…','aria-label':'تلاش',autocomplete:'off',spellcheck:'false'});
   const info=el('div',{class:'srinfo'}),list=el('div',{class:'srlist'});
   ov=el('div',{id:'srch',role:'dialog','aria-label':'تلاش'},el('div',{class:'srbox'},
@@ -1425,7 +1425,8 @@ function openSearch(){
   info.textContent='لوڈ ہو رہا ہے…';loadSearch().then(()=>{info.textContent='';runSearch(inp.value,info,list)}).catch(()=>info.textContent='تلاش کا ڈیٹا لوڈ نہیں ہو سکا۔');
   setTimeout(()=>inp.focus(),30);
 }
-function closeSearch(){const ov=$('#srch');if(ov)ov.hidden=true}
+function closeSearch(){const ov=$('#srch');if(!ov||ov.hidden||ov.classList.contains('closing'))return;
+  if(!CALM()){ov.hidden=true;return}ov.classList.add('closing');ov._t=setTimeout(()=>{ov.hidden=true;ov.classList.remove('closing')},170)}
 function runSearch(q,info,list){
   list.textContent='';q=q.trim();if(!SRCH){return}
   if(!q){info.textContent='عربی لفظ (اعراب کے ساتھ یا بغیر)، اردو ترجمہ کا لفظ، سورت کا نام، یا حوالہ جیسے ٢:٢٥٥ لکھیں۔';return}
@@ -1507,7 +1508,10 @@ function openAyah(a){
     notes.length?notesBlock(notes):null
   );
 }
-function closeSheet(){$('#sheet-root').textContent='';if(sel){sel=null;draw()}}
+const CALM=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function closeSheet(){const R=$('#sheet-root'),k=[...R.children];if(sel){sel=null;draw()}
+  if(!k.length)return;if(!CALM()){R.textContent='';return}
+  k.forEach(n=>n.classList.add('closing'));setTimeout(()=>k.forEach(n=>n.remove()),170)}
 function sheet(...content){
   const nm=content[0]==='nm';if(nm)content.shift();
   const R=$('#sheet-root');R.textContent='';
