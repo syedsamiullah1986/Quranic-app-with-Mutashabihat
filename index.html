@@ -2303,7 +2303,8 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   else if(RC.desk&&box.contains(RC.desk))RC.desk.append(btns,stat); /* computer: settings, buttons and status in the bottom panel, like the lesson */
   if(!RC.words.length||RC.words[0].s!==RC.s||RC.words[0].a!==RC.a){RC.words=[];RC.pos=0;RC.err=null;RC.done=false;area.append(el('div',{class:'empty'},'…'));RC.view=null;rcLoad(RC.s,RC.a).then(()=>{area.textContent='';rcDraw()})}else rcDraw();
 }
-function rcOptPlace(box,opt,MOB){if(!MOB){const f=el('div',{class:'rcfloat rcdesk'},el('div',{class:'rcd-h'},el('b',{},LL('تلاوت سنائیں','Recite'))),opt);RC.desk=f;box.append(f);return}RC.desk=null;
+function rcOptPlace(box,opt,MOB){if(!MOB){const f=el('div',{class:'rcfloat rcdesk'+(RC.deskOpen?' open':'')});const sum=el('span',{class:'rcsum'},`${SURAH_UR(RC.s)} · ${LL('آیت','Ayah')} ${ar(RC.a)}`);
+    f.append(el('div',{class:'rcd-h'},el('b',{},LL('تلاوت سنائیں','Recite')),sum,el('button',{class:'rcgear',title:LL('ترتیبات','Settings'),onclick(){RC.deskOpen=!RC.deskOpen;f.classList.toggle('open',RC.deskOpen)}},'⚙')),opt);RC.desk=f;box.append(f);return}RC.desk=null;
   const engName=LL('آواز سے تلاوت','Voice recitation');
   const sum=el('span',{class:'rcsum'},'');RC.sumEl=sum;
   const close=()=>{RC.optOpen=false;ov.remove()};
@@ -3740,6 +3741,8 @@ body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 .rcdesk .rcstat{color:#e8e8e2;text-align:center;font-size:.85rem;margin:.1rem 0 0}.rcdesk .rcstat.bad,.rcdesk .rcright b{color:#ff7a6b}.rcdesk .rcheard{color:#9aa19c;font-weight:400}
 .nbody.hz:has(.rcdesk),#main:has(.rcdesk){padding-bottom:22rem}
 }
+.rcdesk .rcd-h{display:flex;align-items:center;justify-content:center;gap:.6rem;font-size:.9rem;margin-bottom:.1rem}.rcdesk .rcd-h .rcsum{font-size:.8rem;color:#9aa19c}.rcdesk .rcgear{background:#232726;color:#f3f3ef;border:0;border-radius:999px;padding:.15rem .55rem;font-size:.85rem;min-height:0;cursor:pointer}.rcdesk.open .rcgear{background:#eeeeea;color:#151817}
+.rcdesk:not(.open) .rcopt{display:none}.rcfloat.rcdesk{padding:.4rem .8rem .5rem!important}.rcdesk .rcbtns{margin:.3rem 0 .1rem}.rcdesk .rcbtns button{padding:.35rem .9rem}.nbody.hz:has(.rcdesk),#main:has(.rcdesk){padding-bottom:9rem}
 </style>
 <script>
 (function(){
