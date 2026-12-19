@@ -2073,14 +2073,15 @@ function sbpOpen(ph){if(view!=='read')setView('read');if(SBP.on){sbpBar();return
 function sbpClose(quiet){setTimeout(()=>{try{hzpHeader()}catch(e){}},0);sbpRecStop(true);plStop();PL.quiet=false;SBP.on=false;if(SBP.bar){SBP.bar.remove();SBP.bar=null}document.body.classList.remove('sbon');
   const tp=document.querySelector('.tpage');if(tp){tp.classList.remove('sblook');tp.dataset.page=''}sbpText(SBP.wasText);if(!quiet&&view==='read')draw()}
 window.sbpOpen=sbpOpen;
-function sbpGo(ph){sbpRecStop(true);plStop();PL.quiet=true;SBP.ph=ph;SBP.c=0;SBP.heard=0;SBP.msg='';SBP.hide=ph==='hide';const tp=document.querySelector('.tpage');if(tp)tp.dataset.page='';draw();sbpBar()}
+function sbpGo(ph){sbpRecStop(true);plStop();PL.quiet=true;SBP.ph=ph;SBP.c=0;SBP.heard=0;SBP.msg='';SBP.hide=ph==='hide';const tp=document.querySelector('.tpage');if(tp)tp.dataset.page='';draw();
+  if(ph!=='listen'&&sbVoiceOK())sbpRec(true);else sbpBar()} /* reciting steps open the mic at once */
 /* taps on the page while the lesson bar is open */
 function sbpTap(ev){const t=ev.target.closest('.w,.am');if(!t||SBP.rec)return;
   const a=t.classList.contains('am')?t.dataset.a:ayahOf(t.dataset.id);
   if(SBP.step===2&&SBP.hide&&sbpIn(a)&&t.classList.contains('w')){t.classList.add('peek');setTimeout(()=>t.classList.remove('peek'),1800);return}
   if(SBP.step===2&&sbpIn(a))return;
   if(SBP.step===1){const [s1,n1]=ayN(SBP.a1),[s,n]=ayN(a);if(s!==s1){toast(LL('سبق ایک ہی سورت میں ہو','Keep the lesson inside one surah'));return}
-    SBP.a1=s+':'+Math.min(n,n1);SBP.a2=s+':'+Math.max(n,n1);SBP.step=2;SBP.ph=SBP.startPh||'listen';SBP.hide=SBP.ph==='hide';SBP.c=0;SBP.heard=0}
+    SBP.a1=s+':'+Math.min(n,n1);SBP.a2=s+':'+Math.max(n,n1);SBP.step=2;SBP.ph=SBP.startPh||'listen';SBP.hide=SBP.ph==='hide';SBP.c=0;SBP.heard=0;if(SBP.ph!=='listen'&&sbVoiceOK()){draw();sbpRec();return}}
   else{plStop();PL.quiet=true;SBP.a1=SBP.a2=a;SBP.step=1;SBP.hide=false;SBP.c=0;SBP.msg=''}
   draw();sbpBar()}
 function sbpPaint(tp){
@@ -2094,7 +2095,7 @@ function sbpBar(){if(!SBP.on)return;let b=SBP.bar;if(!b){b=SBP.bar=el('div',{cla
   b.append(el('div',{class:'sbrow'},el('button',{class:'sbx sbsm',title:LL('نیا انتخاب','Reselect'),'aria-label':LL('نیا انتخاب','Reselect'),onclick(){sbpRecStop(true);plStop();PL.quiet=true;Object.assign(SBP,{step:0,a1:null,a2:null,hide:false,c:0,msg:'',ph:'listen'});draw();sbpBar()}},SBP.step===2?sbIco('redo'):''),
     el('div',{class:'sbtitle'},el('b',{},LL('سبق','Lesson')),' ',el('span',{},sbpLbl())),el('button',{class:'sbx','aria-label':LL('بند کریں','Close'),onclick(){sbpClose()}},'✕')));
   if(SBP.step<2){b.append(el('div',{class:'sbhint'},SBP.step===0?LL('صفحے پر سبق کی پہلی آیت پر ٹیپ کریں','Tap the first ayah of the lesson on the page'):LL('اب آخری آیت پر ٹیپ کریں — ایک آیت کے لیے اسی کو دوبارہ ٹیپ کریں','Now tap the last ayah — tap the same one again for a single ayah')));requestAnimationFrame(sbpFit);return}
-  const P=[['listen',LL('سنیں','Listen')],['look',LL('دیکھ کر پڑھیں','Read looking')],['hide',LL('بغیر دیکھے سنائیں','Recite hidden')]],pi=P.findIndex(x=>x[0]===SBP.ph);
+  const P=[['listen',LL('سنیں','Listen')],['look',LL('دیکھ کر سنائیں','Recite looking')],['hide',LL('بغیر دیکھے سنائیں','Recite hidden')]],pi=P.findIndex(x=>x[0]===SBP.ph);
   b.append(el('div',{class:'sbsteps2'},P.map(([k,t],i)=>el('button',{class:'sbst'+(i===pi?' on':i<pi?' done':''),onclick(){sbpGo(k)}},el('b',{},ar(i+1)),el('span',{},t)))));
   const B=(ic,lbl,fn,cls)=>el('button',{class:'sbt'+(cls?' '+cls:''),onclick:fn},sbIco(ic),el('small',{},lbl));
   const voice=sbVoiceOK(),row=el('div',{class:'sbtools'});b.append(row);
@@ -2117,16 +2118,16 @@ function sbpCount(){SBP.c++;SBP.msgOk=true;
     if(SBP.ph==='look'){sbpBar();setTimeout(()=>{if(SBP.on&&SBP.ph==='look')sbpGo('hide')},1600);return}}
   else SBP.msg=LL(`✓ صاف تلاوت (${ar(SBP.c)} / ${ar(SBP.need)})`,`✓ Clean (${SBP.c} / ${SBP.need})`);sbpBar()}
 function sbpListen(){sbpRecStop(true);const [s,n1]=ayN(SBP.a1),[,n2]=ayN(SBP.a2);PL.quiet=true;SBP.heard=0;
-  PL.lim={s,a1:n1,a2:n2,times:SBP.times,k:0,cb(k){SBP.heard=k;if(k>=SBP.times){SBP.msgOk=true;SBP.msg=LL('سن لیا — اب دیکھ کر پڑھیں','Done listening — now read it looking')}sbpBar()}};plGo(s,n1).then(()=>sbpBar())}
-function sbpRec(){plStop();PL.quiet=true;const [s,n1]=ayN(SBP.a1),[,n2]=ayN(SBP.a2);SBP.rec=true;SBP.msg='';
+  PL.lim={s,a1:n1,a2:n2,times:SBP.times,k:0,cb(k){SBP.heard=k;if(k>=SBP.times){SBP.msgOk=true;SBP.msg=LL('سن لیا — اب دیکھ کر سنائیں','Done listening — now recite looking')}sbpBar()}};plGo(s,n1).then(()=>sbpBar())}
+function sbpRec(auto){plStop();PL.quiet=true;const [s,n1]=ayN(SBP.a1),[,n2]=ayN(SBP.a2);SBP.rec=true;SBP.msg='';
   const btns=el('div',{class:'hzbtns rcbtns'}),stat=el('div',{class:'rcstat',role:'status','aria-live':'polite'}),area=el('div',{hidden:true});
   RC.ui={btns,stat,area};RC.s=s;RC.a=n1;RC.words=[];RC.view=null;RC.pos=0;RC.err=null;RC.done=false;RC.start=0;RC.inplace=sbpSpans;
   RC.lim={fin(){const bad=RC.words.filter(w=>!w.opt&&(w.bad||w.hint));
     if(!bad.length)sbpCount();else{SBP.msgOk=false;SBP.msg=LL(`${ar(bad.length)} جگہ غلطی، گنی نہیں گئی: `,`${bad.length} mistake(s), not counted: `)+bad.map(w=>w.t).join(' ، ');sbpBar()}
-    setTimeout(()=>{if(!SBP.rec)return;RC.words.forEach(w=>{w.bad=false;w.hint=false});RC.pos=0;RC.err=null;RC.done=false;RC.start=0;const p=pageOfWord(RC.words[0].id);if(p!==page)go(p,false);rcDraw()},bad.length?4000:1500)}};
+    setTimeout(()=>{if(!SBP.rec)return;RC.words.forEach(w=>{w.bad=false;w.hint=false});RC.pos=0;RC.err=null;RC.done=false;RC.start=0;const p=pageOfWord(RC.words[0].id);if(p!==page)go(p,false);rcDraw();if(SBP.c<SBP.need)rcStart()},bad.length?4000:1500)}};
   const tp=document.querySelector('.tpage');if(tp)tp.classList.add('rcpage','sbin');
   sbpBar();draw();
-  rcLoad(s,n1,n2-n1+1).then(()=>{if(!SBP.rec)return;RC.words=RC.words.filter(w=>w.s===s&&w.a>=n1&&w.a<=n2);RC.loadedTo=n2;const p=pageOfWord(RC.words[0].id);if(p!==page)go(p,false);rcDraw()})}
+  rcLoad(s,n1,n2-n1+1).then(()=>{if(!SBP.rec)return;RC.words=RC.words.filter(w=>w.s===s&&w.a>=n1&&w.a<=n2);RC.loadedTo=n2;const p=pageOfWord(RC.words[0].id);if(p!==page)go(p,false);rcDraw();if(auto!==false)rcStart()})}
 function sbpRecStop(quiet){if(!SBP.rec)return;SBP.rec=false;rcStop();RC.lim=null;RC.inplace=null;RC.ui=null;RC.words=[];RC.spans=null;RC.pos=0;
   const tp=document.querySelector('.tpage');if(tp){tp.classList.remove('rcpage','sbin','sblook');tp.dataset.page=''}if(!quiet)draw()}
 /* the lesson's words on the visible page become the recite view: hidden (or plain while looking) until said, red when wrong */
