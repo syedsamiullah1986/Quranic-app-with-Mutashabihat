@@ -1695,12 +1695,12 @@ async function plSave(rid,s){const c=await plCache();if(!c)throw new Error('noca
 const DL={on:false,stop:false,done:0,total:0,fail:0,msg:'',have:null};
 function dlLine(){const t=DL.on?LL(`ڈاؤن لوڈ ہو رہا ہے… ${ar(DL.done)}/${ar(DL.total)}`+(DL.fail?` (${ar(DL.fail)} ناکام)`:''),`Downloading… ${DL.done}/${DL.total}`+(DL.fail?` (${DL.fail} failed)`:'')):DL.msg;
   document.querySelectorAll('.pldlmsg').forEach(x=>x.textContent=t)}
-async function plCount(){let n=0;for(let s=1;s<=114;s++)if(await plHas(PL.rid,s))n++;DL.have=n;DL.msg=LL(`اس قاری کی ${ar(n)}/١١٤ سورتیں آف لائن محفوظ ہیں`,`${n}/114 surahs of this reciter saved offline`);dlLine()}
+async function plCount(){DL.rid=PL.rid;let n=0;for(let s=1;s<=114;s++)if(await plHas(PL.rid,s))n++;DL.have=n;DL.msg=LL(`اس قاری کی ${ar(n)}/١١٤ سورتیں آف لائن محفوظ ہیں`,`${n}/114 surahs of this reciter saved offline`);dlLine()}
 async function plDownload(list){if(DL.on)return;try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist()}catch(e){}
   const rid=PL.rid;const todo=[];for(const s of list)if(!(await plHas(rid,s)))todo.push(s);
   Object.assign(DL,{on:true,stop:false,done:0,total:todo.length,fail:0});dlLine();let cors=false;
   for(const s of todo){if(DL.stop)break;try{await plSave(rid,s)}catch(e){DL.fail++;if(e&&e.message!=='http')cors=true}DL.done++;dlLine()}
-  DL.on=false;await plCount();
+  DL.on=false;DL.rid=null;await plCount();
   if(DL.fail)DL.msg+=' — '+(cors&&!navigator.onLine?LL('انٹرنیٹ نہیں','no internet'):LL(`${ar(DL.fail)} سورتیں محفوظ نہ ہو سکیں، دوبارہ کوشش کریں`,`${DL.fail} could not be saved, try again`));
   dlLine();toast(DL.msg)}
 async function plRemoveAll(){if(!confirm(LL('اس قاری کی تمام محفوظ سورتیں حذف کریں؟','Delete all saved surahs of this reciter?')))return;const c=await plCache();if(!c)return;
@@ -1740,7 +1740,7 @@ function plStop(){PL.lim=null;PL.au.pause();PL.on=false;cancelAnimationFrame(PL.
 const plFmt=t=>{t=Math.max(0,t|0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;if(SBP.on)sbpBar();return}let b=PL.bar;if(!b){b=PL.bar=el('div',{class:'plbar',role:'region','aria-label':LL('تلاوت سنیں','Listen')});document.body.append(b)}
   b.textContent='';const rec=PL_REC.find(r=>r[0]===PL.rid)||PL_REC[0];
-  const menu=el('div',{class:'plmenu',hidden:true});
+  const menu=el('div',{class:'plmenu',hidden:!PL.menu});
   const rs=el('select',{class:'plrec','aria-label':LL('قاری','Reciter'),onchange(e){PL.rid=+e.target.value;store.set('pl.rid',PL.rid);if(PL.s){const a=PL.a,s=PL.s;PL.ts=null;plGo(s,a)}else plBar()}},PL_REC.map(([v,u,en])=>el('option',{value:String(v)},LL(u,en))));rs.value=String(PL.rid);
   menu.append(el('label',{},LL('قاری','Reciter'),rs));
   const dlS=PL.s||+(selAyah||(M.first[page]||'1:1:1')).split(':')[0];
@@ -1752,7 +1752,7 @@ function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;
       el('button',{onclick(){DL.stop=true}},LL('■ روکیں','■ Stop')),
       el('button',{onclick:plRemoveAll},LL('🗑 حذف','🗑 Delete'))),
     el('div',{class:'pldlmsg muted'},'')));
-  setTimeout(()=>{if(DL.on)dlLine();else plCount()},0);
+  setTimeout(()=>{if(PL.menu&&!DL.on&&DL.rid!==PL.rid)plCount();else dlLine()},0);
   const tot=PL.s?M.surah[PL.s][1]:0;
   const title=el('div',{class:'pltitle'},el('b',{},LL(rec[1],rec[2])),' ',PL.s?el('span',{},`${SURAH_UR(PL.s)} (${ar(PL.a)}/${ar(tot)})`):'',PL.loading?' …':'');
   const cur=el('span',{class:'pltime'},'0:00'),rem=el('span',{class:'pltime'},'-0:00');
@@ -1761,7 +1761,7 @@ function plBar(){if(PL.quiet){if(PL.bar){PL.bar.remove();PL.bar=null}PL.ui=null;
   const sp=el('button',{class:'plsp',title:LL('رفتار','Speed'),onclick(){const i=(PL_SP.indexOf(PL.sp)+1)%PL_SP.length;PL.sp=PL_SP[i];store.set('pl.sp',PL.sp);PL.au.playbackRate=PL.sp;plBar()}},String(PL.sp)+'x');
   const rp=el('button',{class:'plrep'+(PL.rep>1?' on':''),title:LL('ہر آیت کتنی بار','Repeat each ayah'),onclick(){PL.rep=PL.rep>=5?1:PL.rep+1;store.set('pl.rep',PL.rep);plBar()}},'🔁',PL.rep>1?el('small',{},String(PL.rep)):'');
   b.append(
-    el('div',{class:'plrow'},el('button',{class:'plgear','aria-label':LL('ترتیبات','Settings'),onclick(){menu.hidden=!menu.hidden}},'⚙'),title,el('button',{class:'plx','aria-label':LL('بند کریں','Close'),onclick:plStop},'✕')),
+    el('div',{class:'plrow'},el('button',{class:'plgear','aria-label':LL('ترتیبات','Settings'),onclick(){PL.menu=menu.hidden;menu.hidden=!PL.menu;if(PL.menu&&!DL.on&&DL.rid!==PL.rid)plCount()}},'⚙'),title,el('button',{class:'plx','aria-label':LL('بند کریں','Close'),onclick:plStop},'✕')),
     menu,
     el('div',{class:'plrow plprog'},cur,sl,rem),
     el('div',{class:'plrow plctl'},rp,el('button',{'aria-label':LL('پچھلی آیت','Previous ayah'),onclick:plPrev},'⏮'),
