@@ -2248,6 +2248,8 @@ const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
 if(SRx&&!store.get('hz.recEng2',false)){store.set('hz.recEng','web');store.set('hz.recEng2',true)}
 let RC={eng:'web',s:null,a:1,words:[],pos:0,start:0,err:null,run:false,rec:null,show:store.get('hz.recShow',false),done:false};
+/* iPad/iPhone (Safari 17+): with the mic on, sound goes out quietly — switch the audio session to playback while the app speaks, back to record when listening */
+function rcSess(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 let RCAC=null;function rcAC(){try{if(!RCAC||RCAC.state==='closed')RCAC=new (window.AudioContext||window.webkitAudioContext)();if(RCAC.state!=='running')RCAC.resume();return RCAC}catch(e){return null}}
 const RC_SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 /* iPhone: audio may only start from a tap — unlock one <audio> element (used later for the spoken correction) and the beep context during the tap */
@@ -2319,7 +2321,7 @@ function rcDraw(){if(!RC.ui||!document.body.contains(RC.ui.area))return;const {b
   else btns.append(el('button',{class:'pri',onclick(){rcStart()}},RC.pos?LL('▶ جاری رکھیں','▶ Continue'):LL('▶ شروع','▶ Start')));
   if(RC.pos)btns.append(el('button',{onclick(){rcStop();RC.pos=0;RC.err=null;RC.done=false;RC.words.forEach(w=>{w.hint=false;w.bad=false});rcDraw()}},LL('شروع سے','From the start')));
   const right=RC.words.slice(0,RC.pos).filter(w=>!w.hint&&!w.opt).length;
-  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?(RC.lim?'':LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.')):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
+  stat.textContent=RC.err?LL(`غلطی — آپ نے «${RC.err}» پڑھا۔ `,`Mistake — you said «${RC.err}». `)+(RC.wait?LL('صحیح لفظ سنیں…','Listen to the correct word…'):RC.run?LL('اب صحیح لفظ پڑھیں۔','Now say the correct word.'):''):RC.run&&!RC.ready&&RC.eng!=='ml'?LL('مائیک کھل رہا ہے… ذرا رکیں','Opening the mic… wait a moment'):RC.run?LL(`سن رہے ہیں… ${ar(right)} الفاظ درست`,`Listening… ${right} words correct`):RC.done?(RC.lim?'':LL('ماشاءاللہ! یہ حصہ مکمل ہوا۔','MashaAllah! This part is complete.')):RC.pos?LL(`${ar(right)} الفاظ درست`,`${right} words correct`):'';
   if(RC.err&&RC.words[RC.pos])stat.append(el('div',{class:'rcright'},LL('صحیح: ','Correct: '),el('b',{class:'ar'},RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt).map(x=>x.t).join(' '))));
   stat.className='rcstat'+(RC.err?' bad':RC.run?' on':'');
   if(RC.run||RC.err)stat.append(el('div',{class:'rcheard'},LL('سنا گیا: ','Heard: '),el('span',{class:'ar'},RC.heard||'…')));
@@ -2369,7 +2371,7 @@ function rcMark(){if(!RC.spans)return;const first=RC.words[0]?RC.idx.get(RC.word
     if(sp.className!==c)sp.className=c;if(c.includes(' cur')||c.includes(' err'))cur=sp}
   RC.view&&RC.view.classList.toggle('faint',!!RC.show);if(cur&&RC.run){const r=cur.getBoundingClientRect(),H=innerHeight;if(r.top<H*.18||r.bottom>H*.55)scrollBy({top:r.top-H*.35,behavior:'smooth'})}}
 function cmpId(a,b){const x=a.split(':').map(Number),y=b.split(':').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0}
-function rcStop(){clearTimeout(RC.holdTm);RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
+function rcStop(){clearTimeout(RC.holdTm);rcSess('auto');RC.run=false;RC.auto=0;RC.wait=false;if(RC.pend){clearTimeout(RC.pend.tm);RC.pend=null}if(RC.rec){try{RC.rec.onend=null;RC.rec.abort()}catch(e){}RC.rec=null}
   if(typeof ML!=='undefined'){clearInterval(ML.timer);ML.timer=null;if(ML.mic){try{ML.mic.pr.disconnect();ML.mic.src.disconnect();ML.mic.st.getTracks().forEach(t=>t.stop());if(ML.ownCtx&&ML.mic.ctx!==ML.altCtx)ML.mic.ctx.close()}catch(e){}ML.mic=null}ML.buf=[];ML.len=0;ML.busy=false}}
 const RCPRE=['اعوذ','بالله','من','الشيطان','الرجيم','بسم','الله','الرحمن','الرحيم'].map(rcN);
 /* match recognised tokens [{t,fin,alt}] against the expected words from RC.start */
@@ -2403,7 +2405,7 @@ function rcApply(toks){RC.hold=false;
     if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
     /* the recogniser often drops a word said lightly (ikhfa / idgham of noon, ghunna): if this heard word is the next expected one (and the one after lines up), accept the gap.
        lenient: up to 2 dropped words; medium: 1 word, only if it has a noon */
-    if(rcSens()!==RCS.strict){const E=rcSens()===RCS.easy,maxD=E?2:1;let dh=0;
+    if(rcSens()!==RCS.strict&&pos>RC.start){const E=rcSens()===RCS.easy,maxD=E?2:1;let dh=0;
       for(let d=1;d<=maxD&&!dh;d++){const w=W[pos+d];if(!w||W.slice(pos,pos+d).some(x=>x.opt))break;if(!E&&!W.slice(pos,pos+d).every(x=>x.n.includes('ن')))continue;
         if(ok(w.n)){const t2=toks[i+1],w2=W[pos+d+1];if(!t2){dh=-1}else if(!w2||okT(t2,w2.n))dh=d}}
       if(dh===-1){RC.hold=k.t;break}if(dh>0){pos+=dh+1;continue}}
@@ -2434,9 +2436,9 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
   const fm=store.get('hz.failMode','say');
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
-  rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
+  rcBeep();rcStop();rcSess('playback');const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
-  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,200)},()=>nx(0))},150)}
+  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,350)},()=>nx(0))},400)}
 /* say 2–3 words joined, as recited: cut the span out of the surah recitation (quran.com word timings) */
 const RCT={};
 /* per-ayah recitation file + word timings (short file → exact, fast seeking) */
@@ -2455,7 +2457,7 @@ function rcSayJoinedEl(ws,done,fallback){const p0=ws[0].id.split(':');
   rcTimings(+p0[0],+p0[1]).then(T=>{const k=w=>T.m[+w.id.split(':')[2]];const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
     const au=RC.sayAu||(RC.sayAu=new Audio());let fin=false;const end=()=>{if(fin)return;fin=true;au.pause();clearInterval(iv);clearTimeout(to);done&&done()};
     let iv=0;const to=setTimeout(end,(b[1]-a[0])*1000+6000);au.onerror=end;
-    const go=()=>{try{au.currentTime=Math.max(0,a[0]-.04)}catch(e){}au.play().then(()=>{iv=setInterval(()=>{if(au.currentTime>=b[1]+.06)end()},30)}).catch(end)};
+    const go=()=>{try{au.currentTime=Math.max(0,a[0]-.04)}catch(e){}au.volume=1;au.muted=false;au.play().then(()=>{iv=setInterval(()=>{if(au.currentTime>=b[1]+.06)end()},30)}).catch(end)};
     if(au.src!==T.url){au.src=T.url;au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()};au.load()}else go()})
    .catch(()=>fallback&&fallback())}
 function rcSay(w,done){let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(to);done&&done()};const to=setTimeout(end,5000);
@@ -2486,9 +2488,10 @@ function rcLocalInstall(){RC.localSt='downloading';rcOffFill();SRx.install({lang
 function rcWeb(){
   const r=new SRx();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;RC.rec=r;
   if((RC.local||store.get('hz.localOK',false))&&(!navigator.onLine||store.get('hz.localAlways',false))&&'processLocally' in r)try{r.processLocally=true}catch(e){}
-  RC.finN=0;RC.skipK=0;
+  RC.finN=0;RC.skipK=0;RC.ready=false;rcSess('play-and-record');
+  r.onaudiostart=()=>{RC.ready=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}rcDraw()};setTimeout(()=>{if(RC.rec===r&&!RC.ready){RC.ready=true;rcDraw()}},2500);
   const tk=(R,arr)=>{const alts=[...R].map(x=>x.transcript.trim().split(/\s+/).filter(Boolean));const base=alts[0]||[];base.forEach((t,j)=>arr.push({t,fin:R.isFinal,alt:alts.slice(1).map(a=>a[j]).filter(Boolean)}))};
-  r.onresult=e=>{RC.lastE=e;if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
+  r.onresult=e=>{RC.lastE=e;RC.ready=true;if(e.results.length<RC.finN){RC.finN=0;RC.skipK=0}
     /* finished (final) parts are matched once and then fixed; only the live part is re-checked each time */
     let n=RC.finN;const fin=[];while(n<e.results.length&&e.results[n].isFinal){tk(e.results[n],fin);n++}
     const live=[];for(let i=n;i<e.results.length;i++)tk(e.results[i],live);
