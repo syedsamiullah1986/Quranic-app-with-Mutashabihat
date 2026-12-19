@@ -2112,6 +2112,8 @@ function sbpBar(){if(!SBP.on)return;let b=SBP.bar;if(!b){b=SBP.bar=el('div',{cla
       look?B('next',LL('اگلا قدم','Next step'),()=>sbpGo('hide'),'go'):B('done',LL('سبق مکمل','Lesson done'),sbpSave,'go')].filter(Boolean))}
   if(SBP.ph!=='listen'&&voice){const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'sbchip'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);sbpBar()}},LL(u,e));
     b.append(el('div',{class:'sbfm'},el('span',{},LL('غلطی پر:','On a mistake:')),fb('say','صحیح الفاظ سنائیں','Say the right words'),fb('beep','بیپ','Beep'),fb('silent','صرف نشان','Mark only')));
+    {const sf=store.get('hz.sayFrom','w');const xb=(k,u,e)=>el('button',{class:'sbchip'+(sf===k?' on':''),onclick(){store.set('hz.sayFrom',k);sbpBar()}},LL(u,e));
+     b.append(el('div',{class:'sbfm'},el('span',{},LL('سنائیں:','Recite back:')),xb('w','۲–۳ لفظ','2–3 words'),xb('ayah','آیت شروع سے','Ayah from start'),xb('prev','پچھلی آیت سے','From previous ayah')))}
     const sv=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'sbchip'+(sv===k?' on':''),onclick(){store.set('hz.sens',k);sbpBar()}},LL(u,e));
     b.append(el('div',{class:'sbfm'},el('span',{},LL('سختی:','Level:')),sb('easy','نرم (تجوید/غنہ کی گنجائش)','Lenient (tajweed/ghunna)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict')))}
   if(SBP.rec&&RC.ui)b.append(RC.ui.btns,RC.ui.stat,RC.ui.area);
@@ -2293,6 +2295,8 @@ function hzRec(box){document.querySelectorAll('.rcov').forEach(x=>x.remove());
   opt.append(el('div',{class:'rcbar'},el('span',{},LL('سورت','Surah')),sel,el('span',{},LL('آیت','Ayah')),ay,showB));
   {const cur=store.get('hz.sens','easy');const sb=(k,u,e)=>el('button',{class:'rceng'+(cur===k?' on':''),onclick(){store.set('hz.sens',k);renderHifz()}},el('b',{},LL(u,e)));
    {const fm=store.get('hz.failMode','say');const fb=(k,u,e)=>el('button',{class:'rceng'+(fm===k?' on':''),onclick(){store.set('hz.failMode',k);renderHifz()}},el('b',{},LL(u,e)));
+    {const sf=store.get('hz.sayFrom','w');const xb=(k,u,e)=>el('button',{class:'rceng'+(sf===k?' on':''),onclick(){store.set('hz.sayFrom',k);renderHifz()}},el('b',{},LL(u,e)));
+     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر کتنا سنائیں','How much to recite back')),el('div',{class:'rcengs'},xb('w','۲–۳ لفظ','2–3 words'),xb('ayah','آیت شروع سے','Ayah from start'),xb('prev','پچھلی آیت سے','From previous ayah'))))}
     opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پر','On a mistake')),el('div',{class:'rcengs'},fb('beep','بیپ، مائیک چلتا رہے','Beep, keep listening'),fb('silent','صرف نشان (خاموش)','Mark only (silent)'),fb('say','صحیح الفاظ سنائیں (۲–۳ لفظ)','Say the right words (2–3)'))))}
    {const nL=Object.keys(RCL).length;if(nL)opt.append(el('div',{class:'rcsens'},el('span',{},LL(`آواز سے سیکھے الفاظ: ${ar(nL)}`,`Learned from your voice: ${nL}`)),el('button',{class:'rceng',onclick(){if(confirm(LL('سیکھے ہوئے سب الفاظ صاف کریں؟','Clear all learned words?'))){RCL={};store.set('hz.learn',RCL);renderHifz()}}},el('b',{},LL('صاف کریں','Clear')))))}
    opt.append(el('div',{class:'rcsens'},el('span',{},LL('غلطی پکڑنے کی سختی','Mistake sensitivity')),el('div',{class:'rcengs'},sb('easy','نرم (تجوید/مد کی گنجائش)','Lenient (tajweed/madd)'),sb('normal','درمیانی','Medium'),sb('strict','سخت','Strict'))))}
@@ -2464,13 +2468,13 @@ function rcFail(t){const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;er
     const adv=()=>{if(RC.words[RC.pos]===w){RC.pos++;RC.err=null}};
     if(fm!=='say'&&RC.run&&RC.rec){adv();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
     rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();rcStart()};
-    setTimeout(()=>{if(RC.auto!==tk)return;rcSay(w,()=>setTimeout(go,200))},150);return}
+    setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const dn=()=>{if(RC.auto===tk)setTimeout(go,200)};if(!ws.length)return go();rcSayCtx(ws,dn,()=>rcSay(w,dn))},150);return}
   RC.failAt=RC.pos;RC.failT=rcN(t);
   if(fm!=='say'&&RC.run&&RC.rec){ /* keep the mic open: mark the word, (beep), and carry on listening from it */
     if(fm==='beep')rcBeep();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.flash=Date.now();rcDraw();return}
   rcBeep();rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();
   const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;rcStart()};
-  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayJoined(ws,()=>{if(RC.auto===tk)setTimeout(go,200)},()=>nx(0))},150)}
+  setTimeout(()=>{if(RC.auto!==tk)return;const ws=RC.words.slice(RC.pos,RC.pos+3).filter(x=>!x.opt);const nx=k=>{if(RC.auto!==tk)return;if(k>=ws.length)return setTimeout(go,250);rcSay(ws[k],()=>nx(k+1))};if(!ws.length)return go();rcSayCtx(ws,()=>{if(RC.auto===tk)setTimeout(go,200)},()=>nx(0))},150)}
 /* say 2–3 words joined, as recited: cut the span out of the surah recitation (quran.com word timings) */
 const RCT={};
 /* per-ayah recitation file + word timings (short file → exact, fast seeking) */
@@ -2483,6 +2487,13 @@ const RCAB=new Map(); /* decoded ayah recitations (WebAudio) for saying the righ
 function rcBuf(url){const C=rcAC();if(!C)return Promise.reject(0);if(!RCAB.has(url)){RCAB.set(url,fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).catch(e=>{RCAB.delete(url);throw e}));
     while(RCAB.size>4)RCAB.delete(RCAB.keys().next().value)}return RCAB.get(url)}
 function rcPrefetch(){const w=RC.words[RC.pos];if(!w||w.opt)return;const p=w.id.split(':');rcTimings(+p[0],+p[1]).then(T=>{if(store.get('hz.failMode','say')!=='say')return;const au=RC.sayAu;if(au&&au.paused&&au.src!==T.url){au.preload='auto';au.src=T.url;au.load()}}).catch(()=>{})} /* load the ayah audio in the correction player ahead of time, so a correction starts at once */
+/* how much to recite back on a mistake: 2–3 words, the ayah from its start, or the previous ayah too */
+function rcSayCtx(ws,done,fallback){const m=store.get('hz.sayFrom','w');const w=ws[0],p=w&&/^\d+:\d+:\d+$/.test(w.id)?w.id.split(':').map(Number):null;
+  if(m==='w'||!p)return rcSayJoined(ws,done,fallback);const [s,a,k]=p,k2=k+Math.max(0,ws.filter(x=>x.id.split(':')[1]==a).length-1);
+  const seg=(aa,k1,kk,cb,fb)=>rcTimings(s,aa).then(T=>{const ks=Object.keys(T.m).map(Number);if(!ks.length)throw 0;const last=Math.max(...ks),e=kk==null?last:Math.min(kk,last);
+    rcSayJoinedEl([{id:`${s}:${aa}:${k1}`},{id:`${s}:${aa}:${e}`}],cb,fb)}).catch(()=>fb());
+  const cur=()=>seg(a,1,k2,done,()=>rcSayJoined(ws,done,fallback));
+  if(m==='prev'&&a>1)seg(a-1,1,null,()=>{if(RC.wait)cur();else done()},cur);else cur()}
 function rcSayJoined(ws,done,fallback){const p0=ws[0].id.split(':');ws=ws.filter(w=>{const p=w.id.split(':');return p[0]===p0[0]&&p[1]===p0[1]}); /* stay inside this ayah */
   rcSayJoinedEl(ws,done,fallback)} /* plain <audio> element: plays at full volume on iPad while the mic is in use */
 function rcSayJoinedEl(ws,done,fallback){const p0=ws[0].id.split(':');
@@ -3743,6 +3754,7 @@ body:has(.plbar) .nbody,body:has(.plbar) #main{padding-bottom:10rem}
 }
 .rcdesk .rcd-h{display:flex;align-items:center;justify-content:center;gap:.6rem;font-size:.9rem;margin-bottom:.1rem}.rcdesk .rcd-h .rcsum{font-size:.8rem;color:#9aa19c}.rcdesk .rcgear{background:#232726;color:#f3f3ef;border:0;border-radius:999px;padding:.15rem .55rem;font-size:.85rem;min-height:0;cursor:pointer}.rcdesk.open .rcgear{background:#eeeeea;color:#151817}
 .rcdesk:not(.open) .rcopt{display:none}.rcfloat.rcdesk{padding:.4rem .8rem .5rem!important}.rcdesk .rcbtns{margin:.3rem 0 .1rem}.rcdesk .rcbtns button{padding:.35rem .9rem}.nbody.hz:has(.rcdesk),#main:has(.rcdesk){padding-bottom:9rem}
+.rcw.hint{font-size:inherit!important;display:inline!important;margin:0!important;text-align:inherit!important}
 </style>
 <script>
 (function(){
