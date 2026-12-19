@@ -2421,6 +2421,8 @@ function rcApply(toks){RC.hold=false;
     if(rcSens()===RCS.easy){let hit=null;for(let kk=1;kk<=3&&!hit;kk++)for(let jj=Math.max(1,kk-1);jj<=kk+1&&!hit;jj++){const t2=toks[i+jj],w2=W[pos+kk];if(!t2||!w2)continue;if(okT(t2,w2.n)){const t3=toks[i+jj+1],w3=W[pos+kk+1];if(!w3||(t3&&okT(t3,w3.n)))hit=[kk,jj];else if(!t3||(!toks[i+jj+2]&&rcN(t3.t)&&w3.n.startsWith(rcN(t3.t))))hit='wait'}else if(!toks[i+jj+1]&&rcN(t2.t).length>=3&&w2.n.startsWith(rcN(t2.t)))hit='wait'}
       if(hit==='wait'){RC.hold=k.t;break}if(hit){pos+=hit[0];i+=hit[1]-1;continue}
       if(!toks[i+1]&&rcN(k.t).length>=3&&W[pos].n.startsWith(rcN(k.t).slice(0,3))){RC.hold=k.t;break}}
+    /* lenient: the lesson's very last word — the reciter stops, so there is nothing after it to line up; the recogniser often cuts it short («قِيْلًا» heard as «الی») — accept a near miss */
+    if(rcSens()===RCS.easy&&RC.lim&&pos===W.length-1&&cand.some(c=>{const x=rcSk(rcN(c)),y=rcSk(W[pos].n);return x&&y&&rcLev(x,y)<=1})){pos++;continue}
     let ahead=-1;for(let j=i+1;j<=i+rcSens().noise&&j<toks.length;j++){if([toks[j].t,...(toks[j].alt||[])].some(c=>rcEq(c,W[pos].n))){ahead=j;break}}
     if(ahead>0&&noise<rcSens().noise){noise++;i=ahead-1;continue}
     const aft=toks.slice(i+1,i+3);if((k.fin&&aft.every(x=>x.fin))||aft.length>=2){bad=k.t;break}pend={pos,t:rcN(k.t)};break}
