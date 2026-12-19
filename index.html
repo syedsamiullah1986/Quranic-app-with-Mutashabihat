@@ -2241,8 +2241,8 @@ function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return fals
 function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
   if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;
-    /* ghunna (noon/meem said through the nose, ikhfa/idgham) and qalqala (echo on ق ط ب ج د, د heard as ت): ignore a middle ن/م and treat د/ت alike */
-    {const g=v=>v.replace(/(?!^)[نم]/g,'').replace(/د/g,'ت');const gx=g(x),gy=g(y);if(gx.length>=2&&gx===gy&&Math.abs(x.length-y.length)<=1)return true}if(x.length>=3&&y.length>=3&&rcLev(x,y)<=(S===RCS.easy||Math.min(x.length,y.length)>=4?1:0))return true}
+    /* easy level only — ghunna (noon/meem said through the nose, ikhfa/idgham) and qalqala (echo on ق ط ب ج د, د heard as ت): ignore a middle ن/م and treat د/ت alike */
+    if(S===RCS.easy){const g=v=>v.replace(/(?!^)[نم]/g,'').replace(/د/g,'ت');const gx=g(x),gy=g(y);if(gx.length>=2&&gx===gy&&Math.abs(x.length-y.length)<=1)return true}if(x.length>=3&&y.length>=3&&rcLev(x,y)<=(S===RCS.easy||Math.min(x.length,y.length)>=4?1:0))return true}
   if(L<=2)return a===b;return rcLev(a,b)<=Math.max(1,Math.floor(L*S.f))}
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
@@ -2448,12 +2448,9 @@ function rcTimings(s,a){const rid=(typeof PL!=='undefined'&&PL.rid)||2,key=rid+'
 const RCAB=new Map(); /* decoded ayah recitations (WebAudio) for saying the right words at once, newest 4 kept */
 function rcBuf(url){const C=rcAC();if(!C)return Promise.reject(0);if(!RCAB.has(url)){RCAB.set(url,fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>C.decodeAudioData(b,ok,no))).catch(e=>{RCAB.delete(url);throw e}));
     while(RCAB.size>4)RCAB.delete(RCAB.keys().next().value)}return RCAB.get(url)}
-function rcPrefetch(){const w=RC.words[RC.pos];if(!w||w.opt)return;const p=w.id.split(':');rcTimings(+p[0],+p[1]).then(T=>{if(store.get('hz.failMode','say')==='say')rcBuf(T.url).catch(()=>{})}).catch(()=>{})}
+function rcPrefetch(){const w=RC.words[RC.pos];if(!w||w.opt)return;const p=w.id.split(':');rcTimings(+p[0],+p[1]).then(T=>{if(store.get('hz.failMode','say')!=='say')return;const au=RC.sayAu;if(au&&au.paused&&au.src!==T.url){au.preload='auto';au.src=T.url;au.load()}}).catch(()=>{})} /* load the ayah audio in the correction player ahead of time, so a correction starts at once */
 function rcSayJoined(ws,done,fallback){const p0=ws[0].id.split(':');ws=ws.filter(w=>{const p=w.id.split(':');return p[0]===p0[0]&&p[1]===p0[1]}); /* stay inside this ayah */
-  /* fast path: the ayah is already decoded — play just these words through WebAudio (works on iPad without reloading the file) */
-  {const C=rcAC();if(C)rcTimings(+p0[0],+p0[1]).then(T=>{const k=w=>T.m[+w.id.split(':')[2]];const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
-      return Promise.race([rcBuf(T.url),new Promise((_,no)=>setTimeout(no,1800))]).then(buf=>{const src=C.createBufferSource();src.buffer=buf;src.connect(C.destination);let fin=false;const end=()=>{if(fin)return;fin=true;done&&done()};src.onended=end;setTimeout(end,(b[1]-a[0])*1000+1500);src.start(0,Math.max(0,a[0]-.04),Math.max(.2,b[1]-a[0]+.1))})})
-    .catch(()=>rcSayJoinedEl(ws,done,fallback));else rcSayJoinedEl(ws,done,fallback);return}}
+  rcSayJoinedEl(ws,done,fallback)} /* plain <audio> element: plays at full volume on iPad while the mic is in use */
 function rcSayJoinedEl(ws,done,fallback){const p0=ws[0].id.split(':');
   rcTimings(+p0[0],+p0[1]).then(T=>{const k=w=>T.m[+w.id.split(':')[2]];const a=k(ws[0]),b=k(ws[ws.length-1]);if(!a||!b)throw 0;
     const au=RC.sayAu||(RC.sayAu=new Audio());let fin=false;const end=()=>{if(fin)return;fin=true;au.pause();clearInterval(iv);clearTimeout(to);done&&done()};
