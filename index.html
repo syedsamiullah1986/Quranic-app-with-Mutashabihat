@@ -2235,12 +2235,14 @@ const rcN=t=>(t||'').replace(/[-]/g,'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const RCS={easy:{f:.45,pend:1600,noise:3,sub:1},normal:{f:.34,pend:900,noise:2,sub:2},strict:{f:.25,pend:700,noise:1,sub:0}};
 const rcSens=()=>RCS[store.get('hz.sens','easy')]||RCS.easy;
-const rcSk=x=>x.replace(/^ال/,'').replace(/(?!^)[وي]/g,'').replace(/[ذزظدض]/g,'د').replace(/[ثسص]/g,'س').replace(/[تط]/g,'ت').replace(/[هحخغ]/g,'ه').replace(/[قك]/g,'ك').replace(/[عء]/g,'').replace(/(?!^)[هن]$/,'');
+const rcSk=x=>x.replace(/^ال/,'').replace(/ن(?=ب)/g,'م').replace(/(?!^)[وي]/g,'').replace(/[ذزظدض]/g,'د').replace(/[ثسص]/g,'س').replace(/[تط]/g,'ت').replace(/[هحخغ]/g,'ه').replace(/[قك]/g,'ك').replace(/[عء]/g,'').replace(/(?!^)[هن]$/,'');
 function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return false;const vs=[r];if(nx&&r.length>2&&r.endsWith(nx[0]))vs.push(r.slice(0,-1)); /* idgham: next word's first letter heard at the end */
   return vs.some(v=>{const a=rcSk(v);if(!a)return false;const d=rcLev(a,b),L=Math.max(a.length,b.length);return d<=(L<=4?1:Math.ceil(L*.3))})}
 function rcEq(said,exp){const a=rcN(said),b=exp;if(!a||!b)return false;if(a===b)return true;const S=rcSens(),L=Math.max(a.length,b.length);
   if(S!==RCS.easy&&/^[وف]/.test(b)&&a===b.slice(1))return false; /* missed و/ف — a real hifz mistake */
-  if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;if(x.length>=3&&y.length>=3&&rcLev(x,y)<=(S===RCS.easy||Math.min(x.length,y.length)>=4?1:0))return true}
+  if(S!==RCS.strict){const x=rcSk(a),y=rcSk(b);if(x&&x===y)return true;
+    /* ghunna (noon/meem said through the nose, ikhfa/idgham) and qalqala (echo on ق ط ب ج د, د heard as ت): ignore a middle ن/م and treat د/ت alike */
+    {const g=v=>v.replace(/(?!^)[نم]/g,'').replace(/د/g,'ت');const gx=g(x),gy=g(y);if(gx.length>=2&&gx===gy&&Math.abs(x.length-y.length)<=1)return true}if(x.length>=3&&y.length>=3&&rcLev(x,y)<=(S===RCS.easy||Math.min(x.length,y.length)>=4?1:0))return true}
   if(L<=2)return a===b;return rcLev(a,b)<=Math.max(1,Math.floor(L*S.f))}
 const RCSKIP=new Set(['من','في','عن','ن','ثم','و','قد']);
 const IS_WV=/; wv\)|QuranApp/.test(navigator.userAgent)&&!window.__NATIVE_SR;
