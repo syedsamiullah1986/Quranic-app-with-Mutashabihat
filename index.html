@@ -2286,13 +2286,17 @@ function rcNear(said,exp,nx){const r=rcN(said),b=rcSk(exp);if(!r||!b)return fals
   return vs.some(v=>{const a=rcSk(v);if(!a)return false;const d=rcLev(a,b),L=Math.max(a.length,b.length);return d<=(L<=4?1:Math.ceil(L*.3))})}
 /* auto-learning: how the recogniser mishears this reciter's voice («اَنْقُصْ» heard as «قسم») — learned pairs are accepted from then on (not in strict) */
 let RCL=store.get('hz.learn',{});
+/* 2026-12-26: words learned before the similar-ayah check could include real mistakes (a similar ayah taken as a mishearing) — start the learned list afresh once */
+if(store.get('hz.learnV',1)<2){RCL={};store.set('hz.learn',RCL);store.set('hz.learnV',2)}
 /* shared list of known Chrome mishearings (asr-fixes.json, built from recitation logs) — same for every student */
 let RCFX=store.get('hz.fx',{});fetch('asr-fixes.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.pairs){RCFX=j.pairs;store.set('hz.fx',RCFX)}}).catch(()=>{});
 /* problem words seen on this device: expected word → how often it failed and what was heard (⚙ → «مشکل الفاظ») */
 const RCPB=store.get('hz.probs',{});let rcPbT=0;
 function rcProb(w,heard,kind){if(!w||w.opt)return;const k=w.id;const e=RCPB[k]||(RCPB[k]={t:w.t,n:w.n,c:0,h:{},k:{}});e.c++;e.k[kind]=(e.k[kind]||0)+1;if(heard){const h=rcN(heard);if(h)e.h[h]=(e.h[h]||0)+1}
   clearTimeout(rcPbT);rcPbT=setTimeout(()=>store.set('hz.probs',RCPB),1000)}
-const rcLearnable=(heard,exp)=>{const x=rcSk(heard),y=rcSk(exp);return !!(x&&y&&rcLev(x,y)<=Math.max(2,Math.ceil(Math.max(x.length,y.length)*.6)))};
+const rcLearnable=(heard,exp)=>{const x=rcSk(heard),y=rcSk(exp);return !!(x&&y&&rcLev(x,y)<=Math.max(1,Math.ceil(Math.max(x.length,y.length)*.4)))};
+/* the heard word is itself a word of this passage (e.g. the student went on with a similar ayah) — a real mistake, never a mishearing to learn */
+const rcInText=(heard,at)=>{const h=rcN(heard);if(!h||h.length<3)return false;const W=RC.words;for(let q=Math.max(0,at-80);q<W.length&&q<=at+150;q++)if(q!==at&&!W[q].opt&&W[q].n===h)return true;return false};
 function rcLearn(heard,exp){const h=rcN(heard);if(!h||!exp||h===exp)return false;RCL[exp+'|'+h]=Date.now();const k=Object.keys(RCL);if(k.length>800)k.sort((a,b)=>RCL[a]-RCL[b]).slice(0,k.length-800).forEach(x=>delete RCL[x]);store.set('hz.learn',RCL);return true}
 /* small words that decide the meaning (and are typical mutashabihat slips: «وَلَنْ يَّتَمَنَّوْهُ» vs «وَلَا يَتَمَنَّوْنَهٗ») — never treated as near enough; (normalised: alif dropped, so لا = «ل», ما = «م», إن/أن = «ن») */
 const RCFN=new Set(['ل','لن','لم','لو','م','من','ن','ول','ولن','ولم','ولو','فل','فلن','فلم','فلو','وم','فم','ولكن','لكن','بل','ثم']);
@@ -2526,8 +2530,11 @@ function rcApply(toks){RC.hold=false;const _p0=RC.pos;
   /* safety net — never fall far behind: if the app hasn't moved for 4 s but the last 3 heard words match 3 words in a row further on (up to ~80 words),
      jump there; the words in between were not checked, so they are shown as hints (orange), not as correct */
   if(pos>RC.pos||pos!==RC.lastAdvPos){RC.lastAdvPos=pos;RC.lastAdv=Date.now()}
-  if(RC.run&&!RC.wait&&RC.eng!=='ml'&&rcSens()!==RCS.strict&&Date.now()-(RC.lastAdv||Date.now())>4000){const t3=toks.filter(x=>rcN(x.t)).slice(-3);
+  if(RC.run&&!RC.wait&&!RC.err&&RC.failAt!==pos&&RC.eng!=='ml'&&rcSens()!==RCS.strict&&Date.now()-(RC.lastAdv||Date.now())>4000){ /* not while a mistake here is still uncorrected */const t3=toks.filter(x=>rcN(x.t)).slice(-3);
     if(t3.length===3)for(let q=pos+1;q+2<W.length&&q<=pos+80;q++){if(W[q].opt)continue;if(okT(t3[0],W[q].n)&&okT(t3[1],W[q+1].n)&&okT(t3[2],W[q+2].n)){
+      /* mutashabiha slip: the passage further on starts after the same word(s) the student just said (e.g. «أَلَمْ نُهْلِكِ» → «أَلَمْ نَخْلُقكُّم») — that is a hifz mistake, not the recogniser lagging: stop here */
+      {const sameLead=W[pos-1]&&!W[pos-1].opt&&[1,2,3].some(d=>W[q-d]&&rcSk(W[q-d].n)===rcSk(W[pos-1].n));
+       if(sameLead){rcLog('MUTASHABIHA skip at',W[pos]&&W[pos].t,'heard',t3[0].t,'from',W[q].id);bad=t3[0].t;pend=null;RC.hold=false;break}}
       rcLog('CATCH-UP from',W[pos]&&W[pos].t,'to',W[q+3]&&W[q+3].t);for(let x=pos;x<q;x++)if(!W[x].opt){W[x].hint=true;rcProb(W[x],'','drop')}pos=q+3;bad=null;pend=null;RC.err=null;RC.hold=false;RC.start=pos;RC.lastAdvPos=pos;RC.lastAdv=Date.now();
       if(RC.lastE){const E=RC.lastE;let c=0;for(let z=RC.finN;z<E.results.length;z++)c+=(E.results[z][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}RC.caught=true;break}}}
   if(pos!==_p0)rcLog('→',RC.words[pos-1]?RC.words[pos-1].id+' '+RC.words[pos-1].t:'',bad?'BAD '+bad:'');else if(bad)rcLog('✗ at',W[pos]&&W[pos].t,'heard',bad);
@@ -2559,10 +2566,11 @@ function rcSaidRight(){const w=RC.words[RC.pos];if(!w||!RC.err)return;const h=RC
 function rcFail(t){rcProb(RC.words[RC.pos],t,'fail');rcLog('FAIL heard',t,'expected',RC.words[RC.pos]&&RC.words[RC.pos].t,'pend',!!RC.pend,'hold',RC.hold||'');const w=RC.words[RC.pos];RC.err=t;if(w&&!w.bad){w.bad=true;errAdd('n:'+w.s+':'+w.a,1)}
   const fm=store.get('hz.failMode','say');
   /* heard the same wrong way again right after the correct word was recited to the student: it's the recogniser, not the student — learn it, accept, carry on */
-  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict&&RC.failT&&rcN(t)===RC.failT&&rcLearnable(t,w.n)){rcProb(w,t,'learned');rcLog('AUTO-LEARN',w.t,'heard',t);rcLearn(t,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);return}
+  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict&&RC.failT&&rcN(t)===RC.failT&&rcLearnable(t,w.n)&&!rcInText(t,RC.pos)){rcProb(w,t,'learned');rcLog('AUTO-LEARN',w.t,'heard',t);rcLearn(t,w.n);RC.failAt=-1;RC.failT=null;rcAccept(w);return}
   /* the same word failing again right after a correction usually means the recogniser can't catch it (short words like «اَوْ») —
      don't get stuck: show/say it and carry on from the next word (it stays marked as a mistake) */
-  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict){RC.failAt=-1;w.hint=true;
+  /* …but only when what was heard sounds like the word (or it is a tiny word): a clearly different word — e.g. the student went on with a similar ayah — stays a mistake, and never skip two words in a row */
+  if(RC.failAt===RC.pos&&w&&rcSens()!==RCS.strict&&(w.n.length<=3||rcNear(t,w.n))&&!rcInText(t,RC.pos)&&!(RC.words[RC.pos-1]&&RC.words[RC.pos-1].hint)){RC.failAt=-1;w.hint=true;
     const adv=()=>{if(RC.words[RC.pos]===w){RC.pos++;RC.err=null}};
     if(fm!=='say'&&RC.run&&RC.rec){adv();RC.start=RC.pos;if(RC.lastE){const E=RC.lastE;let c=0;for(let q=RC.finN;q<E.results.length;q++)c+=(E.results[q][0].transcript.trim().split(/\s+/).filter(Boolean)).length;RC.skipK=c}rcDraw();return}
     rcStop();const tk=RC.auto=Date.now();RC.wait=true;rcDraw();const go=()=>{if(RC.auto!==tk)return;RC.auto=0;RC.wait=false;adv();RC.afterSay=true;rcStart()};
