@@ -2528,6 +2528,12 @@ function rcApply(toks){RC.hold=false;RC.holdDrop=null;const _p0=RC.pos;
     /* tajweed (idgham, ikhfa, madd) often makes the recogniser mishear one word: if the next word(s) line up, accept it */
     {const sb=rcSens().sub;if(sb){let c=0;for(let j=1;j<=sb;j++){const t2=toks[i+j],w2=W[pos+j];if(t2&&w2&&okT(t2,w2.n))c++;else break}if(c===sb&&cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))){pos++;continue}
       if(!toks[i+1]){pend=cand.some(x=>rcNear(x,W[pos].n,W[pos+1]&&W[pos+1].n))?null:{pos,t:rcN(k.t)};RC.hold=pend?false:k.t;break}}}
+    /* lenient / child: the iPad often drops several words and garbles one («فاك کلا تلاقی» for «یفعل بها فاقرة کلا اذا بلغت التراقی»):
+       if the next heard words line up IN ORDER with the words ahead (gaps of up to 2–3 words, at least 2 matching words), follow along — the words in between are shown orange */
+    if(rcSens()===RCS.easy||rcKid()){let p=pos,j=i,m=0,last=-1,skip=[],bad1=false;
+      for(;j<toks.length&&j<i+5&&p<W.length;j++){const lim=m?2:3;let g=-1;for(let q=0;q<=lim&&p+q<W.length;q++){if(W[p+q].opt)break;if(okT(toks[j],W[p+q].n)){g=q;break}}
+        if(g<0){if(j===i&&!bad1){bad1=true;continue}break}for(let q=0;q<g;q++)skip.push(p+q);p+=g+1;m++;last=j}
+      if(m>=2&&skip.length<=5){skip.forEach(x=>{W[x].hint=true});rcLog('follow along, missed',skip.map(x=>W[x].t).join(' '));pos=p;i=last;continue}}
     /* lenient: recogniser may mishear 2–3 words in a row — if a later word lines up (and the one after it too, if heard), accept the gap */
     if(rcSens()===RCS.easy){let hit=null;for(let kk=1;kk<=3&&!hit;kk++)for(let jj=Math.max(1,kk-1);jj<=kk+1&&!hit;jj++){const t2=toks[i+jj],w2=W[pos+kk];if(!t2||!w2)continue;if(okT(t2,w2.n)){const t3=toks[i+jj+1],w3=W[pos+kk+1];if(!w3||(t3&&okT(t3,w3.n)))hit=[kk,jj];else if(!t3||(!toks[i+jj+2]&&rcN(t3.t)&&w3.n.startsWith(rcN(t3.t))))hit='wait'}else if(!toks[i+jj+1]&&rcN(t2.t).length>=3&&w2.n.startsWith(rcN(t2.t)))hit='wait'}
       if(hit==='wait'){RC.hold=k.t;break}if(hit){pos+=hit[0];i+=hit[1]-1;continue}
