@@ -2499,7 +2499,7 @@ function rcApply(toks){RC.hold=false;const _p0=RC.pos;
     if(RC.eng==='ml'&&typeof ML!=='undefined'&&ML.cutMid&&i<2&&pos===RC.start)continue;
     /* the recogniser often drops a word said lightly (ikhfa / idgham of noon, ghunna): if this heard word is the next expected one (and the one after lines up), accept the gap.
        lenient: up to 2 dropped words; medium: 1 word, only if it has a noon */
-    if(rcSens()!==RCS.strict&&pos>RC.start){const E=rcSens()===RCS.easy,maxD=E?2:1;let dh=0;
+    if(rcSens()!==RCS.strict&&(pos>RC.start||RC.failAt!==pos)){const E=rcSens()===RCS.easy,maxD=E?2:1;let dh=0; /* (right after a mistake here, the first word must really be heard; after a pause at the end of an ayah the iPad often drops the last word — allow that) */
       for(let d=1;d<=maxD&&!dh;d++){const w=W[pos+d];if(!w||W.slice(pos,pos+d).some(x=>x.opt))break;if(!E&&!W.slice(pos,pos+d).every(x=>x.n.includes('ن')))continue;
         if(ok(w.n)){const t2=toks[i+1],w2=W[pos+d+1];if(!t2){dh=-1}else if(!w2||okT(t2,w2.n))dh=d}}
       if(dh===-1){RC.hold=k.t;break}if(dh>0){pos+=dh+1;continue}}
@@ -2668,7 +2668,10 @@ function rcWeb(){
       RC.finN=n;RC.skipK=k;RC.start=RC.pos}
     if(live2.length)rcApply(live2);RC.caught=false};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop();rcDraw();RC.ui&&(RC.ui.stat.textContent=LL('مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی سیٹنگ میں اجازت دیں۔','Microphone permission was denied. Allow it in the browser settings.'))}};
-  r.onend=()=>{rcLog('mic restart');if(RC.run&&RC.rec===r){RC.start=RC.pos;RC.finN=0;RC.skipK=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
+  r.onend=()=>{rcLog('mic restart');if(RC.run&&RC.rec===r){
+    /* the iPad ends listening at a pause (end of an ayah) and can throw away the last, not-yet-final words: count them as final before restarting */
+    try{const E=RC.lastE;if(E&&E.results.length&&!E.results[E.results.length-1].isFinal){const R=[...E.results].map(x=>{const a=[...x];a.isFinal=true;return a});RC.lastE=null;rcLog('keep live words at pause');r.onresult({results:R,resultIndex:R.length-1})}}catch(e){}
+    if(!RC.run||RC.rec!==r)return;RC.start=RC.pos;RC.finN=0;RC.skipK=0;try{r.start()}catch(e){RC.run=false;rcDraw()}}};
   try{r.start()}catch(e){RC.run=false;RC.rec=null}
   rcDraw()}
 /* ---- on-device Quran model (Whisper base, Tarteel) ---- */
